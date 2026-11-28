@@ -1,27 +1,138 @@
 ---
-title: Blog
-description: Un admin editorial con scoping por autor, generado desde el starter blog.
+title: Blog (scoping por autor)
+description: Construye un admin editorial con posts por autor y moderación, paso a paso.
 ---
 
-El [ejemplo blog](https://github.com/dashild/dashild/tree/main/examples/blog) es
-el starter `blog` llevado a una app ejecutable: posts, categorías, etiquetas,
-comentarios y un flujo editorial. Los autores solo ven sus posts; los admin
-moderan todo.
+Este tutorial construye [examples/blog](https://github.com/dashild/dashild/tree/main/examples/blog):
+un admin editorial con posts, categorías, etiquetas, comentarios y dos roles. Los
+autores solo ven y editan sus posts; los administradores moderan todo.
 
-## Ejecutarlo
+El starter `blog` escribe el schema, los recursos, las políticas, las acciones y
+el seed. Esta guía explica cada pieza y muestra la app en marcha. Asume que estás
+cómodo con JavaScript o TypeScript y que eres nuevo en Dashild.
+
+Lo que aprenderás:
+
+- Cómo modelar un post con un enum, una relación muchos-a-muchos y una portada
+  `Bytes`.
+- Cómo `scope` convierte un recurso en “mis posts” para un autor y “todos los
+  posts” para un admin.
+- Cómo las políticas por rol ocultan y rechazan acciones.
+- Cómo las acciones declaradas actualizan `status` y `publishedAt` juntos.
+- Cómo los comentarios heredan el scope del autor del post.
+- Cómo el import/export CSV respeta el scope activo.
+
+La app terminada está en el repositorio para comparar.
+
+## 1. Crear la app
 
 ```bash
-cd examples/blog
-cp .env.example .env   # configura BETTER_AUTH_SECRET si cambias la demo
-pnpm install
-pnpm prisma migrate deploy
-pnpm db:seed
-pnpm dev
+pnpm create dashild@latest mi-blog --template blog --database sqlite --yes
+cd mi-blog
 ```
 
-Abre `http://localhost:3000/admin`.
+El starter `blog` añade:
 
-## Iniciar sesión
+- Los modelos `Category`, `Tag`, `Post` y `Comment`, más un enum `Role` y
+  `User.role`.
+- Un recurso por modelo en `src/dashild/resources/`.
+- `src/dashild/policies.ts`, `src/dashild/actions/index.ts` y el registro del
+  panel.
+- Un `src/lib/session.ts` de reemplazo que devuelve el rol del usuario. El starter
+  lo lista en `overwrite`, así que sustituye el archivo de sesión generado en vez
+  de ignorarse.
+- Un seed con un admin, dos autores, posts, etiquetas y comentarios.
+
+`--database sqlite` mantiene el ejemplo autocontenido (`prisma/dev.db`).
+
+`BETTER_AUTH_URL` debe coincidir con la URL que abres. Cámbiala si usas otro
+puerto:
+
+```bash
+BETTER_AUTH_URL=http://localhost:3001 pnpm dev
+```
+
+![Iniciar sesión en el panel del blog](/images/examples/blog/login.png)
+
+*El panel usa el mismo login de Better Auth; los usuarios de demo tienen roles
+distintos.*
+
+## 2. El modelo de datos
+
+El blog añade un rol y un flujo editorial a los modelos de Better Auth:
+
+```prisma title="prisma/schema.prisma"
+enum Role {
+  ADMIN
+  AUTHOR
+}
+
+enum PostStatus {
+  DRAFT
+  REVIEW
+  PUBLISHED
+}
+
+model Post {
+  id          String     @id @default(uuid())
+  title       String
+  slug        String     @unique
+  excerpt     String?
+  body        String
+  status      PostStatus @default(DRAFT)
+  publishedAt DateTime?
+  cover       Bytes?
+  authorId    String
+  author      User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  categoryId  String?
+  category    Category?  @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  tags        Tag[]
+  comments    Comment[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model Comment {
+  id         String   @id @default(uuid())
+  authorName String
+  body       String
+  approved   Boolean  @default(false)
+  postId     String
+  post       Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+}
+```
+
+Lo que importa para el admin:
+
+- **`authorId`** es el campo de propiedad. La política scopea cada consulta por
+  él.
+- **`status`** es un enum que se muestra como badge. `publishedAt` es aparte: una
+  acción actualiza ambos a la vez.
+- **`tags`** es una relación muchos-a-muchos. El formulario muestra un
+  multi-select y el relation manager usa attach/detach.
+- **`cover`** es `Bytes?`; el formulario muestra un selector de archivo y envía
+  base64.
+- **`Comment.postId`** es obligatorio y cascadea. Un comentario no existe sin su
+  post, y borrar un post borra sus comentarios.
+
+`User.role` es un enum normal de Prisma. `session.ts` lo lee y devuelve
+`roles: ["ADMIN"]` o `roles: ["AUTHOR"]`, que es la forma que reciben todas las
+políticas.
+
+## 3. Crear la base de datos y sembrarla
+
+```bash
+pnpm prisma migrate dev --name init
+pnpm prisma generate
+pnpm db:seed
+```
+
+`migrate dev` escribe la migración, pero en Prisma 7 **no** regenera los
+metadatos de Dashild. Ejecuta `prisma generate` antes de abrir el panel o usar
+`make:resource`.
+
+El seed crea:
 
 | Email | Rol | Contraseña |
 | --- | --- | --- |
@@ -29,31 +140,343 @@ Abre `http://localhost:3000/admin`.
 | `bruno@blog.test` | AUTHOR | `dashild123` |
 | `carla@blog.test` | AUTHOR | `dashild123` |
 
-## Qué probar
+También crea dos categorías, cuatro etiquetas, tres posts y dos comentarios.
+Bruno es dueño de dos posts; Carla de uno. El post publicado tiene un comentario
+aprobado y otro pendiente.
 
-- **Posts**: filtra por estado, categoría o autor. “Publish” y “Unpublish”
-  cambian `status` y `publishedAt`. El formulario incluye categorías, etiquetas
-  m2m y portada (`Bytes`).
-- **Scoping por autor**: Bruno solo ve sus posts. Ana los ve todos.
-- **Comentarios**: los autores moderan los comentarios de sus posts; los admin
-  moderan todo. Aprueba o desaprueba desde el menú de fila.
-- **CSV**: exporta la vista actual e importa filas que sigan los campos del
-  formulario.
+`pnpm db:seed` se puede repetir: borra comentarios, posts, etiquetas, categorías
+y usuarios en orden de dependencia, y los vuelve a crear.
 
-## Cómo funciona
+## 4. El panel y sus recursos
 
-- `src/lib/session.ts` lo reemplaza el starter (`overwrite`) para devolver
-  `roles` desde `User.role`.
-- `policies.ts` scopea `Post` por `authorId` para autores y `{}` para admins;
-  `Comment` scopea a través del autor del post.
-- `actions/index.ts` implementa `publish`, `unpublish`, `approve` y
-  `unapprove` con el cliente scopeado.
+El panel registra cinco recursos:
 
-## Genera el tuyo
-
-```bash
-pnpm create dashild@latest mi-blog --template blog
+```ts title="src/dashild/panel.ts"
+export const panel = definePanel({
+  title: "Admin",
+  path: "/admin",
+  locale: "en",
+  resources: [
+    postResource,
+    categoryResource,
+    tagResource,
+    commentResource,
+    staffResource,
+  ],
+  auth: { getCurrentUser, signOut },
+});
 ```
 
-El starter es una plantilla con un `template.json` corto y los ficheros de
-arriba; el ejemplo se genera desde ella.
+Aparecen en tres grupos:
+
+- **Content**: Posts, Categories, Tags.
+- **Moderation**: Comments.
+- **Settings**: Staff.
+
+![El dashboard del blog](/images/examples/blog/dashboard.png)
+
+*Un recurso es un archivo de datos. La ruta catch-all renderiza listas,
+formularios, detalles y relation managers desde estas definiciones.*
+
+## 5. Posts: la tabla y el formulario
+
+`src/dashild/resources/post.ts` es el centro de la app:
+
+```ts title="src/dashild/resources/post.ts"
+export const postResource = defineResource({
+  model: "Post",
+  navigation: { label: "Posts", slug: "posts", group: "Content", icon: "file-text" },
+  table: {
+    searchable: ["title", "excerpt"],
+    pageSize: 25,
+    columns: [
+      { field: "title", label: "Title", sortable: true },
+      {
+        field: "status",
+        label: "Status",
+        format: "badge",
+        tone: { DRAFT: "muted", REVIEW: "accent", PUBLISHED: "green" },
+      },
+      { field: "category", label: "Category", display: "name", sortable: true },
+      { field: "author", label: "Author", display: "name", sortable: true },
+      { field: "publishedAt", label: "Published", format: "datetime", sortable: true },
+    ],
+    filters: [
+      { field: "status", type: "enum", label: "Status" },
+      { field: "category", type: "relation", label: "Category", display: "name" },
+      { field: "author", type: "relation", label: "Author", display: "name" },
+    ],
+    actions: [
+      { name: "create", placement: "header" },
+      { name: "view", placement: "row" },
+      { name: "edit", placement: "row" },
+      { name: "delete", placement: "row" },
+      { name: "publish", label: "Publish", placement: "row", requires: "publish", variant: "secondary" },
+      { name: "unpublish", label: "Unpublish", placement: "row", requires: "unpublish", confirm: true },
+    ],
+  },
+  form: {
+    fields: [
+      { field: "title", type: "text", rules: { required: true } },
+      { field: "slug", type: "text", rules: { required: true } },
+      { field: "excerpt", type: "textarea" },
+      { field: "body", type: "textarea", rules: { required: true } },
+      { field: "status", type: "select" },
+      { field: "publishedAt", type: "datetime" },
+      { field: "author", type: "relation", relation: "author", display: "name", rules: { required: true } },
+      { field: "category", type: "relation", relation: "category", display: "name" },
+      { field: "tags", type: "relation", relation: "tags", display: "name", multiple: true },
+      { field: "cover", type: "bytes" },
+    ],
+  },
+  policy: { scope: "author" },
+});
+```
+
+![La tabla de posts](/images/examples/blog/posts-admin.png)
+
+*Un admin ve todos los posts. El badge de estado tiene un tono por valor del enum
+y los filtros son de servidor.*
+
+![Creando un post](/images/examples/blog/post-create.png)
+
+*El formulario de creación empieza vacío pero ya incluye autor, categoría,
+etiquetas y portada.*
+
+![Editando un post](/images/examples/blog/post-edit.png)
+
+*El formulario incluye el select de relación para autor y categoría, el
+multi-select de etiquetas y un selector de archivo para la portada.*
+
+`policy.scope: "author"` es un marcador, no la regla. El predicado real está en
+`policies.ts`; el string solo indica que el recurso está scopeado.
+
+## 6. Scoping por autor
+
+Abre `src/dashild/policies.ts`:
+
+```ts title="src/dashild/policies.ts"
+const isAdmin = (ctx: { roles: string[] }) => hasRole(ctx, "ADMIN");
+
+export const policies = definePolicies<CurrentUser>({
+  resources: {
+    Post: {
+      scope: (ctx) => (isAdmin(ctx) ? {} : { authorId: ctx.user.id }),
+      can: {
+        create: () => true,
+        update: () => true,
+        delete: isAdmin,
+        publish: () => true,
+        unpublish: () => true,
+      },
+    },
+    Comment: {
+      scope: (ctx) =>
+        isAdmin(ctx) ? {} : { post: { authorId: ctx.user.id } },
+      can: {
+        create: () => true,
+        update: () => true,
+        delete: isAdmin,
+        approve: () => true,
+        unapprove: () => true,
+      },
+    },
+    User: {
+      scope: () => ({}),
+      can: { create: () => false, update: isAdmin, delete: () => false },
+    },
+  },
+});
+```
+
+`scope` devuelve un `where` de Prisma que el servidor aplica a lecturas,
+actualizaciones, borrados y relation managers. Para un admin es `{}` (todas las
+filas); para un autor es `{ authorId: user.id }`.
+
+![Bruno solo ve sus posts](/images/examples/blog/posts-author.png)
+
+*Con la sesión de Bruno (AUTHOR), el mismo recurso devuelve dos posts en vez de
+tres. Las filas se filtran en el servidor, no se ocultan en el navegador.*
+
+Los comentarios se scopean a través de la relación:
+`{ post: { authorId: user.id } }`. Un autor puede moderar los comentarios de sus
+posts, pero no puede alcanzar un comentario de otro autor aunque adivine el id.
+
+El bloque `can` es deny-by-default para las acciones declaradas: si `publish` o
+`approve` falta, la acción desaparece de la UI y el servidor la rechaza. En este
+ejemplo los autores no pueden borrar posts ni comentarios; solo los admins.
+
+## 7. Acciones: publicar, despublicar, aprobar
+
+El recurso declara la acción; el handler se ejecuta en el servidor:
+
+```ts title="src/dashild/actions/index.ts"
+Post: {
+  publish: (context) => setPostStatus(context, "PUBLISHED"),
+  unpublish: (context) => setPostStatus(context, "DRAFT"),
+},
+Comment: {
+  approve: (context) => setCommentApproved(context, true),
+  unapprove: (context) => setCommentApproved(context, false),
+},
+```
+
+`setPostStatus` actualiza dos campos para que los datos sigan siendo
+consistentes:
+
+```ts title="src/dashild/actions/index.ts"
+await db.post.update({
+  where: { id: context.id },
+  data: {
+    status,
+    publishedAt: status === "PUBLISHED" ? new Date() : null,
+  },
+});
+```
+
+![Acciones de fila de un post](/images/examples/blog/post-actions.png)
+
+*“Publish” y “Unpublish” vienen de `table.actions`; unpublish pide confirmación
+antes.*
+
+![Moderación de comentarios](/images/examples/blog/comments.png)
+
+*Los comentarios muestran el flag de aprobado, el post y el nombre del autor.*
+
+![Acciones de un comentario](/images/examples/blog/comment-actions.png)
+
+*“Approve” y “Unapprove” son acciones normales. El handler se ejecuta con el
+cliente scopeado, así que un autor no puede aprobar un comentario de otro post.*
+
+`context.db` es Prisma extendido con el scope de la política. Está tipado como
+`unknown` y puede ser `undefined`, así que el ejemplo lo estrecha con `dbFrom`.
+`context.id` es opcional; compruébalo antes de una acción de fila.
+
+## 8. Staff y roles
+
+`src/dashild/resources/staff.ts` gestiona `User`:
+
+```ts title="src/dashild/resources/staff.ts"
+export const staffResource = defineResource({
+  model: "User",
+  navigation: { label: "Staff", slug: "staff", group: "Settings", icon: "users" },
+  table: {
+    searchable: ["name", "email"],
+    columns: [
+      { field: "name", sortable: true },
+      { field: "email", sortable: true },
+      {
+        field: "role",
+        format: "badge",
+        tone: { ADMIN: "accent", AUTHOR: "muted" },
+      },
+    ],
+    filters: [{ field: "role", type: "enum", label: "Role" }],
+  },
+  form: {
+    fields: [
+      { field: "name", type: "text", rules: { required: true } },
+      { field: "role", type: "select" },
+    ],
+  },
+  policy: { scope: "public" },
+});
+```
+
+![La tabla de staff](/images/examples/blog/staff.png)
+
+*El badge de rol es otra columna de enum. La política oculta create/delete para
+todos y permite actualizar solo a los admins.*
+
+Hay un matiz: `session.ts` devuelve `roles` desde `User.role`, pero el panel lee
+el rol de la base de datos en cada petición. Si un admin cambia el rol de un
+usuario, ese usuario obtiene los permisos nuevos en su siguiente petición. La demo
+no necesita cerrar y volver a iniciar sesión.
+
+## 9. Import/export CSV
+
+Los botones de lista están disponibles en cada recurso y respetan el scope
+activo:
+
+- Un admin exporta todos los posts.
+- Un autor exporta solo los suyos.
+- Los mismos predicados se aplican al import, así que un autor no puede crear un
+  post para otra persona enviando un `authorId`.
+
+Reglas:
+
+- **Export** usa la búsqueda, filtros, orden y tamaño de página actuales, con un
+  límite de 5.000 filas. Las columnas de relación exportan ids y las columnas
+  `Bytes` (la portada) se excluyen.
+- **Import** es solo creación, con un límite de 1.000 filas y 2 MB. Las cabeceras
+  deben coincidir con `form.fields`; las columnas desconocidas se ignoran.
+- **Tipos**: `Int`/`Float` se convierten, los booleanos aceptan `true`/`1`, y
+  `Decimal`/`BigInt` siguen siendo strings.
+- **Relaciones**: usan el nombre del campo del formulario (`author`, `category`)
+  con el id como valor, no el nombre de display. El CSV básico no importa
+  relaciones muchos-a-muchos (`tags`); para eso usa el formulario o el relation
+  manager.
+
+El mapeo avanzado y las actualizaciones están reservados para Dashild Pro.
+
+## 10. Ejecutarlo y probarlo
+
+```bash
+pnpm dev
+```
+
+Abre [http://localhost:3000/admin](http://localhost:3000/admin).
+
+Como `ana@blog.test` (ADMIN):
+
+1. Ve los tres posts y filtra por estado o autor.
+2. Publica el borrador y luego despublícalo. El estado y `publishedAt` cambian
+   juntos.
+3. Abre **Comments** y aprueba el comentario pendiente.
+4. Abre **Staff** y cambia el rol de un usuario.
+
+Cierra sesión y entra como `bruno@blog.test` (AUTHOR):
+
+1. La lista de posts muestra solo los dos de Bruno.
+2. Puede crear y editar sus posts y publicarlos.
+3. Solo ve los comentarios de sus posts; el post de Carla no es alcanzable.
+4. No puede borrar un post ni cambiar un rol.
+
+Por último:
+
+```bash
+pnpm dashild doctor
+pnpm build
+```
+
+## 11. Extenderlo
+
+Añade un modelo igual que en cualquier app Dashild:
+
+```bash
+pnpm prisma migrate dev --name add_series
+pnpm prisma generate
+pnpm dashild make:resource Series
+```
+
+Luego edita el recurso generado, añade predicados a `policies.ts` y ejecuta
+`pnpm dashild doctor`. `make:action Series feature` añade un stub de handler sin
+tocar el recurso.
+
+Para el flujo completo recurso a recurso desde una app vacía, lee el
+[tutorial de la clínica veterinaria](/es/examples/vet-clinic/). Para políticas y
+scope en profundidad, lee la [guía de políticas](/es/guides/policies/).
+
+## Solución de problemas
+
+- **Un autor ve todos los posts**: la rama de `Post.scope` devuelve `{}`;
+  comprueba que `session.ts` devuelve `roles` y que `hasRole` recibe `"ADMIN"`
+  solo para admins.
+- **Falta Publish**: el predicado `publish` no está en `can`, o el nombre de la
+  acción choca con una integrada.
+- **Los comentarios están vacíos para un autor**: el scope de `Comment` espera
+  `post.authorId`; un comentario cuyo post no tenga autor no coincide.
+- **`make:resource` no encuentra el modelo**: ejecuta `pnpm prisma generate`
+  después de `migrate dev`.
+- **Falla la subida de portada**: los campos `Bytes` se excluyen del CSV; usa el
+  formulario.

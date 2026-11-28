@@ -455,6 +455,11 @@ export const ownerResource = defineResource({
 `searchable` lista los campos del buscador. `policy: { scope: "organization" }`
 es un marcador: el filtro real vive en `policies.ts`, que escribimos en el paso 8.
 
+![La tabla de propietarios](/images/examples/vet/owners.png)
+
+*El primer recurso del panel: búsqueda, orden, paginación y el botón de crear
+salen de la definición de arriba.*
+
 ## 5. Generar el resto de recursos
 
 Los demás siguen el mismo comando. Ejecútalos ahora:
@@ -477,6 +482,11 @@ campos son datos tuyos.
 porque solo edita personal (nombre y rol), y actualiza el import en `panel.ts`.
 Renombrar un fichero es válido si el panel importa la ruta nueva.
 :::
+
+![Crear un propietario](/images/examples/vet/owner-create.png)
+
+*El formulario se construye desde `form.fields`; el servidor hace la validación
+final.*
 
 ## 6. Mascotas y una celda custom
 
@@ -602,6 +612,21 @@ export const petResource = defineResource({
 `{ field: "photo", type: "bytes" }` indica al formulario que renderice un
 selector de fichero y lo envíe en base64.
 
+![Mascotas con la celda de especie](/images/examples/vet/pets.png)
+
+*La columna `species` renderiza la celda registrada: un emoji y una etiqueta
+legible en vez del valor crudo `DOG`/`CAT`.*
+
+![Crear una mascota](/images/examples/vet/pet-create.png)
+
+*Los campos de especie y propietario son selects; el de foto es un selector de
+archivo.*
+
+![Editar una mascota con el campo de foto](/images/examples/vet/pet-edit.png)
+
+*`{ field: "photo", type: "bytes" }` muestra un selector de archivo; el archivo
+viaja en base64 y se guarda en `Bytes`.*
+
 ## 7. Citas, filtros y acciones
 
 El recurso de citas añade filtros y acciones:
@@ -693,6 +718,16 @@ Dos reglas importan aquí:
 `filters` renderiza la barra sobre la tabla. Las opciones de `status` vienen del
 enum de Prisma; las de `pet` y `vet` se cargan en el servidor y se filtran por la
 clínica activa.
+
+![Citas con filtros](/images/examples/vet/appointments.png)
+
+*Los filtros de estado, mascota y veterinario se resuelven en el servidor y se
+scopean a la clínica activa.*
+
+![Acciones de una cita](/images/examples/vet/appointment-actions.png)
+
+*Las acciones declaradas aparecen en el menú de fila. La política decide qué roles
+ven “Mark attended” y “Cancel”.*
 
 ## 8. Políticas y roles
 
@@ -888,6 +923,11 @@ Abre [http://localhost:3000/admin](http://localhost:3000/admin) e inicia sesión
 
 Contraseña: `dashild123`.
 
+![El dashboard de la clínica](/images/examples/vet/dashboard.png)
+
+*Cada recurso registrado aparece en la barra lateral, agrupado por
+`navigation.group`.*
+
 Qué comprobar:
 
 1. Como Ana, cambia entre Acme y Beta en el sidebar. Listas, opciones de
@@ -897,6 +937,25 @@ Qué comprobar:
 4. Como Carla, solo existe Beta.
 5. Filtra mascotas por especie y citas por estado.
 6. Abre un dueño para ver sus mascotas; abre una mascota para visitas y vacunas.
+
+![El selector de clínica](/images/examples/vet/tenant-switcher.png)
+
+*Ana pertenece a las dos clínicas. El selector se valida en el servidor; la cookie
+por sí sola no da acceso a otro tenant.*
+
+![El dashboard de Beta](/images/examples/vet/tenant-beta-dashboard.png)
+
+*La cabecera, las listas y las opciones de formulario usan ahora Clínica Beta.
+Volver a Acme restaura sus datos.*
+
+![Beta solo muestra sus datos](/images/examples/vet/tenant-beta-owners.png)
+
+*Tras cambiar, la lista de propietarios contiene solo a Hugo Santos. El mismo
+scope de política se aplica a listas, opciones de formulario y relation managers.*
+
+![Mascotas de Beta](/images/examples/vet/tenant-beta-pets.png)
+
+*La lista de mascotas también sigue la clínica activa: Beta solo tiene a Toby.*
 
 ## 12. Terminar el ejemplo
 

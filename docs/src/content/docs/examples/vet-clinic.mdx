@@ -452,6 +452,11 @@ export const ownerResource = defineResource({
 `searchable` lists the fields used by the search box. `policy: { scope: "organization" }`
 is a marker: the actual filter lives in `policies.ts`, which we write in step 8.
 
+![The owners table](/images/examples/vet/owners.png)
+
+*The first resource in the panel: search, sorting, pagination, and the create
+button all come from the definition above.*
+
 ## 5. Generate the other resources
 
 The rest follow the same command. Run them now:
@@ -474,6 +479,10 @@ data you own.
 because it only edits staff (name and role), and updates the import in
 `panel.ts`. Renaming a file is fine as long as the panel imports the new path.
 :::
+
+![Creating an owner](/images/examples/vet/owner-create.png)
+
+*The form is built from `form.fields`; the server performs the final validation.*
 
 ## 6. Pets and a custom cell
 
@@ -597,6 +606,20 @@ export const petResource = defineResource({
 `{ field: "photo", type: "bytes" }` tells the form to render a file picker and
 send the file as base64.
 
+![Pets with the custom species cell](/images/examples/vet/pets.png)
+
+*The `species` column renders the registered cell: an emoji and a readable label
+instead of the raw `DOG`/`CAT` value.*
+
+![Creating a pet](/images/examples/vet/pet-create.png)
+
+*The species and owner fields are selects; the photo field is a file picker.*
+
+![Editing a pet with the photo field](/images/examples/vet/pet-edit.png)
+
+*`{ field: "photo", type: "bytes" }` renders a file picker; the file travels as
+base64 and is stored in `Bytes`.*
+
 ## 7. Appointments, filters, and actions
 
 The appointment resource adds filters and actions:
@@ -688,6 +711,16 @@ Two rules matter here:
 Prisma enum; options for `pet` and `vet` are loaded on the server and scoped to
 the active clinic.
 
+![Appointments with filters](/images/examples/vet/appointments.png)
+
+*Status, pet, and vet filters are resolved on the server and scoped to the active
+clinic.*
+
+![Appointment row actions](/images/examples/vet/appointment-actions.png)
+
+*The declared actions appear in the row menu. The policy decides which roles see
+“Mark attended” and “Cancel”.*
+
 ## 8. Policies and roles
 
 `make:resource` added a fail-closed entry for every model. Replace
@@ -761,6 +794,11 @@ How to read it:
   come from `User.role`; the app defines them.
 - Declared actions (`attend`, `cancelAppointment`) are deny-by-default: if the
   predicate is missing, the action is hidden and the server refuses it.
+
+![The staff table](/images/examples/vet/staff.png)
+
+*The same `User` model is a normal resource; the policy allows admins to update
+roles and hides create/delete.*
 
 **Important for tenant-owned inserts:** this policy grants `create` permission,
 but the generic resource form does not infer or fill `organizationId` from
@@ -882,6 +920,10 @@ Open [http://localhost:3000/admin](http://localhost:3000/admin) and sign in:
 
 Password: `dashild123`.
 
+![The clinic dashboard](/images/examples/vet/dashboard.png)
+
+*Every registered resource appears in the sidebar, grouped by `navigation.group`.*
+
 What to check:
 
 1. As Ana, switch between Acme and Beta in the sidebar. Lists, form options, and
@@ -891,6 +933,25 @@ What to check:
 4. As Carla, only Beta exists.
 5. Filter pets by species and appointments by status.
 6. Open an owner to see their pets; open a pet for visits and vaccinations.
+
+![The clinic switcher](/images/examples/vet/tenant-switcher.png)
+
+*Ana belongs to both clinics. The switcher is validated on the server; the
+cookie alone cannot grant access to another tenant.*
+
+![The Beta dashboard](/images/examples/vet/tenant-beta-dashboard.png)
+
+*The header, lists, and form options now use Clínica Beta. Switching back to Acme
+restores its data.*
+
+![Beta only shows its own data](/images/examples/vet/tenant-beta-owners.png)
+
+*After switching, the owners list contains only Hugo Santos. The same policy
+scope applies to lists, form options, and relation managers.*
+
+![Beta pets](/images/examples/vet/tenant-beta-pets.png)
+
+*The pets list follows the active clinic too: Beta only has Toby.*
 
 ## 12. Finish the example
 

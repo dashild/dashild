@@ -3,10 +3,9 @@ title: Ejemplos
 description: Apps reales construidas con Dashild, con datos de ejemplo y tutorial paso a paso.
 ---
 
-La tabla siguiente enumera el ejemplo documentado y mantenido actualmente. Es
-una aplicación ejecutable, no un fixture, y vive fuera del workspace de pnpm
-para instalar los paquetes `@dashild/*` publicados igual que la app de un
-usuario.
+Los ejemplos de abajo son aplicaciones ejecutables, no fixtures. Viven fuera del
+workspace de pnpm para instalar los paquetes `@dashild/*` publicados igual que la
+app de un usuario. Cada uno tiene un tutorial completo y datos de demo sembrados.
 
 | Ejemplo | Qué muestra |
 | --- | --- |
@@ -14,7 +13,9 @@ usuario.
 | [Tienda](/es/examples/shop/) | Dinero con Decimal, stock, pedidos, relation managers y acciones de estado |
 | [Blog](/es/examples/blog/) | Scoping por autor, flujo editorial, etiquetas m2m y comentarios |
 
-El ejemplo de la clínica veterinaria incluye:
+La tienda y el blog se generan desde los starters `shop` y `blog` y se mantienen
+como ejemplos; la clínica veterinaria se construye desde una app vacía en su
+tutorial. Los tres incluyen:
 
 - Base de datos SQLite sembrada y cuentas de demo.
 - Un fichero de recurso por modelo, con políticas y handlers de acciones.
@@ -23,20 +24,28 @@ El ejemplo de la clínica veterinaria incluye:
 ## Ejecutar un ejemplo
 
 ```bash
-cd examples/vet-clinic
+cd examples/vet-clinic   # o examples/shop, examples/blog
 pnpm install
 pnpm prisma migrate deploy
 pnpm db:seed
 pnpm dev
 ```
 
-El panel está en `/admin`. Las credenciales de demo aparecen en el
-[tutorial](/es/examples/vet-clinic/).
+El panel está en `/admin`. Las credenciales de demo aparecen en cada tutorial.
+
+## Crea el tuyo
+
+```bash
+pnpm create dashild@latest mi-app --template shop
+pnpm create dashild@latest mi-blog --template blog
+```
+
+`--list-templates` muestra los starters incluidos.
 
 ## Por qué están fuera del workspace
 
 Un ejemplo dentro del monorepo resolvería `workspace:*` y escondería los fallos
 que importan en una instalación real: exports que faltan, componentes de cliente
 dentro de `node_modules`, Tailwind sin escanear el build del paquete o un alias
-que solo existe en el workspace. Estas apps instalan los tarballs publicados, así
+que solo existe en el workspace. Estas apps instalan los paquetes publicados, así
 que prueban lo que recibe el usuario.

@@ -3,9 +3,9 @@ title: Examples
 description: Real apps built with Dashild, with seed data and a step-by-step tutorial.
 ---
 
-The table below lists the example currently documented and maintained here.
-It is a runnable application, not a fixture, and lives outside the pnpm
-workspace so it installs the published `@dashild/*` packages like a user's app.
+The examples below are runnable applications, not fixtures. They live outside the
+pnpm workspace so they install the published `@dashild/*` packages like a user's
+app. Each one has a full tutorial and seeded demo data.
 
 | Example | What it shows |
 | --- | --- |
@@ -13,7 +13,9 @@ workspace so it installs the published `@dashild/*` packages like a user's app.
 | [Shop](/examples/shop/) | Decimal money, stock, orders, relation managers, status actions |
 | [Blog](/examples/blog/) | Author scoping, editorial workflow, m2m tags, comments |
 
-The vet-clinic example includes:
+The shop and blog are generated from the `shop` and `blog` starters and kept as
+examples; the vet clinic is built from a fresh app in its tutorial. All three
+include:
 
 - A seeded SQLite database and demo accounts.
 - One resource file per model, with policies and action handlers.
@@ -22,20 +24,28 @@ The vet-clinic example includes:
 ## Run an example
 
 ```bash
-cd examples/vet-clinic
+cd examples/vet-clinic   # or examples/shop, examples/blog
 pnpm install
 pnpm prisma migrate deploy
 pnpm db:seed
 pnpm dev
 ```
 
-The panel is at `/admin`. The demo credentials are listed in the
-[tutorial](/examples/vet-clinic/).
+The panel is at `/admin`. The demo credentials are listed in each tutorial.
+
+## Create your own
+
+```bash
+pnpm create dashild@latest my-app --template shop
+pnpm create dashild@latest my-blog --template blog
+```
+
+`--list-templates` shows the bundled starters.
 
 ## Why they are outside the workspace
 
 An example inside the monorepo would resolve `workspace:*` packages and hide
 the failures that matter in a real install: missing exports, client components
 inside `node_modules`, Tailwind not scanning the package build, or an alias that
-only exists in the workspace. These apps install the published tarballs, so
-they test what users get.
+only exists in the workspace. These apps install the published packages, so they
+test what users get.

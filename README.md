@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/public/og.png" alt="Dashild — The application admin layer for Next.js" width="100%">
+</p>
+
 # Dashild
 
 **The application admin layer for Next.js.**

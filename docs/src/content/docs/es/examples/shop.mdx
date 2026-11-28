@@ -1,54 +1,563 @@
 ---
-title: Tienda
-description: Inventario y pedidos para una tienda pequeña, generado desde el starter shop.
+title: Tienda (inventario y pedidos)
+description: Construye un admin de inventario y pedidos desde el starter shop, paso a paso.
 ---
 
-El [ejemplo shop](https://github.com/dashild/dashild/tree/main/examples/shop) es
-el starter `shop` llevado a una app ejecutable: productos, stock, proveedores,
-clientes, pedidos y líneas de pedido. Instala `@dashild/*` desde npm y vive
-fuera del workspace.
+Este tutorial construye [examples/shop](https://github.com/dashild/dashild/tree/main/examples/shop):
+un pequeño admin de tienda con productos, stock, proveedores, clientes, pedidos y
+líneas de pedido. El starter `shop` escribe el schema, los recursos, las políticas,
+las acciones y el seed; esta guía explica cada pieza y muestra la app en marcha.
 
-## Ejecutarlo
+Está escrito para alguien cómodo con JavaScript o TypeScript que es nuevo en
+Dashild. Cada paso explica qué hace el comando o el archivo, no solo qué pegar.
+
+Lo que aprenderás:
+
+- Cómo un modelo de Prisma se convierte en un recurso de Dashild.
+- Cómo funcionan `Decimal`, el formato de dinero, las relaciones y los filtros.
+- Cómo encajan las acciones declaradas, la confirmación y los handlers.
+- Cómo se derivan los relation managers del schema.
+- Cómo se enlazan Stripe y el import/export CSV sin claves de API.
+
+La app terminada está en el repositorio para comparar.
+
+## 1. Crear la app
 
 ```bash
-cd examples/shop
-cp .env.example .env   # configura BETTER_AUTH_SECRET si cambias la demo
-pnpm install
-pnpm prisma migrate deploy
-pnpm db:seed
-pnpm dev
+pnpm create dashild@latest mi-tienda --template shop --database sqlite --yes
+cd mi-tienda
 ```
 
-Abre `http://localhost:3000/admin`. La base de datos es SQLite
-(`prisma/dev.db`).
+El scaffolder crea una app Next.js, instala Dashild y aplica el starter `shop`.
+El starter añade:
 
-## Iniciar sesión
+- Seis modelos: `Category`, `Supplier`, `Product`, `Customer`, `Order` y
+  `OrderItem`.
+- Un archivo de recurso por modelo en `src/dashild/resources/`.
+- `src/dashild/policies.ts`, `src/dashild/actions/index.ts` y el registro del
+  panel en `src/dashild/panel.ts`.
+- Un seed con productos, clientes y pedidos de demo.
+- El glue de Stripe y CSV, ya conectado a la ruta.
+
+`--database sqlite` mantiene el ejemplo autocontenido: la base de datos es un
+archivo (`prisma/dev.db`), así que no necesitas un servidor.
+
+`BETTER_AUTH_URL` debe coincidir con la URL que abres en el navegador. El
+scaffold pone `http://localhost:3000`. Si cambias el puerto, configúralo antes de
+`pnpm dev`:
+
+```bash
+BETTER_AUTH_URL=http://localhost:3001 pnpm dev
+```
+
+El starter es una **plantilla de carpeta**: un `template.json` corto y archivos
+reales en `packages/create-dashild/templates/shop`. Lista lo disponible con:
+
+```bash
+pnpm create dashild@latest --list-templates
+```
+
+![Iniciar sesión en el panel de la tienda](/images/examples/shop/login.png)
+
+*La cuenta de demo entra en `/login`; el panel vive en `/admin`.*
+
+## 2. El modelo de datos
+
+`prisma/schema.prisma` describe las tablas. Prisma genera un cliente tipado;
+Dashild lee los metadatos para saber qué campos tiene cada modelo.
+
+Los modelos de la tienda son un catálogo pequeño más pedidos:
+
+```prisma title="prisma/schema.prisma"
+enum OrderStatus {
+  PENDING
+  PAID
+  SHIPPED
+  CANCELLED
+}
+
+model Product {
+  id          String    @id @default(uuid())
+  name        String
+  sku         String    @unique
+  description String?
+  price       Decimal
+  stock       Int       @default(0)
+  categoryId  String?
+  category    Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  supplierId  String?
+  supplier    Supplier? @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  orderItems  OrderItem[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Order {
+  id         String      @id @default(uuid())
+  number     String      @unique
+  customerId String
+  customer   Customer    @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  status     OrderStatus @default(PENDING)
+  total      Decimal     @default(0)
+  items      OrderItem[]
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+}
+```
+
+Varios detalles importan para el admin:
+
+- **`Decimal`** es dinero. Prisma lo envía y recibe como string; Dashild lo
+  mantiene como string en el transporte y solo lo convierte para mostrarlo.
+- **`@unique`** en `sku` y `Order.number` se convierte en un error de validación
+  del servidor, no en una suposición del cliente.
+- **Relaciones opcionales** (`categoryId`, `supplierId`) se pueden vaciar. Las
+  obligatorias (`Order.customer`, `OrderItem.order`) no.
+- **`@@unique([orderId, productId])`** en `OrderItem` evita que el mismo producto
+  aparezca dos veces en un pedido.
+
+## 3. Crear la base de datos y sembrarla
+
+```bash
+pnpm prisma migrate dev --name init
+pnpm prisma generate
+pnpm db:seed
+```
+
+- `migrate dev` escribe y aplica la migración.
+- `prisma generate` regenera el cliente de Prisma **y** los metadatos de Dashild.
+  En Prisma 7, `migrate dev` no ejecuta este paso para los metadatos; si lo
+  omites, `make:resource` y el panel siguen viendo los modelos antiguos.
+- `db:seed` crea los usuarios de demo con Better Auth e inserta productos,
+  clientes, pedidos y líneas.
+
+Las cuentas son:
 
 | Email | Contraseña |
 | --- | --- |
 | `ana@shop.test` | `dashild123` |
 | `bruno@shop.test` | `dashild123` |
 
-## Qué probar
+`pnpm db:seed` se puede repetir: borra las filas de demo en orden de dependencia
+y las vuelve a crear.
 
-- **Productos**: `price` es `Decimal` renderizado en EUR y `stock` un número. La
-  acción “Restock +10” incrementa el stock y refresca la tabla.
-- **Pedidos**: filtra por estado y cliente; “Mark paid”, “Ship” y “Cancel”
-  cambian el estado. Abre un pedido para gestionar sus líneas con un relation
-  manager.
-- **Dinero**: `total` está desnormalizado en el ejemplo; un checkout real lo
-  actualizaría al cambiar las líneas.
-- **Stripe**: los clientes tienen `stripeCustomerId` y “Open in Stripe” enlaza al
-  dashboard (modo test).
-- **CSV**: exporta la vista actual e importa filas nuevas desde un CSV que siga
-  los campos del formulario.
+## 4. El panel y sus recursos
 
-## Genera el tuyo
+`src/dashild/panel.ts` es el único sitio que decide qué aparece en el panel:
 
-```bash
-pnpm create dashild@latest mi-tienda --template shop
+```ts title="src/dashild/panel.ts"
+export const panel = definePanel({
+  title: "Admin",
+  path: "/admin",
+  locale: "en",
+  resources: [
+    categoryResource,
+    customerResource,
+    orderItemResource,
+    orderResource,
+    productResource,
+    supplierResource,
+  ],
+  auth: { getCurrentUser, signOut },
+});
 ```
 
-El starter es una plantilla de carpeta con un `template.json` corto y ficheros
-reales en `packages/create-dashild/templates/shop`; el ejemplo se genera desde
-ella, no se mantiene a mano.
+Un recurso es **datos**, no una página. La ruta catch-all
+`src/app/admin/[[...dashild]]/page.tsx` resuelve cada lista, formulario, detalle
+y relation manager desde este array. No hay una página generada por modelo.
+
+![El dashboard de la tienda](/images/examples/shop/dashboard.png)
+
+*El dashboard lista los recursos registrados. Cada uno abre la misma ruta
+catch-all con un slug distinto.*
+
+El starter los agrupa en la barra lateral:
+
+- **Catalog**: Categories, Products, Suppliers.
+- **Sales**: Customers, Order items, Orders.
+
+El grupo viene de `navigation.group` en cada archivo de recurso.
+
+## 5. Productos: dinero, stock, filtros y relaciones
+
+Abre `src/dashild/resources/product.ts`. La lista de columnas es la tabla; la de
+campos es el formulario:
+
+```ts title="src/dashild/resources/product.ts"
+export const productResource = defineResource({
+  model: "Product",
+  navigation: {
+    label: "Products",
+    slug: "products",
+    group: "Catalog",
+    icon: "package",
+  },
+  table: {
+    searchable: ["name", "sku"],
+    pageSize: 25,
+    columns: [
+      { field: "name", sortable: true },
+      { field: "sku", sortable: true },
+      { field: "price", format: "currency", currency: "EUR", sortable: true },
+      { field: "stock", format: "number", sortable: true },
+      { field: "category", display: "name", sortable: true },
+      { field: "supplier", display: "name" },
+    ],
+    filters: [
+      { field: "category", type: "relation", label: "Category", display: "name" },
+      { field: "supplier", type: "relation", label: "Supplier", display: "name" },
+    ],
+  },
+  form: {
+    fields: [
+      { field: "name", type: "text", rules: { required: true } },
+      { field: "sku", type: "text", rules: { required: true } },
+      { field: "description", type: "textarea" },
+      { field: "price", type: "number", rules: { required: true } },
+      { field: "stock", type: "number", default: 0 },
+      { field: "category", type: "relation", relation: "category", display: "name" },
+      { field: "supplier", type: "relation", relation: "supplier", display: "name" },
+    ],
+  },
+  policy: { scope: "public" },
+});
+```
+
+![La tabla de productos](/images/examples/shop/products.png)
+
+*`price` se muestra en EUR, `stock` como número, y las columnas de relación
+muestran el campo de display en vez del id crudo.*
+
+![Creando un producto](/images/examples/shop/product-create.png)
+
+*El formulario de creación usa la misma lista de campos con valores vacíos.*
+
+![Editando un producto](/images/examples/shop/product-edit.png)
+
+*Las mismas definiciones de campo construyen los formularios de crear y editar.
+Los valores `Decimal` llegan como string; `format: "currency"` se encarga de la
+presentación.*
+
+Dos reglas evitan sorpresas:
+
+- `format: "currency"` es solo presentación. La validación y el almacenamiento
+  siguen usando el `Decimal` de Prisma; no hagas aritmética con el valor
+  formateado.
+- El string de `policy.scope` es un marcador, no una regla. `"public"` no
+  selecciona nada; el predicado real vive en `policies.ts` (paso 9).
+
+Los filtros son de servidor. Las opciones de un filtro de relación se cargan con
+el scope de la política del usuario activo, así que un filtro no puede revelar
+filas que el usuario no puede leer. Combinar filtros es un formulario GET normal:
+la URL es compartible y el botón atrás funciona.
+
+![Productos filtrados por categoría](/images/examples/shop/products-filtered.png)
+
+*Filtrar por Category es una petición GET: la URL, la paginación y el orden siguen
+sincronizados.*
+
+## 6. Acciones: restock y estado de pedidos
+
+Declarar `table.actions` reemplaza la lista integrada de create/view/edit/delete,
+así que el recurso las lista explícitamente y luego añade las suyas:
+
+```ts title="src/dashild/resources/product.ts"
+actions: [
+  { name: "create", placement: "header" },
+  { name: "view", placement: "row" },
+  { name: "edit", placement: "row" },
+  { name: "delete", placement: "row" },
+  {
+    name: "restock",
+    label: "Restock +10",
+    placement: "row",
+    requires: "restock",
+    variant: "secondary",
+    data: { amount: 10 },
+  },
+],
+```
+
+`requires` es el predicado de la política que decide si la acción se ve y se
+permite. `data` se pasa al handler; `confirm: true` pregunta antes de ejecutar.
+
+![Acciones de fila de producto](/images/examples/shop/product-actions.png)
+
+*El menú de fila contiene las acciones declaradas. “Restock +10” envía
+`{ amount: 10 }` al handler.*
+
+El handler vive en `src/dashild/actions/index.ts` y se ejecuta en el servidor:
+
+```ts title="src/dashild/actions/index.ts"
+Product: {
+  restock: async (context) => {
+    if (!context.id) return { ok: false, message: "Missing product id." };
+    const db = dbFrom(context);
+    if (!db) return { ok: false, message: "Database client unavailable." };
+
+    const amount = Number(context.data?.amount ?? 10);
+    await db.product.update({
+      where: { id: context.id },
+      data: { stock: { increment: Number.isFinite(amount) ? amount : 10 } },
+    });
+
+    return { ok: true, message: `Stock increased by ${amount}.` };
+  },
+},
+```
+
+`context.db` es Prisma extendido con el scope de la política. Está tipado como
+`unknown` y puede ser `undefined`, así que el ejemplo lo estrecha con `dbFrom`.
+Una actualización sobre una fila fuera del scope falla aunque se adivine el id.
+`context.id` es opcional: compruébalo siempre antes de una acción de fila.
+
+Los pedidos usan el mismo patrón para cambiar de estado:
+
+```ts title="src/dashild/resources/order.ts"
+actions: [
+  // create, view, edit, delete...
+  { name: "markPaid", label: "Mark paid", placement: "row", requires: "markPaid", variant: "secondary" },
+  { name: "ship", label: "Ship", placement: "row", requires: "ship", variant: "secondary" },
+  { name: "cancelOrder", label: "Cancel", placement: "row", requires: "cancelOrder", confirm: true },
+],
+```
+
+No llames a una acción personalizada `cancel`: es una acción integrada del
+formulario y el panel ignoraría la tuya. El ejemplo usa `cancelOrder`.
+
+![La tabla de pedidos](/images/examples/shop/orders.png)
+
+*El estado es un badge con un tono por valor del enum; las acciones lo cambian
+sin recargar la página.*
+
+## 7. Pedidos y el relation manager
+
+Abre un pedido desde **Orders → menú de fila → View**. La página de detalle
+muestra el registro y, debajo, cada relación uno-a-muchos o muchos-a-muchos que
+tenga un recurso hijo registrado.
+
+![Un pedido con sus líneas](/images/examples/shop/order-detail.png)
+
+*El detalle del pedido incluye el relation manager `Order items`
+automáticamente.*
+
+![El relation manager de cerca](/images/examples/shop/order-relation-manager.png)
+
+*Las filas se pueden editar o borrar, y “Create related” abre el formulario hijo
+con el id del padre ya puesto.*
+
+![Creando un pedido](/images/examples/shop/order-create.png)
+
+*Un formulario de recurso normal: la relación con el cliente es un select y el
+estado es un enum. Las líneas se gestionan desde el detalle.*
+
+El manager se deriva, no se escribe a mano:
+
+1. Dashild lee los metadatos y encuentra campos de lista en `Order` (`items`).
+2. Busca un recurso cuyo `model` coincida con el hijo (`OrderItem`).
+3. Comprueba que la política del hijo permite `list`.
+4. Carga las filas con el scope del hijo y el id del padre aplicado.
+
+La clave foránea del hijo decide qué es posible. `OrderItem.orderId` es
+obligatoria, así que una línea no se puede desasociar de su pedido; solo editar o
+borrar. Si la clave foránea es opcional, el manager también ofrece “associate” y
+“dissociate”. Las relaciones muchos-a-muchos (los `tags` del blog) usan
+attach/detach.
+
+El recurso **Order items** también existe como lista de primer nivel, así que
+puedes inspeccionar todas las líneas y filtrarlas por pedido o producto:
+
+![Tabla de líneas de pedido](/images/examples/shop/order-items.png)
+
+*Las relaciones se ven desde ambos lados: el detalle del padre y la lista del
+hijo.*
+
+## 8. Clientes y enlaces a Stripe
+
+Los clientes guardan el id que la app ya sincronizó desde Stripe:
+
+```prisma
+model Customer {
+  id               String @id @default(uuid())
+  name             String
+  email            String?
+  phone            String?
+  stripeCustomerId String?
+  orders           Order[]
+}
+```
+
+![La tabla de clientes](/images/examples/shop/customers.png)
+
+*La lista de clientes guarda el id de Stripe en el registro; la acción de abajo
+lo lee al abrir el dashboard.*
+
+El recurso declara una acción sin handler propio:
+
+```ts title="src/dashild/resources/customer.ts"
+actions: [
+  // create, view, edit, delete...
+  {
+    name: "openInStripe",
+    label: "Open in Stripe",
+    placement: "row",
+    variant: "outline",
+  },
+],
+```
+
+El handler es el `stripeActionHandler` compartido:
+
+```ts title="src/dashild/actions/index.ts"
+Customer: {
+  openInStripe: stripeActionHandler({
+    type: "customer",
+    field: "stripeCustomerId",
+    mode: "test",
+  }),
+},
+```
+
+![Acciones de cliente con el enlace a Stripe](/images/examples/shop/customer-stripe-action.png)
+
+*“Open in Stripe” lee el id con el cliente scopeado y devuelve una URL del
+dashboard.*
+
+Lo que **no** hace: llamar a la API de Stripe, leer una clave de API ni recibir
+webhooks. Construye `https://dashboard.stripe.com/test/customers/<id>` y lo abre.
+Usa `mode: "live"` para ids reales. El mismo helper soporta subscripciones,
+facturas, pagos, productos y precios.
+
+## 9. Políticas
+
+`src/dashild/policies.ts` es la autoridad. La tienda es una demo de un solo
+tenant, así que cualquier miembro del staff autenticado puede gestionarlo todo:
+
+```ts title="src/dashild/policies.ts"
+Product: {
+  scope: () => ({}),
+  can: {
+    create: () => true,
+    update: () => true,
+    delete: () => true,
+    restock: () => true,
+  },
+},
+```
+
+`scope` devuelve un `where` de Prisma. `{}` significa “todas las filas”;
+`{ organizationId }` aislaría un tenant. `can` decide permisos y las acciones
+declaradas son deny-by-default: si `restock` falta en los predicados, la acción se
+oculta y el servidor la rechaza.
+
+Para añadir roles, lee `User.role` en la sesión y sustituye `() => true` por
+`hasRole(ctx, "ADMIN")`. La [guía de multi-tenencia](/es/guides/multi-tenancy/)
+muestra el mismo patrón con organizaciones.
+
+## 10. Import/export CSV
+
+Cada lista tiene botones **Export** e **Import**. **Export** usa la vista actual:
+búsqueda, filtros, orden y tamaño de página. Escribe las columnas visibles salvo
+los campos `Bytes`, y las relaciones se convierten en ids.
+
+![Resultado de la importación CSV](/images/examples/shop/import-result.png)
+
+*Import indica cuántas filas se importaron y cuántas fallaron. Crea filas, no
+actualiza las existentes.*
+
+![El producto importado](/images/examples/shop/imported-row.png)
+
+*La fila nueva es un producto normal: se aplican la política, la validación y el
+refresco de la tabla.*
+
+Reglas a tener en cuenta:
+
+- **Límite de export**: 5.000 filas. La respuesta indica `truncated` cuando la
+  vista es mayor.
+- **Límite de import**: 1.000 filas y 2 MB.
+- **Cabeceras**: deben coincidir con `form.fields` (`name`, `sku`, `price`, ...).
+  Las columnas desconocidas se ignoran.
+- **Relaciones**: usan el nombre del campo del formulario (`category`) con el id
+  como valor, no el nombre de display.
+- **Tipos**: `Int`/`Float` se convierten, los booleanos aceptan `true`/`1`, y
+  `Decimal`/`BigInt` siguen siendo strings.
+- **Solo creación**: el import llama al mismo guardado de servidor que el
+  formulario, así que se aplican validación, unicidad y políticas. No es un
+  upsert.
+
+El mapeo avanzado, las actualizaciones y los trabajos en segundo plano están
+reservados para Dashild Pro; el CSV abierto es deliberadamente pequeño.
+
+## 11. Ejecutarlo y probarlo
+
+```bash
+pnpm dev
+```
+
+Abre [http://localhost:3000/admin](http://localhost:3000/admin) e inicia sesión
+como `ana@shop.test` / `dashild123`.
+
+Qué comprobar:
+
+1. **Products**: filtra por categoría, ordena por precio y abre un producto.
+   Cambia el stock y guarda; la tabla se refresca.
+2. **Restock +10**: ejecútalo desde el menú de una fila y observa cómo sube el
+   stock.
+3. **Orders**: filtra por estado y abre un pedido. Añade una línea con **Create
+   related**, edita su cantidad y bórrala.
+4. **Acciones de pedido**: “Mark paid”, “Ship” y “Cancel”. Cancel pide
+   confirmación.
+5. **Customers**: abre “Open in Stripe” (modo test) con un `stripeCustomerId`
+   sembrado.
+6. **CSV**: exporta productos, cambia un precio en el archivo e impórtalo como
+   fila nueva con un `sku` nuevo.
+7. **Modo oscuro**: el selector de tema está en la cabecera.
+
+Por último, verifica la app igual que CI:
+
+```bash
+pnpm dashild doctor
+pnpm build
+```
+
+## 12. Extenderla
+
+El starter es una app Dashild normal. Para añadir un modelo:
+
+```bash
+pnpm prisma migrate dev --name add_reviews
+pnpm prisma generate
+pnpm dashild make:resource Review
+```
+
+`make:resource` escribe `src/dashild/resources/review.ts`, lo registra en
+`panel.ts` y añade una entrada de política fail-closed. Edita columnas, campos y
+predicados, y ejecuta `pnpm dashild doctor` y `pnpm build`.
+
+Para añadir una acción:
+
+```bash
+pnpm dashild make:action Review approve
+```
+
+Eso añade un stub de handler sin tocar el recurso. Declárala en `table.actions` o
+`form.actions`, añade el predicado a `policies.ts` e impleméntala con el cliente
+scopeado.
+
+Para un recorrido más profundo generando cada recurso a mano, lee el
+[tutorial de la clínica veterinaria](/es/examples/vet-clinic/). Cubre
+`make:resource`, celdas personalizadas, tenencia y acciones por rol desde una app
+vacía.
+
+## Solución de problemas
+
+- **`make:resource` dice que el modelo no existe**: los metadatos están
+  obsoletos. Ejecuta `pnpm prisma generate` después de `migrate dev`.
+- **Opciones de relación vacías**: falta el recurso hijo en `panel.ts`, o su
+  política niega `list`.
+- **“No Stripe id”**: el cliente no tiene `stripeCustomerId`; el helper no busca
+  el cliente en Stripe.
+- **El import CSV ignora una columna**: la cabecera debe coincidir exactamente
+  con un campo del formulario. Las relaciones necesitan ids, no nombres.
+- **Una acción personalizada no aparece**: el nombre choca con una integrada
+  (`cancel`, `delete`, `save`...) o falta el predicado en la política.

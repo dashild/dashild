@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Docs: full step-by-step tutorials for the `shop` and `blog` examples, with
+  screenshots of tables, forms, tenant switching, custom cells, relation
+  managers, actions and CSV import.
+- Docs: screenshots in the vet clinic tutorial.
+- Docs: the site moved from `apps/docs` to `docs/`; Vercel's Root Directory is
+  `docs` and the project is linked from the repository root.
+- README: the Open Graph image is the repository header.
+
 ## 0.1.0-alpha.12 — 2026-11-28
 
 - `dashild upgrade`: updates the four `@dashild/*` packages from a dist-tag,
