@@ -1,4 +1,4 @@
-// dashild:generated 0.1.0-alpha.12
+// dashild:generated 0.1.0-alpha.13
 import { definePanel } from "@dashild/core";
 
 import { signOut } from "../lib/auth-actions";
@@ -9,6 +9,9 @@ import { orderItemResource } from "./resources/order-item";
 import { orderResource } from "./resources/order";
 import { productResource } from "./resources/product";
 import { supplierResource } from "./resources/supplier";
+import { revenueOverviewWidget } from "./widgets/revenue-overview";
+import { ordersChartWidget } from "./widgets/orders-chart";
+import { latestOrdersWidget } from "./widgets/latest-orders";
 
 /**
  * Panel configuration.
@@ -27,6 +30,11 @@ export const panel = definePanel({
     orderResource,
     productResource,
     supplierResource,
+  ],
+  widgets: [
+    revenueOverviewWidget,
+    ordersChartWidget,
+    latestOrdersWidget,
   ],
   auth: {
     getCurrentUser,

@@ -13,6 +13,14 @@ const en = {
   "resource.registered": "Registered {model} in panel.ts and policies.ts.",
   "resource.registerSkipped":
     "Skipped panel/policy registration (--no-register).",
+  "widget.created": "Created {path}",
+  "widget.exists": "{path} already exists; not overwritten.",
+  "widget.registered": "Registered {name} in panel.ts.",
+  "widget.registerSkipped": "Skipped panel registration (--no-register).",
+  "widget.typeConflict":
+    "Choose one widget type: --stats/--info, --chart or --table.",
+  "widget.invalidChart": 'Unknown chart type "{type}". Use: {types}.',
+  "widget.invalidWidth": 'Unknown width "{width}". Use: {widths}.',
   "metadata.notFound":
     "Cannot find dashild-metadata.json. Tried: {paths}. Run `prisma generate` or pass --metadata <path>.",
   "metadata.read": "Could not read {path}: {error}.",
@@ -63,6 +71,14 @@ const es: Record<MessageKey, string> = {
   "resource.registered": "{model} registrado en panel.ts y policies.ts.",
   "resource.registerSkipped":
     "Registro en panel/policies omitido (--no-register).",
+  "widget.created": "Creado {path}",
+  "widget.exists": "{path} ya existe; no se sobrescribe.",
+  "widget.registered": "{name} registrado en panel.ts.",
+  "widget.registerSkipped": "Registro en panel omitido (--no-register).",
+  "widget.typeConflict":
+    "Elige un tipo de widget: --stats/--info, --chart o --table.",
+  "widget.invalidChart": 'Tipo de gráfico desconocido "{type}". Usa: {types}.',
+  "widget.invalidWidth": 'Ancho desconocido "{width}". Usa: {widths}.',
   "metadata.notFound":
     "No encuentro dashild-metadata.json. Rutas probadas: {paths}. Ejecuta `prisma generate` o pasa --metadata <path>.",
   "metadata.read": "No se pudo leer {path}: {error}.",

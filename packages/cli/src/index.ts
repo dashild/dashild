@@ -2,14 +2,14 @@
 /**
  * Dashild CLI.
  *
- * The commands cover the install lifecycle: init, make:resource, doctor,
- * ui:add and eject.
+ * The commands cover the install lifecycle: init, make:resource, make:widget,
+ * doctor, ui:add and eject.
  */
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 
-import type { Locale } from "@dashild/core";
+import type { ChartType, Locale, WidgetWidth } from "@dashild/core";
 import { Command } from "commander";
 
 import { formatDoctor, runDoctor } from "./doctor.js";
@@ -21,9 +21,22 @@ import { DASHILD_PACKAGES, upgrade } from "./upgrade.js";
 import { applyInit, formatInitPlan, planInit } from "./init.js";
 import { cliMessage, resolveCliLocale } from "./messages.js";
 import { findMetadata, readMetadata } from "./metadata.js";
-import { resourceExportName, resourceFileName } from "./naming.js";
-import { registerResource } from "./register.js";
+import {
+  resourceExportName,
+  resourceFileName,
+  widgetExportName,
+  widgetFileName,
+} from "./naming.js";
+import { registerResource, registerWidget } from "./register.js";
 import { formatUiRegistration, uiAdd, UI_TEMPLATES } from "./ui-add.js";
+import {
+  CHART_TYPE_LIST,
+  WIDTH_LIST,
+  generateWidgetFile,
+  isChartType,
+  isWidgetWidth,
+  type WidgetKind,
+} from "./widgets.js";
 
 const pkg = JSON.parse(
   readFileSync(new URL("../package.json", import.meta.url), "utf8"),
@@ -33,6 +46,18 @@ interface MakeResourceOptions {
   cwd: string;
   metadata?: string;
   dir: string;
+  dryRun?: boolean;
+  register?: boolean;
+}
+
+interface MakeWidgetOptions {
+  cwd: string;
+  dir: string;
+  stats?: boolean;
+  info?: boolean;
+  chart?: string | boolean;
+  table?: boolean;
+  width?: string;
   dryRun?: boolean;
   register?: boolean;
 }
@@ -162,6 +187,136 @@ program
       if (options.register === false) {
         console.log(
           cliMessage(activeLocale, "resource.registerSkipped"),
+        );
+        return;
+      }
+
+      registerExisting();
+    } catch (error) {
+      console.error(
+        `dashild: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      process.exitCode = 1;
+    }
+  });
+
+program
+  .command("make:widget <name>")
+  .description("Write a dashboard widget to src/dashild/widgets/")
+  .option("--cwd <dir>", "project root", process.cwd())
+  .option("--dir <path>", "widgets folder", "src/dashild/widgets")
+  .option("--stats", "stats/info cards (default)")
+  .option("--info", "alias for --stats")
+  .option("--chart [type]", "chart widget (line, area, bar, pie, doughnut)")
+  .option("--table", "table widget")
+  .option("--width <width>", "full, half, third or two-thirds")
+  .option("--no-register", "do not add the widget to panel.ts")
+  .option("--dry-run", "print the file without writing it")
+  .action((name: string, options: MakeWidgetOptions) => {
+    try {
+      const activeLocale = locale();
+      const cwd = resolve(options.cwd);
+      const selected = [
+        options.stats || options.info ? "stats" : null,
+        options.chart ? "chart" : null,
+        options.table ? "table" : null,
+      ].filter(Boolean);
+
+      if (selected.length > 1) {
+        throw new Error(
+          cliMessage(activeLocale, "widget.typeConflict"),
+        );
+      }
+
+      const kind = (selected[0] as WidgetKind | undefined) ?? "stats";
+      let chart: ChartType | undefined;
+
+      if (kind === "chart") {
+        if (options.chart === true) {
+          chart = "line";
+        } else if (typeof options.chart === "string") {
+          if (!isChartType(options.chart)) {
+            throw new Error(
+              cliMessage(activeLocale, "widget.invalidChart", {
+                type: options.chart,
+                types: CHART_TYPE_LIST.join(", "),
+              }),
+            );
+          }
+          chart = options.chart;
+        } else {
+          chart = "line";
+        }
+      }
+
+      if (options.width && !isWidgetWidth(options.width)) {
+        throw new Error(
+          cliMessage(activeLocale, "widget.invalidWidth", {
+            width: options.width,
+            widths: WIDTH_LIST.join(", "),
+          }),
+        );
+      }
+
+      const directory = resolve(cwd, options.dir);
+      const target = resolve(directory, widgetFileName(name));
+      const exportName = widgetExportName(name);
+
+      const registerExisting = () => {
+        const result = registerWidget({
+          panelPath: resolve(dirname(directory), "panel.ts"),
+          widgetFile: target,
+          exportName,
+        });
+
+        if (result.panelUpdated) {
+          console.log(
+            cliMessage(activeLocale, "widget.registered", { name }),
+          );
+        }
+
+        for (const warning of result.warnings) {
+          console.log(`dashild: ${warning}`);
+        }
+      };
+
+      // Write-once: the widget belongs to the developer. Never regenerate.
+      if (existsSync(target)) {
+        console.log(
+          cliMessage(activeLocale, "widget.exists", {
+            path: relative(cwd, target),
+          }),
+        );
+        if (options.register !== false && options.dryRun !== true) {
+          registerExisting();
+        }
+        return;
+      }
+
+      const content = generateWidgetFile({
+        name,
+        kind,
+        ...(chart ? { chart } : {}),
+        ...(options.width ? { width: options.width as WidgetWidth } : {}),
+        locale: activeLocale,
+      });
+
+      if (options.dryRun) {
+        process.stdout.write(content);
+        return;
+      }
+
+      mkdirSync(directory, { recursive: true });
+      writeFileSync(target, content, "utf8");
+      console.log(
+        cliMessage(activeLocale, "widget.created", {
+          path: relative(cwd, target),
+        }),
+      );
+
+      if (options.register === false) {
+        console.log(
+          cliMessage(activeLocale, "widget.registerSkipped"),
         );
         return;
       }

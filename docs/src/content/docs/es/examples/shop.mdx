@@ -141,7 +141,7 @@ Las cuentas son:
 `pnpm db:seed` se puede repetir: borra las filas de demo en orden de dependencia
 y las vuelve a crear.
 
-## 4. El panel y sus recursos
+## 4. El panel, sus recursos y sus widgets
 
 `src/dashild/panel.ts` es el único sitio que decide qué aparece en el panel:
 
@@ -166,10 +166,30 @@ Un recurso es **datos**, no una página. La ruta catch-all
 `src/app/admin/[[...dashild]]/page.tsx` resuelve cada lista, formulario, detalle
 y relation manager desde este array. No hay una página generada por modelo.
 
-![El dashboard de la tienda](/images/examples/shop/dashboard.png)
+![El dashboard de la tienda con widgets](/images/examples/shop/dashboard.png)
 
-*El dashboard lista los recursos registrados. Cada uno abre la misma ruta
+*El dashboard combina estadísticas, un gráfico, una tabla y las tarjetas de
+recursos. Cada widget es un archivo; las tarjetas siguen abriendo la misma ruta
 catch-all con un slug distinto.*
+
+El ejemplo registra tres widgets en el mismo panel:
+
+```ts title="src/dashild/panel.ts"
+widgets: [
+  revenueOverviewWidget,
+  ordersChartWidget,
+  latestOrdersWidget,
+],
+```
+
+- `revenue-overview.ts` devuelve cuatro **stats** (ingresos, pedidos, clientes y
+  stock bajo).
+- `orders-chart.ts` devuelve un **gráfico de dona** con pedidos por estado.
+- `latest-orders.ts` devuelve una **tabla** con los cinco pedidos más recientes.
+
+Los tres reciben el cliente Prisma scopeado, así que sus números siguen las
+mismas políticas que las tablas. La [guía de widgets](/es/guides/widgets/)
+explica la API, los tipos de gráfico y cómo escribir los tuyos.
 
 El starter los agrupa en la barra lateral:
 
@@ -520,7 +540,45 @@ pnpm dashild doctor
 pnpm build
 ```
 
-## 12. Extenderla
+## 12. Añadir un widget al dashboard
+
+El dashboard se construye con widgets, y cada widget es un archivo. Créalo con
+el comando y un tipo:
+
+```bash
+pnpm dashild make:widget LowStock --stats
+pnpm dashild make:widget RevenueChart --chart bar
+pnpm dashild make:widget LatestCustomers --table
+```
+
+`make:widget` escribe `src/dashild/widgets/<nombre>.ts` y registra el export en
+`panel.ts`. El archivo es write-once. Un widget de stats devuelve tarjetas:
+
+```ts title="src/dashild/widgets/low-stock.ts"
+export const lowStockWidget = defineWidget({
+  type: "stats",
+  title: "Low stock",
+  width: "full",
+  async data({ db }) {
+    const client = db as ScopedClient;
+    const count = await client.product.count({ where: { stock: { lt: 10 } } });
+    return [
+      {
+        label: "Products",
+        value: count,
+        description: "Under 10 units",
+        color: count > 0 ? "warning" : "success",
+      },
+    ];
+  },
+});
+```
+
+Un gráfico devuelve labels y datasets, y una tabla devuelve columnas y filas. El
+contrato completo, incluidos `width`, `sort`, `canView` y los tipos de gráfico,
+está en la [guía de widgets](/es/guides/widgets/).
+
+## 13. Extenderla
 
 El starter es una app Dashild normal. Para añadir un modelo:
 

@@ -2,7 +2,7 @@
 
 Inventory and orders for a small shop: products, stock, suppliers, customers,
 orders, and order items. It is generated from the `shop` starter and installed
-from npm (`@dashild/*` 0.1.0-alpha.12), never through `workspace:*`.
+from npm (`@dashild/*` 0.1.0-alpha.13), never through `workspace:*`.
 
 ## Run it
 
@@ -37,6 +37,8 @@ Open <http://localhost:3000/admin>. SQLite database at `prisma/dev.db`.
   the form fields.
 - **Relations**: supplier and category link to products; customers link to
   orders.
+- **Dashboard widgets**: revenue, orders, customers and low stock stats; a
+  doughnut chart of orders by status; the five latest orders in a table.
 
 ## Layout
 
@@ -44,6 +46,7 @@ Open <http://localhost:3000/admin>. SQLite database at `prisma/dev.db`.
 prisma/schema.prisma                 catalog, customers, orders, items
 prisma/seed.ts                       two users, products, orders and items
 src/dashild/resources/*.ts           one file per model
+src/dashild/widgets/*.ts             dashboard stats, chart and table
 src/dashild/policies.ts              authenticated staff manages the shop
 src/dashild/actions/index.ts         restock, mark paid, ship, cancel
 ```

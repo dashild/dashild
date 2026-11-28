@@ -334,3 +334,120 @@ export function registerResource(
 
   return { panelUpdated, policiesUpdated, warnings };
 }
+
+export interface RegisterWidgetInput {
+  panelPath: string;
+  widgetFile: string;
+  exportName: string;
+}
+
+export interface RegisterWidgetResult {
+  panelUpdated: boolean;
+  warnings: string[];
+}
+
+function widgetPanelEdits(
+  source: string,
+  program: Program,
+  input: RegisterWidgetInput,
+  warnings: string[],
+): Edit[] {
+  const call = findCall(program, "definePanel");
+  if (!call) {
+    warnings.push("panel.ts has no definePanel({...}) call; widget not registered.");
+    return [];
+  }
+
+  const definition = asObject(call.arguments[0] as Expression | undefined);
+  if (!definition) {
+    warnings.push("panel.ts has no definePanel object; widget not registered.");
+    return [];
+  }
+
+  const widgets = objectProperty(definition, "widgets");
+  const edits: Edit[] = [];
+
+  if (!widgets) {
+    const anchor =
+      objectProperty(definition, "resources") ??
+      objectProperty(definition, "auth");
+    if (!anchor || anchor.end === null || anchor.end === undefined) {
+      warnings.push("panel.ts has no resources or auth property; widget not registered.");
+      return [];
+    }
+
+    const after = source.slice(anchor.end);
+    const comma = after.match(/^\s*,/);
+    const insertAt = anchor.end + (comma?.[0].length ?? 0);
+    edits.push({
+      start: insertAt,
+      end: insertAt,
+      text: `${comma ? "" : ","}\n  widgets: [\n    ${input.exportName},\n  ],`,
+    });
+  } else if (widgets.type === "ArrayExpression") {
+    const alreadyListed = widgets.elements.some(
+      (element) =>
+        element?.type === "Identifier" && element.name === input.exportName,
+    );
+    if (alreadyListed) return [];
+
+    if (widgets.elements.length === 0) {
+      edits.push({
+        start: widgets.start! + 1,
+        end: widgets.start! + 1,
+        text: `\n    ${input.exportName},\n  `,
+      });
+    } else {
+      const close = widgets.end! - 1;
+      const last = widgets.elements.at(-1);
+      edits.push({
+        start: close,
+        end: close,
+        text: appendedElement(source, last, close, input.exportName),
+      });
+    }
+  } else {
+    warnings.push("panel.ts widgets is not an array; widget not registered.");
+    return [];
+  }
+
+  if (!hasImport(program, input.exportName)) {
+    const specifier = moduleSpecifier(input.panelPath, input.widgetFile);
+    edits.push({
+      start: lastImportEnd(program),
+      end: lastImportEnd(program),
+      text: `\nimport { ${input.exportName} } from ${JSON.stringify(specifier)};`,
+    });
+  }
+
+  return edits;
+}
+
+export function registerWidget(
+  input: RegisterWidgetInput,
+): RegisterWidgetResult {
+  const warnings: string[] = [];
+  let panelUpdated = false;
+
+  if (!existsSync(input.panelPath)) {
+    warnings.push("panel.ts not found; widget not registered.");
+    return { panelUpdated, warnings };
+  }
+
+  try {
+    const { source, program } = parseFile(input.panelPath);
+    const edits = widgetPanelEdits(source, program, input, warnings);
+    if (edits.length > 0) {
+      writeFileSync(input.panelPath, applyEdits(source, edits), "utf8");
+      panelUpdated = true;
+    }
+  } catch (error) {
+    warnings.push(
+      `Could not parse panel.ts: ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+    );
+  }
+
+  return { panelUpdated, warnings };
+}

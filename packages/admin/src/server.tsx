@@ -11,6 +11,7 @@ import {
   type PanelDefinition,
   type PoliciesDefinition,
   type ResourceDefinition,
+  type WidgetDefinition,
 } from "@dashild/core";
 import {
   canPerform,
@@ -35,6 +36,7 @@ import type {
   RunAction,
   SaveAction,
 } from "./types.js";
+import type { DashboardWidget } from "./widgets.js";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -105,6 +107,9 @@ export async function AdminPage<TUser extends CurrentUser>({
   if (slug && !resource) notFound();
 
   const locale = panel.locale ?? "en";
+  const widgets = !resource
+    ? await loadDashboardWidgets(panel.widgets ?? [], runtime, user, locale)
+    : [];
   const section = !resource
     ? translate(locale, "shell.dashboard")
     : second === "create"
@@ -162,6 +167,7 @@ export async function AdminPage<TUser extends CurrentUser>({
         {!resource ? (
           <DashboardHome
             resources={panel.resources}
+            widgets={widgets}
             path={panel.path}
             locale={locale}
           />
@@ -219,6 +225,78 @@ export async function AdminPage<TUser extends CurrentUser>({
       </AdminShell>
     </IconProvider>
   );
+}
+
+/** Loads widget data with the scoped client and returns serializable values. */
+async function loadDashboardWidgets<TUser extends CurrentUser>(
+  definitions: WidgetDefinition[],
+  runtime: DashboardRuntime<TUser>,
+  user: TUser,
+  locale: Locale,
+): Promise<DashboardWidget[]> {
+  if (definitions.length === 0) return [];
+
+  const ordered = [...definitions].sort(
+    (left, right) => (left.sort ?? 0) - (right.sort ?? 0),
+  );
+  const db = runtime.client(user);
+  const now = new Date();
+  const widgets: DashboardWidget[] = [];
+
+  for (const [index, definition] of ordered.entries()) {
+    const base = {
+      id: `${definition.type}-${index}`,
+      title: definition.title,
+      description: definition.description,
+      width:
+        definition.width ??
+        (definition.type === "chart" ? "half" : "full"),
+      sort: definition.sort ?? 0,
+    };
+
+    try {
+      if (
+        definition.canView &&
+        !(await definition.canView({ user, locale }))
+      ) {
+        continue;
+      }
+
+      if (definition.type === "stats") {
+        const items = await definition.data({ user, db, locale, now });
+        widgets.push({ ...base, type: "stats", items });
+        continue;
+      }
+
+      if (definition.type === "chart") {
+        const data = await definition.data({ user, db, locale, now });
+        widgets.push({
+          ...base,
+          type: "chart",
+          chart: definition.chart,
+          data,
+        });
+        continue;
+      }
+
+      const rows = await definition.data({ user, db, locale, now });
+      widgets.push({
+        ...base,
+        type: "table",
+        columns: definition.columns,
+        rows,
+        ...(definition.empty ? { empty: definition.empty } : {}),
+      });
+    } catch (error) {
+      console.error(
+        `[dashild] widget "${definition.title ?? index}" failed to load`,
+        error,
+      );
+      widgets.push({ ...base, type: "error" });
+    }
+  }
+
+  return widgets;
 }
 
 /** Operations the current user may perform on a resource. */

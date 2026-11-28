@@ -1,6 +1,6 @@
 ---
 title: Referencia del CLI
-description: init, make:resource, make:action, doctor, upgrade, skill install, ui:add y eject.
+description: init, make:resource, make:widget, make:action, doctor, upgrade, skill install, ui:add y eject.
 ---
 
 El binario `dashild` vive en `@dashild/cli`, que se instala en el proyecto:
@@ -97,6 +97,30 @@ elegir los campos y permisos que necesita realmente tu app.
   `policies.ts`.
 - `--no-register` deja `panel.ts` y `policies.ts` intactos.
 - `--dir`, `--metadata`, `--cwd` y `--dry-run` están disponibles.
+
+## `make:widget`
+
+```bash
+pnpm dashild make:widget RevenueOverview --stats
+pnpm dashild make:widget OrdersChart --chart bar
+pnpm dashild make:widget LatestOrders --table
+```
+
+Escribe `src/dashild/widgets/<nombre>.ts` y añade el export a `panel.widgets`.
+El fichero es write-once. El tipo por defecto es `stats`; `--info` es un alias.
+
+| Opción | Propósito |
+| --- | --- |
+| `--stats` / `--info` | Tarjetas de estadísticas |
+| `--chart [tipo]` | Gráfico: `line`, `area`, `bar`, `pie`, `doughnut` |
+| `--table` | Widget de tabla |
+| `--width <ancho>` | `full`, `half`, `third`, `two-thirds` |
+| `--dir <ruta>` | Carpeta de widgets |
+| `--no-register` | Deja `panel.ts` intacto |
+| `--dry-run` | Imprime el fichero sin escribirlo |
+
+Consulta [Widgets del dashboard](/es/guides/widgets/) para el contrato de datos
+y ejemplos.
 
 ## `make:action`
 

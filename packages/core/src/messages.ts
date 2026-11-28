@@ -97,7 +97,8 @@ const en = {
   "shell.noResourcesDescription":
     "The panel already has a sidebar, login and this page. Only the first resource is missing.",
   "shell.dashboardDescription":
-    "The panel is mounted. The resources declared in panel.ts appear here.",
+    "The widgets and resources declared in panel.ts appear here.",
+  "shell.resources": "Resources",
   "shell.model": "Model",
   "shell.open": "Open",
   "shell.lightMode": "Light mode",
@@ -110,6 +111,9 @@ const en = {
     'Action "{name}" has no handler in src/dashild/actions.',
   "error.actionFailed": "The action failed.",
   "error.deleteFailed": "Could not delete the record.",
+
+  "widget.empty": "No data yet.",
+  "widget.error": "This widget could not be loaded.",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -201,7 +205,8 @@ const es: Record<MessageKey, string> = {
   "shell.noResourcesDescription":
     "El panel ya tiene sidebar, login y esta página. Solo falta el primer recurso.",
   "shell.dashboardDescription":
-    "El panel está montado. Los recursos que declares en panel.ts aparecen aquí.",
+    "Los widgets y recursos que declares en panel.ts aparecen aquí.",
+  "shell.resources": "Recursos",
   "shell.model": "Modelo",
   "shell.open": "Abrir",
   "shell.lightMode": "Modo claro",
@@ -215,6 +220,9 @@ const es: Record<MessageKey, string> = {
     'La acción "{name}" no tiene handler en src/dashild/actions.',
   "error.actionFailed": "La acción falló.",
   "error.deleteFailed": "No se pudo eliminar el registro.",
+
+  "widget.empty": "Todavía no hay datos.",
+  "widget.error": "No se pudo cargar este widget.",
 };
 
 export const messages: Record<Locale, Record<MessageKey, string>> = {

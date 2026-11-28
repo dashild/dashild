@@ -79,7 +79,7 @@ export default defineConfig({
       ],
       editLink: {
         baseUrl:
-          "https://github.com/dashild/dashild/edit/main/apps/docs/",
+          "https://github.com/dashild/dashild/edit/main/docs/",
       },
       lastUpdated: true,
       // Pagefind is native and needs AVX2. On older CPUs:
@@ -115,6 +115,11 @@ export default defineConfig({
               label: "Resources",
               translations: { es: "Recursos" },
               slug: "guides/resources",
+            },
+            {
+              label: "Dashboard widgets",
+              translations: { es: "Widgets del dashboard" },
+              slug: "guides/widgets",
             },
             {
               label: "Policies and security",

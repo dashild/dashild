@@ -1,0 +1,281 @@
+---
+title: Widgets del dashboard
+description: Añade estadísticas, gráficos y tablas al dashboard, un archivo por widget.
+---
+
+El dashboard combina **widgets** con las tarjetas de recursos. Un widget es un
+archivo que devuelve datos; el panel lo renderiza. Los tres tipos reflejan los
+widgets de stats, gráfico y tabla de Filament; los widgets personalizados no
+están incluidos en esta alpha.
+
+| Tipo | Qué muestra |
+| --- | --- |
+| `stats` | Una fila de tarjetas: valor, descripción, icono, color y sparkline opcional |
+| `chart` | Un gráfico de línea, área, barras, tarta o dona |
+| `table` | Una tabla pequeña de solo lectura con columnas estilo recurso |
+
+Los widgets se renderizan en el servidor. Su función `data()` se ejecuta en el
+servidor con el mismo cliente Prisma scopeado que un handler de acciones, y al
+navegador solo viajan los valores resultantes.
+
+![Un dashboard con stats, un gráfico, una tabla y las tarjetas de recursos](/images/examples/shop/dashboard.png)
+
+## Crear un widget
+
+```bash
+pnpm dashild make:widget RevenueOverview --stats
+pnpm dashild make:widget OrdersChart --chart bar
+pnpm dashild make:widget LatestOrders --table
+```
+
+El comando escribe `src/dashild/widgets/<nombre>.ts` y registra el export en
+`panel.ts`. El archivo es **write-once**: volver a ejecutar el comando nunca
+sobrescribe tu trabajo.
+
+| Flag | Significado |
+| --- | --- |
+| `--stats` / `--info` | Tarjetas de estadísticas (por defecto) |
+| `--chart [tipo]` | Gráfico; el tipo es `line` (por defecto), `area`, `bar`, `pie` o `doughnut` |
+| `--table` | Tabla |
+| `--width <ancho>` | `full`, `half`, `third` o `two-thirds` |
+| `--dir <ruta>` | Carpeta de widgets; por defecto `src/dashild/widgets` |
+| `--no-register` | Escribe el archivo sin tocar `panel.ts` |
+| `--dry-run` | Imprime el archivo sin escribirlo |
+
+El panel los guarda junto a los recursos:
+
+```ts title="src/dashild/panel.ts"
+export const panel = definePanel({
+  title: "Admin",
+  path: "/admin",
+  resources: [postResource],
+  widgets: [revenueOverviewWidget, ordersChartWidget, latestOrdersWidget],
+  auth: { getCurrentUser, signOut },
+});
+```
+
+## Widgets de estadísticas
+
+Un widget de stats devuelve un array, una entrada por tarjeta:
+
+```ts title="src/dashild/widgets/revenue-overview.ts"
+import { defineWidget } from "@dashild/core";
+
+interface ScopedClient {
+  order: {
+    count(args?: { where?: Record<string, unknown> }): Promise<number>;
+    aggregate(args: {
+      where?: Record<string, unknown>;
+      _sum: { total: true };
+    }): Promise<{ _sum: { total: unknown } }>;
+  };
+}
+
+export const revenueOverviewWidget = defineWidget({
+  type: "stats",
+  title: "Store overview",
+  description: "Live numbers from the shop.",
+  width: "full",
+
+  async data({ db }) {
+    const client = db as ScopedClient;
+    const [revenue, orders] = await Promise.all([
+      client.order.aggregate({
+        where: { status: { in: ["PAID", "SHIPPED"] } },
+        _sum: { total: true },
+      }),
+      client.order.count(),
+    ]);
+
+    return [
+      {
+        label: "Revenue",
+        value: `€${Number(revenue._sum.total ?? 0).toFixed(2)}`,
+        description: "Paid and shipped orders",
+        descriptionIcon: "trending-up",
+        color: "success",
+      },
+      {
+        label: "Orders",
+        value: orders,
+        description: "All orders",
+        descriptionIcon: "shopping-cart",
+      },
+    ];
+  },
+});
+```
+
+Cada elemento acepta:
+
+- `label` y `value` (obligatorios).
+- `description` y `descriptionIcon` (un icono integrado o uno de
+  `src/dashild/icons.tsx`).
+- `color`: `default`, `info`, `success`, `warning` o `danger`.
+- `chart`: un array de números para una sparkline.
+- `href`: convierte toda la tarjeta en un enlace.
+
+## Widgets de gráfico
+
+Un gráfico devuelve `labels` y uno o más `datasets`, la misma forma que usa
+Chart.js. La interfaz `ScopedClient` es la misma idea que en el ejemplo de stats:
+declara solo los delegates que llama este widget.
+
+```ts title="src/dashild/widgets/orders-chart.ts"
+export const ordersChartWidget = defineWidget({
+  type: "chart",
+  chart: "doughnut",
+  title: "Orders by status",
+  description: "Current orders grouped by state.",
+  width: "half",
+
+  async data({ db }) {
+    const client = db as ScopedClient;
+    const groups = await client.order.groupBy({
+      by: ["status"],
+      _count: { _all: true },
+    });
+    const counts = new Map(
+      groups.map((group) => [group.status, group._count._all]),
+    );
+
+    return {
+      labels: ["Pending", "Paid", "Shipped", "Cancelled"],
+      datasets: [
+        {
+          label: "Orders",
+          data: ["PENDING", "PAID", "SHIPPED", "CANCELLED"].map(
+            (status) => counts.get(status) ?? 0,
+          ),
+        },
+      ],
+    };
+  },
+});
+```
+
+- `chart`: `line`, `area`, `bar`, `pie` o `doughnut`.
+- `labels`: una etiqueta por punto de datos.
+- `datasets`: cada dataset tiene `label`, un array `data` y un `color`
+  opcional. Sin color se usa la paleta de gráficos del tema.
+- Los gráficos de tarta y dona usan el primer dataset; cada etiqueta es un
+  sector.
+
+Los gráficos se renderizan con [Recharts](https://recharts.org) en el cliente.
+Los datos son JSON plano, así que el widget sigue viviendo en el servidor.
+
+![Los widgets de gráfico y tabla en el dashboard de la tienda](/images/examples/shop/dashboard.png)
+
+## Widgets de tabla
+
+Un widget de tabla devuelve `columns` y `rows`. Las columnas usan el mismo
+formato que una tabla de recurso. Declara los delegates que consultas en
+`ScopedClient`, como en el ejemplo de stats:
+
+```ts title="src/dashild/widgets/latest-orders.ts"
+export const latestOrdersWidget = defineWidget({
+  type: "table",
+  title: "Latest orders",
+  width: "half",
+  empty: "No orders yet.",
+  columns: [
+    { field: "number", label: "Number" },
+    { field: "customer", label: "Customer", display: "name" },
+    {
+      field: "status",
+      label: "Status",
+      format: "badge",
+      tone: { PENDING: "accent", PAID: "green", CANCELLED: "danger" },
+    },
+    { field: "total", label: "Total", format: "currency", currency: "EUR" },
+    { field: "createdAt", label: "Created", format: "datetime" },
+  ],
+
+  async data({ db }) {
+    const client = db as ScopedClient;
+    const rows = await client.order.findMany({
+      take: 5,
+      orderBy: { createdAt: "desc" },
+      include: { customer: { select: { id: true, name: true } } },
+    });
+
+    return rows.map((row) => ({
+      id: row.id,
+      number: row.number,
+      customer: row.customer
+        ? { id: row.customer.id, display: row.customer.name }
+        : null,
+      status: row.status,
+      total: row.total,
+      createdAt: row.createdAt,
+    }));
+  },
+});
+```
+
+`format` soporta `text`, `number`, `currency`, `date`, `datetime`, `badge` y
+`json`. Para una columna de relación, mapea la fila a `{ id, display }` y pon
+`display` en la columna, como arriba. `empty` es el texto que se muestra cuando
+no hay filas.
+
+## El contexto de datos
+
+`data()` recibe:
+
+| Valor | Descripción |
+| --- | --- |
+| `db` | Prisma extendido con el scope de políticas del usuario |
+| `user` | El usuario autenticado (`id`, `email`, `name`, `organizationId`, `roles`) |
+| `locale` | `en` o `es` |
+| `now` | Un `Date` estable para rangos como “los últimos 30 días” |
+
+`db` está tipado como `unknown` porque core no depende del cliente Prisma
+generado. Castea los delegates que use el widget, igual que en los handlers de
+acciones.
+
+**Seguridad:** `db` aplica el mismo scope de políticas que las tablas de
+recursos. Un widget que cuenta pedidos cuenta solo los pedidos que el usuario
+puede leer. Los modelos sin recurso Dashild pasan sin cambios; un recurso con
+política ausente falla cerrado.
+
+`canView` oculta un widget para algunos usuarios antes de ejecutar `data()`:
+
+```ts
+canView: ({ user }) => user.roles?.includes("ADMIN") ?? false,
+```
+
+Es una comodidad de UI, no una frontera de seguridad. El scope de `db` es la
+frontera.
+
+## Layout
+
+- `width`: `full` (por defecto para stats y tablas), `half` (por defecto para
+  gráficos), `third` o `two-thirds`.
+- `sort`: los números menores se renderizan primero; los empates mantienen el
+  orden del panel.
+- Los widgets de stats colocan sus tarjetas automáticamente: de una a cuatro por
+  fila en pantallas anchas y apiladas en móvil.
+
+## Límites en esta alpha
+
+- Los widgets cargan en cada petición del dashboard; no hay polling ni lazy
+  loading.
+- Los widgets React personalizados todavía no están soportados: usa stats,
+  gráficos y tablas.
+- No hay filtros globales del dashboard todavía; consulta el rango dentro de
+  `data()`.
+- Un error de un widget muestra una tarjeta genérica de “no se pudo cargar” y
+  registra el error en el servidor, así que un widget roto no tumba el dashboard.
+
+## Solución de problemas
+
+- **El widget no aparece**: comprueba que está en `panel.ts` y que `canView`
+  devuelve true.
+- **El gráfico está vacío**: `labels` y el `data` de cada dataset deben ser arrays
+  de la misma longitud.
+- **Una columna de relación sale vacía**: devuelve `{ id, display }` para ese
+  campo y pon `display` en la columna.
+- **Los números ignoran el tenant**: el widget no usa el `db` del contexto, o el
+  modelo no tiene entrada de política.
+- **Todos los sectores de la tarta tienen el mismo color**: omite `color` para
+  usar la paleta; un `color` de dataset se aplica a toda la serie.

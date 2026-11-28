@@ -1,6 +1,6 @@
 ---
 title: CLI reference
-description: init, make:resource, make:action, doctor, upgrade, skill install, ui:add, and eject.
+description: init, make:resource, make:widget, make:action, doctor, upgrade, skill install, ui:add, and eject.
 ---
 
 The `dashild` binary lives in `@dashild/cli`, which you install in the project:
@@ -98,6 +98,29 @@ and permissions your app actually needs.
   `policies.ts`.
 - `--no-register` leaves `panel.ts` and `policies.ts` untouched.
 - `--dir`, `--metadata`, `--cwd`, and `--dry-run` are available.
+
+## `make:widget`
+
+```bash
+pnpm dashild make:widget RevenueOverview --stats
+pnpm dashild make:widget OrdersChart --chart bar
+pnpm dashild make:widget LatestOrders --table
+```
+
+Writes `src/dashild/widgets/<name>.ts` and adds the export to `panel.widgets`.
+The file is write-once. The default type is `stats`; `--info` is an alias.
+
+| Option | Purpose |
+| --- | --- |
+| `--stats` / `--info` | Stat cards |
+| `--chart [type]` | Chart: `line`, `area`, `bar`, `pie`, `doughnut` |
+| `--table` | Table widget |
+| `--width <width>` | `full`, `half`, `third`, `two-thirds` |
+| `--dir <path>` | Widgets folder |
+| `--no-register` | Leave `panel.ts` untouched |
+| `--dry-run` | Print the file without writing it |
+
+See [Dashboard widgets](/guides/widgets/) for the data contract and examples.
 
 ## `make:action`
 

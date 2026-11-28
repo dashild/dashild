@@ -54,3 +54,22 @@ export function resourceFileName(model: string): string {
 export function resourceExportName(model: string): string {
   return `${camel(model)}Resource`;
 }
+
+/** `RevenueOverview` or `RevenueOverviewWidget` → `revenue-overview.ts`. */
+export function widgetFileName(name: string): string {
+  return `${kebab(widgetBaseName(name))}.ts`;
+}
+
+/** `RevenueOverview` → `revenueOverviewWidget`. */
+export function widgetExportName(name: string): string {
+  return `${camel(widgetBaseName(name))}Widget`;
+}
+
+/** `RevenueOverview` → `Revenue Overview`. */
+export function widgetTitle(name: string): string {
+  return humanize(widgetBaseName(name));
+}
+
+function widgetBaseName(name: string): string {
+  return name.replace(/Widget$/i, "") || name;
+}

@@ -141,7 +141,7 @@ The account is:
 `pnpm db:seed` is re-runnable: it deletes the demo rows in dependency order and
 creates them again.
 
-## 4. The panel and its resources
+## 4. The panel, its resources, and its widgets
 
 `src/dashild/panel.ts` is the only place that decides what appears in the panel:
 
@@ -166,10 +166,30 @@ A resource is **data**, not a page. The catch-all route
 `src/app/admin/[[...dashild]]/page.tsx` resolves every list, form, detail, and
 relation manager from this array. There is no generated page per model.
 
-![The shop dashboard](/images/examples/shop/dashboard.png)
+![The shop dashboard with widgets](/images/examples/shop/dashboard.png)
 
-*The dashboard lists the registered resources. Each one opens the same
-catch-all route with a different slug.*
+*The dashboard combines stats, a chart, a table and the resource cards. Each
+widget is one file; the cards still open the same catch-all route with a
+different slug.*
+
+The example registers three widgets in the same panel:
+
+```ts title="src/dashild/panel.ts"
+widgets: [
+  revenueOverviewWidget,
+  ordersChartWidget,
+  latestOrdersWidget,
+],
+```
+
+- `revenue-overview.ts` returns four **stats** (revenue, orders, customers, low
+  stock).
+- `orders-chart.ts` returns a **doughnut chart** with orders per status.
+- `latest-orders.ts` returns a **table** with the five newest orders.
+
+All three receive the scoped Prisma client, so their numbers follow the same
+policies as the tables. The [widgets guide](/guides/widgets/) explains the API,
+the chart types, and how to write your own.
 
 The starter groups them in the sidebar:
 
@@ -514,7 +534,45 @@ pnpm dashild doctor
 pnpm build
 ```
 
-## 12. Extend it
+## 12. Add a dashboard widget
+
+The dashboard is built from widgets, and each widget is one file. Create one
+with the command and a type:
+
+```bash
+pnpm dashild make:widget LowStock --stats
+pnpm dashild make:widget RevenueChart --chart bar
+pnpm dashild make:widget LatestCustomers --table
+```
+
+`make:widget` writes `src/dashild/widgets/<name>.ts` and registers the export in
+`panel.ts`. The file is write-once. A stats widget returns cards:
+
+```ts title="src/dashild/widgets/low-stock.ts"
+export const lowStockWidget = defineWidget({
+  type: "stats",
+  title: "Low stock",
+  width: "full",
+  async data({ db }) {
+    const client = db as ScopedClient;
+    const count = await client.product.count({ where: { stock: { lt: 10 } } });
+    return [
+      {
+        label: "Products",
+        value: count,
+        description: "Under 10 units",
+        color: count > 0 ? "warning" : "success",
+      },
+    ];
+  },
+});
+```
+
+A chart returns labels and datasets, and a table returns columns plus rows. The
+full contract, including `width`, `sort`, `canView` and the chart types, is in
+the [widgets guide](/guides/widgets/).
+
+## 13. Extend it
 
 The starter is a normal Dashild app. To add a model:
 

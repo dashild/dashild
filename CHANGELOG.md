@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.13 — 2026-11-28
 
 - Docs: full step-by-step tutorials for the `shop` and `blog` examples, with
   screenshots of tables, forms, tenant switching, custom cells, relation
@@ -9,6 +9,15 @@
 - Docs: the site moved from `apps/docs` to `docs/`; Vercel's Root Directory is
   `docs` and the project is linked from the repository root.
 - README: the Open Graph image is the repository header.
+- Dashboard widgets: `defineWidget` with stats, chart and table types, scoped
+  server data, widths/order, and role-based `canView`.
+- `dashild make:widget <name>` with `--stats`/`--info`, `--chart [type]`,
+  `--table`, `--width`, `--no-register` and `--dry-run`; one file per widget
+  registered in `panel.widgets`.
+- Dashboard home renders widgets above the resource cards; charts use Recharts.
+- Docs: dashboard widgets guide (EN/ES), CLI reference, agent skill reference,
+  and the shop example now ships stats, a doughnut chart and a latest-orders
+  table.
 
 ## 0.1.0-alpha.12 — 2026-11-28
 

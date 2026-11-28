@@ -5,6 +5,7 @@ import {
   Building2,
   Calendar,
   ChartBar,
+  Clock,
   CreditCard,
   Database,
   FileText,
@@ -17,6 +18,9 @@ import {
   ShoppingCart,
   Table2,
   Tag,
+  TrendingDown,
+  TrendingUp,
+  TriangleAlert,
   Truck,
   User,
   Users,
@@ -52,6 +56,10 @@ const DEFAULT_ICONS: IconMap = {
   "credit-card": CreditCard,
   truck: Truck,
   layers: Layers,
+  clock: Clock,
+  alert: TriangleAlert,
+  "trending-up": TrendingUp,
+  "trending-down": TrendingDown,
 };
 
 const warned = new Set<string>();

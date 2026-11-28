@@ -27,6 +27,7 @@ Full text for LLMs: https://dashild.vercel.app/llms-full.txt
 ## Guides
 
 - [Resources](https://dashild.vercel.app/guides/resources/): tables, forms, filters, relations, custom cells.
+- [Dashboard widgets](https://dashild.vercel.app/guides/widgets/): stats, charts and tables, one file per widget.
 - [Policies and security](https://dashild.vercel.app/guides/policies/): scope, roles, fail-closed, tenant isolation.
 - [Multi-tenancy](https://dashild.vercel.app/guides/multi-tenancy/): organizations, switcher, scoped creates.
 - [Authentication](https://dashild.vercel.app/guides/authentication/): Better Auth, sessions, email.
@@ -34,7 +35,7 @@ Full text for LLMs: https://dashild.vercel.app/llms-full.txt
 
 ## Reference
 
-- [CLI](https://dashild.vercel.app/reference/cli/): init, make:resource, make:action, doctor, upgrade, ui:add, skill install, eject.
+- [CLI](https://dashild.vercel.app/reference/cli/): init, make:resource, make:widget, make:action, doctor, upgrade, ui:add, skill install, eject.
 - [Templates](https://dashild.vercel.app/reference/templates/): basic, blog, demo, saas, local and GitHub starters.
 - [Server API](https://dashild.vercel.app/reference/server-api/): runtime, policies, scopes, query and write helpers.
 

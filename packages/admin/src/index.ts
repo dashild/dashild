@@ -12,6 +12,14 @@ export { AppSidebar, type AppSidebarProps } from "./components/app-sidebar.js";
 export {
   DashboardHome,
 } from "./components/dashboard-home.js";
+export { DashboardWidgets } from "./components/dashboard-widgets.js";
+export type {
+  DashboardChartWidget,
+  DashboardStatsWidget,
+  DashboardTableWidget,
+  DashboardWidget,
+  DashboardWidgetError,
+} from "./widgets.js";
 export { formatCell } from "./components/format-cell.js";
 export {
   resolveIcon,

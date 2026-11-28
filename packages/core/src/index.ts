@@ -4,6 +4,8 @@
  * Everything in this file is a DATA DOCUMENT: it is imported on the server
  * (validation, whitelist, query building) and its result is passed to the
  * client as a serializable prop. That is why nothing here may contain closures.
+ * The one exception is a widget definition's `data()` function, which lives in
+ * `widgets.ts` and is imported on the server only.
  *
  * Types are intentionally minimal: the spike (blocks 2 and 3) closes them.
  */
@@ -11,6 +13,8 @@
 import type { Locale } from "./messages.js";
 
 import type { FieldFormat, FieldType } from "./mapping.js";
+
+import type { WidgetDefinition } from "./widgets.js";
 
 export interface NavigationDefinition {
   label: string;
@@ -225,6 +229,11 @@ export interface PanelDefinition<TUser extends CurrentUser = CurrentUser> {
   /** Maximum content width, like Filament. */
   maxContentWidth?: "sm" | "md" | "lg" | "xl" | "full";
   resources: ResourceDefinition[];
+  /**
+   * Dashboard widgets. Unlike resources, a widget carries a server-only
+   * `data()` function, so `panel.ts` is imported on the server only.
+   */
+  widgets?: WidgetDefinition[];
   auth: PanelAuth<TUser>;
 }
 
@@ -331,3 +340,5 @@ export * from "./mapping.js";
 export * from "./actions.js";
 
 export { stripeDashboardUrl, type StripeObject } from "./stripe-url.js";
+
+export * from "./widgets.js";

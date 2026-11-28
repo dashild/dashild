@@ -22,7 +22,7 @@ That file describes the table, form, filters, and actions. There are no pages to
 generate and no files to keep in sync. Security (authorization and data
 isolation) does not live there: the server enforces it.
 
-**Status: alpha.** Version `0.1.0-alpha.12`. It is not stable yet and the API may
+**Status: alpha.** Version `0.1.0-alpha.13`. It is not stable yet and the API may
 change between `alpha` releases.
 
 ## Create an app
@@ -86,6 +86,8 @@ the adapter in `src/dashild/panel.ts`.
 ## What it includes
 
 - **Resources as data**: columns, form, search, filters, and actions in one file.
+- **Dashboard widgets**: stats, charts and tables, one file per widget, with
+  scoped data and `make:widget`.
 - **Relations**: o2m/m2m managers in the detail page (create, edit, delete,
   associate/detach, and attach/detach).
 - **TanStack table**: server-side pagination, sorting, and filters.
@@ -96,7 +98,8 @@ the adapter in `src/dashild/panel.ts`.
   `hasRole`, and the active organization.
 - **Better Auth**: login and signup, rate limiting, public signup gate, email
   verification, and password reset (with your email provider).
-- **CLI**: `init`, `make:resource`, `doctor`, `ui:add`, and `eject`.
+- **CLI**: `init`, `make:resource`, `make:widget`, `doctor`, `ui:add`, and
+  `eject`.
 - **Databases**: PostgreSQL, MySQL/MariaDB, and SQLite for development.
 
 ## Database

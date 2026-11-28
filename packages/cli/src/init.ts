@@ -1118,6 +1118,7 @@ export const panel = definePanel({
   path: ${quote(panelPath)},
   locale: "en",
   resources: [],
+  widgets: [],
   auth: {
     getCurrentUser,
     signOut,
@@ -1145,6 +1146,7 @@ export const panel = definePanel({
   path: ${quote(panelPath)},
   locale: "en",
   resources: [],
+  widgets: [],
   auth: {
     getCurrentUser,
   },

@@ -1,0 +1,261 @@
+import Link from "next/link";
+
+import {
+  translate,
+  type Locale,
+  type StatWidgetItem,
+  type WidgetColor,
+} from "@dashild/core";
+
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/card.js";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "../ui/table.js";
+import type { DashboardWidget } from "../widgets.js";
+import { formatCell } from "./format-cell.js";
+import { resolveIcon } from "./icon-map.js";
+import { WidgetChart } from "./widget-chart.js";
+
+const WIDTH_CLASS: Record<DashboardWidget["width"], string> = {
+  full: "md:col-span-2 xl:col-span-6",
+  half: "md:col-span-1 xl:col-span-3",
+  third: "md:col-span-1 xl:col-span-2",
+  "two-thirds": "md:col-span-2 xl:col-span-4",
+};
+
+const COLOR_VALUE: Record<WidgetColor, string> = {
+  default: "text-foreground",
+  info: "text-sky-600 dark:text-sky-400",
+  success: "text-emerald-600 dark:text-emerald-400",
+  warning: "text-amber-600 dark:text-amber-400",
+  danger: "text-red-600 dark:text-red-400",
+};
+
+const COLOR_DESCRIPTION: Record<WidgetColor, string> = {
+  default: "text-muted-foreground",
+  info: "text-sky-600 dark:text-sky-400",
+  success: "text-emerald-600 dark:text-emerald-400",
+  warning: "text-amber-600 dark:text-amber-400",
+  danger: "text-red-600 dark:text-red-400",
+};
+
+interface DashboardWidgetsProps {
+  widgets: DashboardWidget[];
+  locale?: Locale;
+}
+
+/** Rendered above the resource cards on the dashboard home. */
+export function DashboardWidgets({
+  widgets,
+  locale,
+}: DashboardWidgetsProps) {
+  if (widgets.length === 0) return null;
+
+  return (
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-6">
+      {widgets.map((widget) => (
+        <div key={widget.id} className={WIDTH_CLASS[widget.width]}>
+          <WidgetBlock widget={widget} locale={locale} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function WidgetBlock({
+  widget,
+  locale,
+}: {
+  widget: DashboardWidget;
+  locale?: Locale;
+}) {
+  if (widget.type === "stats") {
+    return <StatsBlock widget={widget} />;
+  }
+
+  if (widget.type === "error") {
+    return (
+      <Card className="h-full">
+        <CardHeader>
+          <CardTitle>{widget.title ?? "Widget"}</CardTitle>
+        </CardHeader>
+        <CardContent className="text-sm text-muted-foreground">
+          {widget.message ?? translate(locale, "widget.error")}
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card className="h-full">
+      {widget.title || widget.description ? (
+        <CardHeader>
+          {widget.title ? <CardTitle>{widget.title}</CardTitle> : null}
+          {widget.description ? (
+            <p className="text-sm text-muted-foreground">{widget.description}</p>
+          ) : null}
+        </CardHeader>
+      ) : null}
+      <CardContent className={widget.title ? "" : "pt-0"}>
+        {widget.type === "chart" ? (
+          <WidgetChart data={widget.data} type={widget.chart} locale={locale} />
+        ) : (
+          <TableWidgetTable widget={widget} locale={locale} />
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function StatsBlock({
+  widget,
+}: {
+  widget: Extract<DashboardWidget, { type: "stats" }>;
+}) {
+  const grid =
+    widget.items.length >= 4
+      ? "sm:grid-cols-2 xl:grid-cols-4"
+      : widget.items.length === 3
+        ? "sm:grid-cols-3"
+        : widget.items.length === 2
+          ? "sm:grid-cols-2"
+          : "";
+
+  return (
+    <section className="flex h-full flex-col gap-3">
+      {widget.title || widget.description ? (
+        <div>
+          {widget.title ? (
+            <h2 className="text-sm font-medium">{widget.title}</h2>
+          ) : null}
+          {widget.description ? (
+            <p className="text-sm text-muted-foreground">
+              {widget.description}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+      <div className={`grid grid-cols-1 gap-4 ${grid}`}>
+        {widget.items.map((item, index) => (
+          <StatCard key={`${item.label}-${index}`} item={item} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function StatCard({ item }: { item: StatWidgetItem }) {
+  const color = item.color ?? "default";
+  const Icon = resolveIcon(item.descriptionIcon);
+  const content = (
+    <Card
+      size="sm"
+      className={item.href ? "h-full transition-colors hover:bg-muted/40" : "h-full"}
+    >
+      <CardHeader>
+        <p className="text-sm text-muted-foreground">{item.label}</p>
+        <CardTitle
+          className={`text-2xl font-semibold tracking-tight tabular-nums ${COLOR_VALUE[color]}`}
+        >
+          {item.value}
+        </CardTitle>
+      </CardHeader>
+      {item.description || item.chart ? (
+        <CardContent className="flex flex-col gap-2">
+          {item.description ? (
+            <p
+              className={`flex items-center gap-1.5 text-xs ${COLOR_DESCRIPTION[color]}`}
+            >
+              {Icon ? <Icon className="size-3.5" aria-hidden="true" /> : null}
+              {item.description}
+            </p>
+          ) : null}
+          {item.chart && item.chart.length > 1 ? (
+            <span className={COLOR_DESCRIPTION[color]}>
+              <StatSparkline values={item.chart} />
+            </span>
+          ) : null}
+        </CardContent>
+      ) : null}
+    </Card>
+  );
+
+  return item.href ? <Link href={item.href}>{content}</Link> : content;
+}
+
+function StatSparkline({ values }: { values: number[] }) {
+  const width = 120;
+  const height = 28;
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const span = max - min || 1;
+  const step = width / Math.max(values.length - 1, 1);
+  const points = values.map((value, index) => {
+    const x = index * step;
+    const y = height - ((value - min) / span) * (height - 2) - 1;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+
+  return (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      className="h-7 w-full max-w-[7.5rem]"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <path
+        d={`M${points.join(" L")}`}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
+  );
+}
+
+function TableWidgetTable({
+  widget,
+  locale,
+}: {
+  widget: Extract<DashboardWidget, { type: "table" }>;
+  locale?: Locale;
+}) {
+  if (widget.rows.length === 0) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        {widget.empty ?? translate(locale, "widget.empty")}
+      </p>
+    );
+  }
+
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          {widget.columns.map((column) => (
+            <TableHead key={column.field}>
+              {column.label ?? column.field}
+            </TableHead>
+          ))}
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {widget.rows.map((row, index) => (
+          <TableRow key={String(row.id ?? index)}>
+            {widget.columns.map((column) => (
+              <TableCell key={column.field}>
+                {formatCell(row[column.field], column, locale)}
+              </TableCell>
+            ))}
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
