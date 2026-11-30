@@ -129,6 +129,11 @@ The child model needs its own resource in `panel.resources`, and the manager
 needs `relationAction` wired in the route (the scaffold does it). Without rows
 or without that action, the manager is not rendered.
 
+Relation ids are re-checked on the server. A form or CSV import cannot connect a
+record to a row outside the related resource's policy scope, even if the id is
+guessed; the save returns a field error. Attach/detach requires update permission
+on the child, and o2m detach also verifies that the child belongs to that parent.
+
 ## Actions
 
 Actions are declared in the resource and handled on the server:

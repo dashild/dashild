@@ -37,3 +37,32 @@ test("parseCsv skips empty lines and handles trailing newlines", () => {
     ["3", "4"],
   ]);
 });
+
+test("toCsv neutralizes spreadsheet formulas but keeps signed numbers", () => {
+  const csv = toCsv(
+    ["name", "value"],
+    [
+      ["Equals", "=1+1"],
+      ["At", "@SUM(A1:A2)"],
+      ["Tab", "\t=cmd"],
+      ["Minus formula", "-1+1"],
+      ["Plus formula", "+1+1"],
+      ["Negative number", "-5"],
+      ["Positive number", "+5"],
+      ["Quoted formula", '=HYPERLINK("http://attacker.test","open")'],
+    ],
+  );
+
+  assert.equal(
+    csv,
+    'name,value\n' +
+      "Equals,'=1+1\n" +
+      "At,'@SUM(A1:A2)\n" +
+      "Tab,'\t=cmd\n" +
+      "Minus formula,'-1+1\n" +
+      "Plus formula,'+1+1\n" +
+      "Negative number,-5\n" +
+      "Positive number,+5\n" +
+      'Quoted formula,"\'=HYPERLINK(""http://attacker.test"",""open"")"\n',
+  );
+});

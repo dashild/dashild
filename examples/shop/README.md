@@ -2,7 +2,7 @@
 
 Inventory and orders for a small shop: products, stock, suppliers, customers,
 orders, and order items. It is generated from the `shop` starter and installed
-from npm (`@dashild/*` 0.1.0-alpha.13), never through `workspace:*`.
+from npm (`@dashild/*` 0.1.0-alpha.14), never through `workspace:*`.
 
 ## Run it
 
@@ -15,6 +15,10 @@ pnpm dev
 ```
 
 Open <http://localhost:3000/admin>. SQLite database at `prisma/dev.db`.
+
+The starter is staff-only: public signup is disabled, email verification is
+required for new accounts, and `DASHILD_STAFF_EMAILS` allowlists the seeded demo
+staff. Update the allowlist when you add staff.
 
 ## Sign in
 

@@ -133,6 +133,12 @@ El modelo hijo necesita su propio recurso en `panel.resources`, y el manager
 necesita `relationAction` cableada en la ruta (el scaffold lo hace). Sin filas o
 sin esa acción, el manager no se renderiza.
 
+Los ids de relación se vuelven a comprobar en el servidor. Un formulario o un
+import CSV no puede conectar un registro con una fila fuera del scope de
+política del recurso relacionado, aunque el id se adivine; el guardado devuelve
+un error de campo. Asociar/desasociar requiere permiso de actualización sobre el
+hijo, y desasociar o2m también verifica que el hijo pertenece a ese padre.
+
 ## Acciones
 
 Las acciones se declaran en el recurso y se resuelven en el servidor:

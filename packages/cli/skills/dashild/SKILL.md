@@ -77,6 +77,12 @@ models).
   `return` allows everything). Returning `null` denies the resource.
 - **`create` is not constrained by the scope.** Set `organizationId`/`authorId`
   from the authenticated server context, never from a browser field.
+- **Author-owned rows need value checks on create/update.** A scope hides the
+  row afterwards, but it does not stop an author assigning another `authorId`.
+- **Relation ids are validated on the server.** Do not trust a relation id from
+  the browser or CSV; the runtime re-checks it against the related policy.
+- **Staff backoffice?** Close public signup and use a role or allowlist; never
+  combine allow-all policies with open registration.
 - **Fail closed:** a resource without `policy`, without an entry in
   `policies.ts`, or with `scope: null` is denied.
 - **One route, no page generator.** Do not create `app/admin/<model>/page.tsx`.

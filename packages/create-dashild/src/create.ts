@@ -121,7 +121,7 @@ export async function createProject(
   });
 
   onStep?.("files");
-  writeScaffold(options);
+  writeScaffold(options, template.manifest.name);
 
   const packageJsonPath = resolve(options.dir, "package.json");
   addDependencies(packageJsonPath, options);

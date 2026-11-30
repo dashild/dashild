@@ -77,12 +77,13 @@ test("init: plans the panel, runtime, icons and route", () => {
     assert.equal(plan.panelPath, "/admin");
     assert.equal(plan.scriptAdded, true);
     assert.equal(plan.warnings.length, 0);
-    assert.equal(plan.files.length, 8);
+    assert.equal(plan.files.length, 9);
 
     const paths = plan.files.map((file) => file.path);
     assert.ok(paths.some((path) => path.endsWith("src/dashild/panel.ts")));
     assert.ok(paths.some((path) => path.endsWith("src/dashild/runtime.ts")));
     assert.ok(paths.some((path) => path.endsWith("src/dashild/server.ts")));
+    assert.ok(paths.some((path) => path.endsWith("src/lib/safe-redirect.ts")));
     assert.ok(paths.some((path) => path.endsWith("src/dashild/registry.tsx")));
     assert.ok(
       paths.some((path) =>
@@ -241,6 +242,19 @@ test("init: better-auth plans the auth files, schema and env", () => {
         path.endsWith("src/components/dashild/login-form.tsx"),
       ),
     );
+
+    const loginForm = plan.files.find((file) =>
+      file.path.endsWith("src/components/dashild/login-form.tsx"),
+    );
+    assert.ok(loginForm);
+    assert.match(loginForm.content, /safeRedirectPath/);
+
+    const server = plan.files.find((file) =>
+      file.path.endsWith("src/dashild/server.ts"),
+    );
+    assert.ok(server);
+    assert.match(server.content, /safeRedirectPath/);
+    assert.doesNotMatch(server.content, /target\.startsWith\("\/"\)/);
     assert.ok(
       paths.some((path) =>
         path.endsWith("src/components/dashild/signup-form.tsx"),
@@ -448,6 +462,39 @@ test("init: generated glue carries a version marker", () => {
       file.path.endsWith("src/lib/session.ts"),
     )?.content;
     assert.match(session ?? "", /\/\/ dashild:generated/);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("init: generated safeRedirectPath rejects open redirects", () => {
+  const directory = project();
+
+  try {
+    const plan = planInit({ cwd: directory });
+    const helper = plan.files.find((file) =>
+      file.path.endsWith("src/lib/safe-redirect.ts"),
+    );
+    assert.ok(helper);
+
+    const source =
+      helper.content
+        .replace("export function", "function")
+        .replace("value: string | null | undefined", "value")
+        .replace("fallback: string", "fallback")
+        .replace("): string {", ") {") +
+      "\nreturn safeRedirectPath;";
+    const safeRedirectPath = new Function(source)() as (
+      value: string | null | undefined,
+      fallback: string,
+    ) => string;
+
+    assert.equal(safeRedirectPath("/\\evil.example", "/admin"), "/admin");
+    assert.equal(safeRedirectPath("/\t/evil.example", "/admin"), "/admin");
+    assert.equal(safeRedirectPath("//evil.example", "/admin"), "/admin");
+    assert.equal(safeRedirectPath("https://evil.example", "/admin"), "/admin");
+    assert.equal(safeRedirectPath("/admin?tab=1", "/admin"), "/admin?tab=1");
+    assert.equal(safeRedirectPath(undefined, "/admin"), "/admin");
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

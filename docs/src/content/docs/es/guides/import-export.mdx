@@ -18,6 +18,9 @@ formulario.
 - Las columnas `Bytes` se omiten.
 - El límite es 5.000 filas. Si la vista tiene más, la exportación se trunca.
 - JSON y listas se serializan como JSON; las fechas en ISO 8601.
+- Las celdas que empiezan por `=`, `@`, tabulador, CR o un `+`/`-` no numérico
+  se prefijan con un apóstrofo para que la hoja de cálculo las trate como texto
+  en vez de evaluar una fórmula.
 
 ## Importar
 
@@ -28,8 +31,11 @@ formulario.
 - `id`, `createdAt` y el resto de campos fuera del formulario se ignoran.
 - Números y booleanos se interpretan desde el texto; `Decimal` y `BigInt` se
   quedan como cadenas.
-- Las relaciones usan el id relacionado. Exporta una fila existente para ver los
-  valores esperados.
+- Las relaciones usan el nombre del campo del formulario (`category`, no
+  `categoryId`) con el id relacionado como valor. Exporta una fila existente
+  para ver los valores esperados. El servidor vuelve a comprobar cada id contra
+  el scope de política del recurso relacionado; un id fuera de él es un error de
+  campo.
 - El límite es 1.000 filas y 2 MB. Los errores se informan por número de fila;
   las filas válidas se importan aunque otras fallen.
 

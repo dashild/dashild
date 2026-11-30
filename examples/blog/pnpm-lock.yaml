@@ -167,11 +167,11 @@ importers:
   .:
     dependencies:
       '@dashild/admin':
-        specifier: 0.1.0-alpha.13
-        version: 0.1.0-alpha.13(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(next@16.4.6(@babel/core@7.29.13(supports-color@7.2.0))(@types/node@20.19.43)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(redux@5.0.1)(valibot@1.4.2(typescript@5.9.3))
+        specifier: 0.1.0-alpha.14
+        version: 0.1.0-alpha.14(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(next@16.4.6(@babel/core@7.29.13(supports-color@7.2.0))(@types/node@20.19.43)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(redux@5.0.1)(valibot@1.4.2(typescript@5.9.3))
       '@dashild/core':
-        specifier: 0.1.0-alpha.13
-        version: 0.1.0-alpha.13
+        specifier: 0.1.0-alpha.14
+        version: 0.1.0-alpha.14
       '@prisma/adapter-better-sqlite3':
         specifier: 7.10.1
         version: 7.10.1
@@ -201,11 +201,11 @@ importers:
         version: 1.4.0
     devDependencies:
       '@dashild/cli':
-        specifier: 0.1.0-alpha.13
-        version: 0.1.0-alpha.13
+        specifier: 0.1.0-alpha.14
+        version: 0.1.0-alpha.14
       '@dashild/prisma':
-        specifier: 0.1.0-alpha.13
-        version: 0.1.0-alpha.13
+        specifier: 0.1.0-alpha.14
+        version: 0.1.0-alpha.14
       '@tailwindcss/turbopack':
         specifier: 4.3.3
         version: 4.3.3
@@ -471,25 +471,25 @@ packages:
   '@better-fetch/fetch@1.3.3':
     resolution: {integrity: sha512-U6SlDt/GUWtK2JAxS/NhdoYTEim+EL1G5byz2TUj83KjLZBUpYzb5SmX0aXaCnbGkAjFKnV/o/0+cyXMbEcqqg==}
 
-  '@dashild/admin@0.1.0-alpha.13':
-    resolution: {integrity: sha512-pqmpvH9y+/XWUrp+olcHw1uqlBUzCq3Ig3C4KpWPLXtb3K1izQnfbqzsZ9gA6YbpuECyWSiCGimQmdyP8PMutw==}
+  '@dashild/admin@0.1.0-alpha.14':
+    resolution: {integrity: sha512-hYZQ+032/Ms1eoLHiyCo7riY1F7dKaAqwoLWnhUx5VC87caS/ja5aiXmDeYjSdnKvGizXbgokDwKVSYiKOssEQ==}
     engines: {node: '>=22'}
     peerDependencies:
       next: '>=15'
       react: '>=19'
       react-dom: '>=19'
 
-  '@dashild/cli@0.1.0-alpha.13':
-    resolution: {integrity: sha512-oiiYYcO8Jf9sWvXHQyeUnIMiC1vkhNHzsrsv7+yAX/eZL57bEXtGSDRfGCJ/53g+5NrhgzexF/HmHzbs/2t5fQ==}
+  '@dashild/cli@0.1.0-alpha.14':
+    resolution: {integrity: sha512-dz7xIkLYE5vQo0DuAYcIDj8aV4sWIvoGVRR4PILBpH3K+d4eSOEHeMkBHxKcpTtyhb8jtfbZwJSRKN2Bak0d7Q==}
     engines: {node: '>=22'}
     hasBin: true
 
-  '@dashild/core@0.1.0-alpha.13':
-    resolution: {integrity: sha512-Cq+Fg68jc2ZvKaM068USaVi1cOhbcLteo7+gOFLyTG7tFyg5H62V++rJQzvdkIexlZo3IE6yzmk0Mss2HiHzhA==}
+  '@dashild/core@0.1.0-alpha.14':
+    resolution: {integrity: sha512-4lzBsk2BcJaf53BVtV6HdGYuFhKEphFryqFEipIksuZMMxhkzrIKvCJa50nA3ZsS9tKoDtBbz+24zOzd5I8M+A==}
     engines: {node: '>=22'}
 
-  '@dashild/prisma@0.1.0-alpha.13':
-    resolution: {integrity: sha512-A8FGk1vNYZR6f3IOX1p9Jhfy4VuGXg2U6iEPzbJVqyuoNvApfgDJh9yV66f2NQMbS4wKskWWCUZSz1J81HTniw==}
+  '@dashild/prisma@0.1.0-alpha.14':
+    resolution: {integrity: sha512-XHSEGH+LjapPs+/ELzzkSSCjvOizerMnl9RuIPEUnxTB4uKem88PNXYrXIX+myN5Ju2MfP7s+S5mfu02o3qVzw==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -5039,9 +5039,9 @@ snapshots:
 
   '@better-fetch/fetch@1.3.3': {}
 
-  '@dashild/admin@0.1.0-alpha.13(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(next@16.4.6(@babel/core@7.29.13(supports-color@7.2.0))(@types/node@20.19.43)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(redux@5.0.1)(valibot@1.4.2(typescript@5.9.3))':
+  '@dashild/admin@0.1.0-alpha.14(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(next@16.4.6(@babel/core@7.29.13(supports-color@7.2.0))(@types/node@20.19.43)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(redux@5.0.1)(valibot@1.4.2(typescript@5.9.3))':
     dependencies:
-      '@dashild/core': 0.1.0-alpha.13
+      '@dashild/core': 0.1.0-alpha.14
       '@hookform/resolvers': 7.0.9(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.92.0(@types/react@19.3.3)(react@19.3.0))(valibot@1.4.2(typescript@5.9.3))(zod@4.6.7)
       '@tanstack/react-table': 8.21.3(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       class-variance-authority: 0.7.1
@@ -5083,20 +5083,20 @@ snapshots:
       - vest
       - yup
 
-  '@dashild/cli@0.1.0-alpha.13':
+  '@dashild/cli@0.1.0-alpha.14':
     dependencies:
       '@babel/parser': 8.1.3
       '@babel/types': 8.1.3
-      '@dashild/core': 0.1.0-alpha.13
+      '@dashild/core': 0.1.0-alpha.14
       commander: 15.1.0
 
-  '@dashild/core@0.1.0-alpha.13':
+  '@dashild/core@0.1.0-alpha.14':
     dependencies:
       zod: 4.6.7
 
-  '@dashild/prisma@0.1.0-alpha.13':
+  '@dashild/prisma@0.1.0-alpha.14':
     dependencies:
-      '@dashild/core': 0.1.0-alpha.13
+      '@dashild/core': 0.1.0-alpha.14
       '@prisma/generator-helper': 7.10.1
 
   '@dotenvx/dotenvx@1.75.1':

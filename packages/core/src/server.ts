@@ -1157,6 +1157,85 @@ export function createDashildRuntime<TUser extends CurrentUser>(
       : where;
   }
 
+  /**
+   * Rejects relation ids the user cannot see under the related resource's
+   * policy. Without this, `save()` would connect a row to another tenant by
+   * submitting an id that never appeared in the form options.
+   */
+  async function validateRelationTargets(
+    resource: ResourceDefinition,
+    model: ModelMetadata,
+    values: Record<string, unknown>,
+    client: unknown,
+    user: TUser,
+  ): Promise<WriteFieldErrors | null> {
+    const errors: WriteFieldErrors = {};
+
+    for (const definition of resource.form.fields) {
+      if (definition.type !== "relation") continue;
+
+      const field = model.fields.find(
+        (entry) =>
+          entry.name === definition.field && entry.kind === "object",
+      );
+      if (!field) continue;
+
+      const value =
+        values[definition.field] ??
+        (definition.relation ? values[definition.relation] : undefined);
+      if (value === undefined || value === null || value === "") continue;
+
+      const related = options.resources.find(
+        (entry) => entry.model === field.type,
+      );
+      if (!related) continue;
+
+      const relatedModel = modelFor(options.metadata, field.type);
+      if (!relatedModel) continue;
+
+      const policy = await resolvePolicy(related, options.policies, user);
+      if (!policy.ok) {
+        errors[definition.field] = [
+          translate(locale, "error.relationDenied"),
+        ];
+        continue;
+      }
+
+      const delegate = runtimeDelegate(client, field.type);
+      if (!delegate) {
+        errors[definition.field] = [
+          translate(locale, "error.relationDenied"),
+        ];
+        continue;
+      }
+
+      const idField =
+        relatedModel.fields.find((entry) => entry.isId)?.name ?? "id";
+      const ids = field.isList
+        ? (Array.isArray(value) ? value : [])
+            .map((entry) => String(entry))
+            .filter(Boolean)
+        : [String(value)];
+      if (ids.length === 0) continue;
+
+      const rows = await delegate.findMany({
+        where: withScope(
+          { [idField]: { in: ids } },
+          policy.policy.where,
+        ),
+        select: { [idField]: true },
+      });
+      const found = new Set(rows.map((row) => String(row[idField])));
+      if (ids.some((id) => !found.has(id))) {
+        errors[definition.field] = [
+          translate(locale, "error.relationDenied"),
+        ];
+      }
+    }
+
+    return Object.keys(errors).length > 0 ? errors : null;
+  }
+
   function resolve(slug: string, client: unknown = options.prisma) {
     const resource = options.resources.find(
       (entry) => entry.navigation.slug === slug,
@@ -1833,17 +1912,41 @@ export function createDashildRuntime<TUser extends CurrentUser>(
       parentPolicy.policy,
     );
 
+    const parentIdField = context.parentModel.fields.find(
+      (entry) => entry.isId,
+    )!;
+    const parentId = coerceRecordId(parentIdField, input.parentId);
+
     try {
       if (context.kind === "m2m") {
-        const relation = input.operation === "attach" || input.operation === "associate"
-          ? { connect: { id: coerceRecordId(context.childIdField, input.childId) } }
-          : { disconnect: { id: coerceRecordId(context.childIdField, input.childId) } };
+        if (!childUpdate) return denied();
+
+        // The parent update is scoped; validate the child before connecting it.
+        const child = await childDelegate.findFirst({
+          where: childWhere,
+          select: { [context.childIdField.name]: true },
+        });
+        if (!child) return denied();
+
+        const relation =
+          input.operation === "attach" ||
+          input.operation === "associate"
+            ? { connect: { id: coerceRecordId(context.childIdField, input.childId) } }
+            : { disconnect: { id: coerceRecordId(context.childIdField, input.childId) } };
         await parentDelegate.update({
           where: parentWhere,
           data: { [context.field.name]: relation },
         });
       } else {
         if (!childUpdate) return denied();
+
+        // The parent must be visible too: `parentId` is user-controlled.
+        const parent = await parentDelegate.findFirst({
+          where: parentWhere,
+          select: { [parentIdField.name]: true },
+        });
+        if (!parent) return denied();
+
         if (
           (input.operation === "dissociate" || input.operation === "detach") &&
           context.inverse?.isRequired
@@ -1853,12 +1956,29 @@ export function createDashildRuntime<TUser extends CurrentUser>(
             message: translate(locale, "error.write"),
           };
         }
+
+        const childWhereForWrite =
+          input.operation === "associate" || input.operation === "attach"
+            ? childWhere
+            : {
+                ...childWhere,
+                [context.foreignKey!]: parentId,
+              };
+
+        if (input.operation === "dissociate" || input.operation === "detach") {
+          const child = await childDelegate.findFirst({
+            where: childWhereForWrite,
+            select: { [context.childIdField.name]: true },
+          });
+          if (!child) return denied();
+        }
+
         await childDelegate.update({
-          where: childWhere,
+          where: childWhereForWrite,
           data: {
             [context.foreignKey!]:
               input.operation === "associate" || input.operation === "attach"
-                ? coerceRecordId(context.parentModel.fields.find((entry) => entry.isId)!, input.parentId)
+                ? parentId
                 : null,
           },
         });
@@ -1899,6 +2019,15 @@ export function createDashildRuntime<TUser extends CurrentUser>(
     );
 
     if (!parsed.ok) return { ok: false, fieldErrors: parsed.fieldErrors };
+
+    const relationErrors = await validateRelationTargets(
+      resource,
+      model,
+      input.values,
+      client,
+      user,
+    );
+    if (relationErrors) return { ok: false, fieldErrors: relationErrors };
 
     try {
       if (operation === "create") {

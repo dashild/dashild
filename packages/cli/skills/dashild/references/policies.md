@@ -42,6 +42,10 @@ It does **not** cover:
 - Rows loaded through `include`: they are part of the same query and are not
   filtered by the related model's policy.
 
+Relation writes are a separate boundary. `save()` re-checks every relation id
+against the related resource's scope before `connect`/`set`, and
+`relationAction` validates both ends. Do not bypass that with raw Prisma.
+
 ## Defaults
 
 - `list`, `view`, `update`, `delete`: allowed when there is no predicate.
@@ -106,6 +110,23 @@ author:
 
 This is a deliberate security boundary, not a bug.
 
+For an author-owned model, make `create`/`update` value-aware too:
+
+```ts
+const author = (values?: Record<string, unknown>) =>
+  values?.author ?? values?.authorId;
+
+create: (ctx, values) => hasRole(ctx, "ADMIN") || author(values) === ctx.user.id,
+update: (ctx, values) =>
+  hasRole(ctx, "ADMIN") ||
+  author(values) === undefined ||
+  author(values) === ctx.user.id,
+```
+
+Otherwise an author can create or reassign a row to another user even though the
+scope hides it afterwards. Also limit the related `User` scope for non-admins
+(for example `{ id: ctx.user.id }`) so the author select cannot offer others.
+
 ## Tenancy
 
 `dashild init --tenancy` (or the `saas` starter) adds:
@@ -120,6 +141,8 @@ Scope every tenant model with `{ organizationId: ctx.organizationId }`. Return
 
 ## Rules
 
+- For a staff backoffice, close public signup and use a staff role or allowlist;
+  allow-all predicates plus open signup make every visitor an admin.
 - `policies.ts` is server-only by convention; never import it from a client
   component.
 - The client cannot influence the policy; server actions resolve it.

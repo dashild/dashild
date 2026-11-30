@@ -43,6 +43,11 @@ starter. The starter adds:
 `--database sqlite` keeps the example self-contained: the database is a file
 (`prisma/dev.db`), so you do not need a server.
 
+The shop starter is staff-only: it writes `ALLOW_SIGNUP="false"`,
+`REQUIRE_EMAIL_VERIFICATION="true"`, and a `DASHILD_STAFF_EMAILS` allowlist with
+the seeded staff. Update that list when you add staff; an account outside it
+cannot read or write the shop even if signup is enabled later.
+
 `BETTER_AUTH_URL` must match the URL you open in the browser. The scaffold sets
 `http://localhost:3000`. If you change the port, set it before `pnpm dev`:
 
@@ -446,29 +451,45 @@ payments, products, and prices.
 
 ## 9. Policies
 
-`src/dashild/policies.ts` is the authority. The shop is a single-tenant demo, so
-every signed-in staff member can manage everything:
+`src/dashild/policies.ts` is the authority. The shop is staff-only: public
+signup is closed and `DASHILD_STAFF_EMAILS` is an allowlist. A signed-in account
+outside the list sees nothing:
 
 ```ts title="src/dashild/policies.ts"
+const staff = (ctx: { user: { email?: string } }) => {
+  const allowed = (process.env.DASHILD_STAFF_EMAILS ?? "")
+    .split(",")
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean);
+  const email = ctx.user.email?.toLowerCase();
+  return Boolean(email && allowed.includes(email));
+};
+
+const scope = (ctx: { user: { email?: string } }) =>
+  staff(ctx) ? {} : null;
+
 Product: {
-  scope: () => ({}),
+  scope,
   can: {
-    create: () => true,
-    update: () => true,
-    delete: () => true,
-    restock: () => true,
+    create: staff,
+    update: staff,
+    delete: staff,
+    restock: staff,
   },
 },
 ```
 
-`scope` returns a Prisma `where`. `{}` means “all rows”; `{ organizationId }`
-would isolate a tenant. `can` decides permissions and declared actions are
-deny-by-default: if `restock` is missing from the predicates, the action is hidden
-and the server refuses it.
+`scope` returns a Prisma `where`. `{}` means “all rows”; `null` denies the
+resource. `can` decides permissions and declared actions are deny-by-default: if
+`restock` is missing from the predicates, the action is hidden and the server
+refuses it.
 
-To add roles, read `User.role` in the session and replace `() => true` with
-`hasRole(ctx, "ADMIN")`. The [multi-tenancy guide](/guides/multi-tenancy/) shows
-the same pattern with organizations.
+The seed enables signup only inside its own process so Better Auth can create the
+demo staff; the running app keeps `ALLOW_SIGNUP="false"`. When you add staff,
+update `DASHILD_STAFF_EMAILS`. If you need roles instead of an allowlist, read
+`User.role` in the session and replace `staff` with `hasRole(ctx, "ADMIN")`; the
+[multi-tenancy guide](/guides/multi-tenancy/) shows the same pattern with
+organizations.
 
 ## 10. CSV import and export
 

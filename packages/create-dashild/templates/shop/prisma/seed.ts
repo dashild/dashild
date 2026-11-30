@@ -18,6 +18,12 @@ async function reset() {
 }
 
 async function main() {
+  // The app keeps public signup closed; the seed enables it only for this
+  // process so Better Auth can create the demo staff with real password hashes.
+  process.env.ALLOW_SIGNUP = "true";
+  process.env.REQUIRE_EMAIL_VERIFICATION = "false";
+  const { auth } = await import("../src/lib/auth");
+
   await reset();
 
   for (const person of [
@@ -28,6 +34,12 @@ async function main() {
       body: { ...person, password: PASSWORD },
     });
     if (!created.user) throw new Error("Better Auth did not create " + person.email);
+
+    // The shop starter requires a verified email; demo staff are trusted.
+    await prisma.user.update({
+      where: { id: created.user.id },
+      data: { emailVerified: true },
+    });
   }
 
   const coffee = await prisma.category.create({

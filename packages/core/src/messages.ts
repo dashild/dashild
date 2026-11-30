@@ -110,6 +110,7 @@ const en = {
   "error.actionNoHandler":
     'Action "{name}" has no handler in src/dashild/actions.',
   "error.actionFailed": "The action failed.",
+  "error.relationDenied": "That record is outside your scope.",
   "error.deleteFailed": "Could not delete the record.",
 
   "widget.empty": "No data yet.",
@@ -219,6 +220,7 @@ const es: Record<MessageKey, string> = {
   "error.actionNoHandler":
     'La acción "{name}" no tiene handler en src/dashild/actions.',
   "error.actionFailed": "La acción falló.",
+  "error.relationDenied": "Ese registro está fuera de tu ámbito.",
   "error.deleteFailed": "No se pudo eliminar el registro.",
 
   "widget.empty": "Todavía no hay datos.",

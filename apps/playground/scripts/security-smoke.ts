@@ -91,6 +91,18 @@ console.log(
   await canPerform(anaPolicy.policy, "create", { organization: "org-2" }),
 );
 
+const carlaSelfPromote = await canPerform(carlaPolicy.policy, "update", {
+  role: "ADMIN",
+});
+const carlaEditsOther = await canPerform(carlaPolicy.policy, "update", {
+  name: "Ana",
+});
+console.log("Carla promotes herself:", carlaSelfPromote);
+console.log("Carla edits another user:", carlaEditsOther);
+if (carlaSelfPromote || carlaEditsOther) {
+  throw new Error("A USER can manage staff or change their own role.");
+}
+
 const anaOrgs = await loadResourceList(organizationResource, {}, "es", ana);
 const brunoOrgs = await loadResourceList(organizationResource, {}, "es", bruno);
 console.log(

@@ -385,6 +385,9 @@ function envFile(options: {
   directUrl?: string;
   auth: AuthProvider;
   secret: string;
+  publicSignup?: boolean;
+  requireVerification?: boolean;
+  staffEmails?: string;
 }): string {
   const lines = [
     "# Copy .env.example to .env and fill the values. .env is gitignored.",
@@ -401,9 +404,17 @@ function envFile(options: {
       "# Better Auth. Generate the secret with: openssl rand -base64 32",
       `BETTER_AUTH_SECRET=${JSON.stringify(options.secret)}`,
       'BETTER_AUTH_URL="http://localhost:3000"',
-      'ALLOW_SIGNUP="true"',
-      'REQUIRE_EMAIL_VERIFICATION="false"',
+      `ALLOW_SIGNUP="${options.publicSignup === false ? "false" : "true"}"`,
+      `REQUIRE_EMAIL_VERIFICATION="${
+        options.requireVerification ? "true" : "false"
+      }"`,
     );
+    if (options.staffEmails) {
+      lines.push(
+        "# Staff allowlist for the shop starter; update it when you add staff.",
+        `DASHILD_STAFF_EMAILS=${JSON.stringify(options.staffEmails)}`,
+      );
+    }
   }
   return `${lines.join("\n")}\n`;
 }
@@ -412,6 +423,9 @@ function envExample(options: {
   databaseUrl: string;
   directUrl?: string;
   auth: AuthProvider;
+  publicSignup?: boolean;
+  requireVerification?: boolean;
+  staffEmails?: string;
 }): string {
   const lines = [
     "# Copy this file to .env and fill the values. .env is gitignored.",
@@ -439,9 +453,17 @@ function envExample(options: {
       "# Public origin of the app; it must match the browser URL.",
       'BETTER_AUTH_URL="http://localhost:3000"',
       "# Set to false to close public sign-up; create users from your own flow.",
-      'ALLOW_SIGNUP="true"',
+      `ALLOW_SIGNUP="${options.publicSignup === false ? "false" : "true"}"`,
       "# Set to true to require the verification link before signing in.",
-      'REQUIRE_EMAIL_VERIFICATION="false"',
+      `REQUIRE_EMAIL_VERIFICATION="${
+        options.requireVerification ? "true" : "false"
+      }"`,
+      ...(options.staffEmails
+        ? [
+            "# Staff allowlist for the shop starter; update it when you add staff.",
+            `DASHILD_STAFF_EMAILS=${JSON.stringify(options.staffEmails)}`,
+          ]
+        : []),
       "",
       "# Email (optional) -----------------------------------------------------",
       "# Password reset and email verification use sendEmail in src/lib/email.ts.",
@@ -471,9 +493,15 @@ ${marker}
   writeFileSync(path, existing + block, "utf8");
 }
 
-export function writeScaffold(options: CreateOptions): string {
+export function writeScaffold(
+  options: CreateOptions,
+  templateName = options.template,
+): string {
   const secret = randomBytes(32).toString("base64");
   const databaseUrl = options.databaseUrl;
+  // The shop starter is a staff backoffice: public signup would let anyone
+  // manage the catalog and orders. It is seeded with demo staff instead.
+  const staffOnly = templateName === "shop";
 
   write(
     resolve(options.dir, "prisma/schema.prisma"),
@@ -505,6 +533,9 @@ export function writeScaffold(options: CreateOptions): string {
       directUrl: options.directUrl,
       auth: options.auth,
       secret,
+      publicSignup: !staffOnly,
+      requireVerification: staffOnly,
+      staffEmails: staffOnly ? "ana@shop.test,bruno@shop.test" : undefined,
     }),
   );
   appendGitignore(options.dir);
@@ -515,6 +546,9 @@ export function writeScaffold(options: CreateOptions): string {
       databaseUrl,
       directUrl: options.directUrl,
       auth: options.auth,
+      publicSignup: !staffOnly,
+      requireVerification: staffOnly,
+      staffEmails: staffOnly ? "ana@shop.test,bruno@shop.test" : undefined,
     }),
   );
 

@@ -1,6 +1,6 @@
 "use client";
 
-// dashild:generated 0.1.0-alpha.13
+// dashild:generated 0.1.0-alpha.14
 
 import { RegistryProvider } from "@dashild/admin";
 

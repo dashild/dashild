@@ -23,14 +23,10 @@ export const policies = definePolicies<SessionUser>({
         ctx.organizationId ? { organizationId: ctx.organizationId } : null,
 
       can: {
-        // A read scope cannot constrain an insert, so creation is explicit.
-        create: (ctx, values) =>
-          isAdmin(ctx) || values?.organization === ctx.organizationId,
-        update: (ctx, values) =>
-          isAdmin(ctx) ||
-          values?.organization === undefined ||
-          values?.organization === "" ||
-          values.organization === ctx.organizationId,
+        // Staff management is admin-only. A USER must not be able to create a
+        // row with `role: "ADMIN"` or edit their own role/organization.
+        create: (ctx) => isAdmin(ctx),
+        update: (ctx) => isAdmin(ctx),
         delete: (ctx) => isAdmin(ctx),
       },
     },

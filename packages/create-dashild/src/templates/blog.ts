@@ -4,7 +4,7 @@ const manifest = {
   name: "blog",
   version: "0.1.0",
   description: "Posts, categories, tags, comments and an editorial workflow",
-  dashild: ">=0.1.0-alpha.11",
+  dashild: ">=0.1.0-alpha.14",
   prisma: { provider: ["postgresql", "mysql", "sqlite"] as const },
   requires: { auth: ["better-auth"] as const, tenancy: false },
   overwrite: ["src/lib/session.ts", "src/dashild/actions/index.ts"],
@@ -374,6 +374,18 @@ export const staffResource = defineResource({
 const isAdmin = (ctx: { roles: string[] }) => hasRole(ctx, "ADMIN");
 
 /**
+ * Authors may only attribute a post to themselves. Admins can assign any
+ * author. The form/import value is the relation id ("author").
+ */
+const authorValue = (values?: Record<string, unknown>) =>
+  values?.author ?? values?.authorId;
+
+const authorIsSelf = (
+  ctx: { user: { id: string }; roles: string[] },
+  values?: Record<string, unknown>,
+) => isAdmin(ctx) || authorValue(values) === ctx.user.id;
+
+/**
  * Authors only see and edit their own posts and the comments on them.
  * Admins see everything and manage categories, tags and staff.
  */
@@ -382,8 +394,11 @@ export const policies = definePolicies<CurrentUser>({
     Post: {
       scope: (ctx) => (isAdmin(ctx) ? {} : { authorId: ctx.user.id }),
       can: {
-        create: () => true,
-        update: () => true,
+        create: authorIsSelf,
+        update: (ctx, values) =>
+          isAdmin(ctx) ||
+          authorValue(values) === undefined ||
+          authorValue(values) === ctx.user.id,
         delete: isAdmin,
         publish: () => true,
         unpublish: () => true,
@@ -401,15 +416,17 @@ export const policies = definePolicies<CurrentUser>({
       scope: (ctx) =>
         isAdmin(ctx) ? {} : { post: { authorId: ctx.user.id } },
       can: {
-        create: () => true,
-        update: () => true,
+        // Authors moderate comments from the public site; only admins create
+        // or edit them from the panel, so "approved" cannot be forged.
+        create: isAdmin,
+        update: isAdmin,
         delete: isAdmin,
         approve: () => true,
         unapprove: () => true,
       },
     },
     User: {
-      scope: () => ({}),
+      scope: (ctx) => (isAdmin(ctx) ? {} : { id: ctx.user.id }),
       can: { create: () => false, update: isAdmin, delete: () => false },
     },
   },

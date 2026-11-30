@@ -298,9 +298,17 @@ filas); para un autor es `{ authorId: user.id }`.
 *Con la sesión de Bruno (AUTHOR), el mismo recurso devuelve dos posts en vez de
 tres. Las filas se filtran en el servidor, no se ocultan en el navegador.*
 
+`create` y `update` son value-aware: un autor solo puede atribuirse un post a sí
+mismo. El `scope` de `User` para no admins es `{ id: user.id }`, así que el
+selector de autor y la lista de staff solo muestran su propia cuenta. Los admins
+mantienen `{}` y pueden asignar cualquier autor.
+
 Los comentarios se scopean a través de la relación:
 `{ post: { authorId: user.id } }`. Un autor puede moderar los comentarios de sus
 posts, pero no puede alcanzar un comentario de otro autor aunque adivine el id.
+Solo los admins pueden crear o editar comentarios en el panel, así que
+`approved` no se puede falsificar ahí; los autores siguen usando la acción de
+aprobar en sus propios posts.
 
 El bloque `can` es deny-by-default para las acciones declaradas: si `publish` o
 `approve` falta, la acción desaparece de la UI y el servidor la rechaza. En este

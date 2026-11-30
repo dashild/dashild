@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.1.0-alpha.14 — 2026-11-30
+
+- Security: relation ids submitted to `save()`/CSV import are checked against
+  the related resource's policy scope; attaching/detaching now validates both
+  ends and requires child update permission.
+- Security: CSV exports neutralize spreadsheet formulas (`=`, `@`, control
+  characters, and non-numeric `+`/`-`).
+- Security: the shop starter closes public signup, requires email verification,
+  and restricts access to `DASHILD_STAFF_EMAILS`; the seed enables signup only
+  inside its own process.
+- Security: the blog starter only lets authors attribute posts to themselves,
+  only admins create/edit comments in the panel, and non-admins only see their
+  own staff row.
+- Security: playground staff management is admin-only, so a USER cannot promote
+  themselves or edit another user.
+- Security: generated redirects reuse a `safeRedirectPath` helper that rejects
+  backslashes, control characters, protocol-relative and external URLs.
+- Tests for relation scope, CSV formulas, safe redirects and secure templates.
+
 ## 0.1.0-alpha.13 — 2026-11-28
 
 - Docs: full step-by-step tutorials for the `shop` and `blog` examples, with

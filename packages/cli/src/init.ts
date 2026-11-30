@@ -500,6 +500,7 @@ function loginFormFile(
   formPath: string,
   authClientPath: string,
   panelPath: string,
+  safeRedirectPath: string,
 ): string {
   return `"use client";
 
@@ -518,6 +519,7 @@ import { Input } from "@dashild/admin/ui/input";
 import { Spinner } from "@dashild/admin/ui/spinner";
 
 import { authClient } from ${quote(importPath(formPath, authClientPath))};
+import { safeRedirectPath } from ${quote(importPath(formPath, safeRedirectPath))};
 
 export function LoginForm({ next }: { next?: string }) {
   const router = useRouter();
@@ -541,11 +543,7 @@ export function LoginForm({ next }: { next?: string }) {
       return;
     }
 
-    const target =
-      next && next.startsWith("/") && !next.startsWith("//")
-        ? next
-        : ${quote(panelPath)};
-    router.push(target);
+    router.push(safeRedirectPath(next, ${quote(panelPath)}));
     router.refresh();
   }
 
@@ -1246,7 +1244,39 @@ export const runtime = createDashildRuntime({
 `;
 }
 
-function serverFile(): string {
+function safeRedirectFile(): string {
+  return `/**
+ * Returns a same-origin path for a post-login redirect.
+ *
+ * Rejects protocol-relative URLs (\`//host\`), backslashes (\`/\\host\`) and
+ * control characters, then parses the value against a fixed origin. The
+ * fallback is always used on anything suspicious.
+ */
+/**
+ * @param {string | null | undefined} value
+ * @param {string} fallback
+ * @returns {string}
+ */
+export function safeRedirectPath(
+  value: string | null | undefined,
+  fallback: string,
+): string {
+  if (!value) return fallback;
+  if (/[\\\\\\u0000-\\u001f\\u007f]/.test(value)) return fallback;
+  if (!value.startsWith("/") || value.startsWith("//")) return fallback;
+
+  try {
+    const url = new URL(value, "http://dashild.local");
+    if (url.origin !== "http://dashild.local") return fallback;
+    return \`\${url.pathname}\${url.search}\${url.hash}\`;
+  } catch {
+    return fallback;
+  }
+}
+`;
+}
+
+function serverFile(serverPath: string, safeRedirectPath: string): string {
   return `"use server";
 
 import { revalidatePath } from "next/cache";
@@ -1265,6 +1295,7 @@ import type {
 
 import { panel } from "./panel";
 import { runtime } from "./runtime";
+import { safeRedirectPath } from ${quote(importPath(serverPath, safeRedirectPath))};
 
 /**
  * Server actions for the panel.
@@ -1289,12 +1320,10 @@ export async function toggleTheme(formData: FormData): Promise<void> {
   });
 
   const target = formData.get("next");
-  const safeTarget =
-    typeof target === "string" &&
-    target.startsWith("/") &&
-    !target.startsWith("//")
-      ? target
-      : panel.path;
+  const safeTarget = safeRedirectPath(
+    typeof target === "string" ? target : null,
+    panel.path,
+  );
 
   redirect(safeTarget);
 }
@@ -1487,6 +1516,7 @@ function organizationActionsFile(
   organizationModule: string,
   prismaModule: string,
   panelPath: string,
+  safeRedirectPath: string,
 ): string {
   return `"use server";
 
@@ -1498,15 +1528,16 @@ import { ORGANIZATION_COOKIE } from ${quote(
     importPath(actionsPath, organizationModule),
   )};
 import { getCurrentUser } from ${quote(importPath(actionsPath, sessionModule))};
+import { safeRedirectPath } from ${quote(importPath(actionsPath, safeRedirectPath))};
 
 export async function switchOrganization(formData: FormData): Promise<void> {
   const user = await getCurrentUser();
   const target = formData.get("organizationId") ?? formData.get("organization");
   const next = formData.get("next");
-  const safeNext =
-    typeof next === "string" && next.startsWith("/") && !next.startsWith("//")
-      ? next
-      : ${quote(panelPath)};
+  const safeNext = safeRedirectPath(
+    typeof next === "string" ? next : null,
+    ${quote(panelPath)},
+  );
 
   if (!user || typeof target !== "string") redirect(safeNext);
 
@@ -1743,6 +1774,7 @@ export function planInit(options: InitOptions): InitPlan {
 
   const libDir = libDirectory(cwd, appDir);
   const sessionPath = resolve(libDir, "session.ts");
+  const safeRedirectPath = resolve(libDir, "safe-redirect.ts");
   const organizationPath = resolve(libDir, "organization.ts");
   const organizationActionsPath = resolve(
     dashildDir,
@@ -1772,7 +1804,14 @@ export function planInit(options: InitOptions): InitPlan {
     },
     {
       path: resolve(dashildDir, "server.ts"),
-      content: serverFile(),
+      content: serverFile(
+        resolve(dashildDir, "server.ts"),
+        safeRedirectPath,
+      ),
+    },
+    {
+      path: safeRedirectPath,
+      content: safeRedirectFile(),
     },
     {
       path: resolve(dashildDir, "registry.tsx"),
@@ -1811,6 +1850,7 @@ export function planInit(options: InitOptions): InitPlan {
         organizationPath,
         prisma.path,
         panelPath,
+        safeRedirectPath,
       ),
     });
   }
@@ -1886,7 +1926,12 @@ export function planInit(options: InitOptions): InitPlan {
       },
       {
         path: loginFormPath,
-        content: loginFormFile(loginFormPath, authClientPath, panelPath),
+        content: loginFormFile(
+          loginFormPath,
+          authClientPath,
+          panelPath,
+          safeRedirectPath,
+        ),
       },
       {
         path: signupFormPath,

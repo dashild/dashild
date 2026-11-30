@@ -1,4 +1,7 @@
-/** Escapes a value for a CSV cell (RFC 4180). */
+const FORMULA_PREFIX = /^[=@\t\r]/;
+const SAFE_SIGNED_NUMBER = /^[+-]\d+(?:[.,]\d+)?$/;
+
+/** Escapes a value for a CSV cell (RFC 4180) and neutralizes formulas. */
 function escapeCell(value: unknown): string {
   if (value === null || value === undefined) return "";
   const text =
@@ -7,7 +10,18 @@ function escapeCell(value: unknown): string {
       : typeof value === "object"
         ? JSON.stringify(value)
         : String(value);
-  return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+
+  // A spreadsheet evaluates a leading =, @, tab or CR as a formula. A leading
+  // + or - is only dangerous when it is not a plain signed number. Prefix with
+  // an apostrophe so Excel/Calc/LibreOffice keep the cell as text.
+  const safe =
+    FORMULA_PREFIX.test(text) ||
+    ((text.startsWith("+") || text.startsWith("-")) &&
+      !SAFE_SIGNED_NUMBER.test(text))
+      ? `'${text}`
+      : text;
+
+  return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
 /** Serializes a header row and data rows. */

@@ -293,9 +293,16 @@ it is `{ authorId: user.id }`.
 *Signed in as Bruno (AUTHOR), the same resource returns two posts instead of
 three. The rows are filtered on the server, not hidden in the browser.*
 
+`create` and `update` are value-aware: an author can only attribute a post to
+themselves. The `User.scope` for non-admins is `{ id: user.id }`, so the author
+select and the staff list only show their own account. Admins keep `{}` and can
+assign any author.
+
 Comments are scoped through the relation:
 `{ post: { authorId: user.id } }`. An author can moderate comments on their own
 posts but cannot reach a comment on someone else's post, even with a guessed id.
+Only admins can create or edit comments in the panel, so `approved` cannot be
+forged there; authors still use the approve action for their own posts.
 
 The `can` block is deny-by-default for declared actions: if `publish` or
 `approve` is missing, the action disappears from the UI and the server refuses
