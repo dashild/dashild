@@ -1209,8 +1209,11 @@ export function createDashildRuntime<TUser extends CurrentUser>(
         continue;
       }
 
-      const idField =
-        relatedModel.fields.find((entry) => entry.isId)?.name ?? "id";
+      const idFieldMetadata = relatedModel.fields.find(
+        (entry) => entry.isId,
+      );
+      if (!idFieldMetadata) continue;
+      const idField = idFieldMetadata.name;
       const ids = field.isList
         ? (Array.isArray(value) ? value : [])
             .map((entry) => String(entry))
@@ -1220,7 +1223,11 @@ export function createDashildRuntime<TUser extends CurrentUser>(
 
       const rows = await delegate.findMany({
         where: withScope(
-          { [idField]: { in: ids } },
+          {
+            [idField]: {
+              in: ids.map((id) => coerceRecordId(idFieldMetadata, id)),
+            },
+          },
           policy.policy.where,
         ),
         select: { [idField]: true },

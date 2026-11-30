@@ -3,7 +3,7 @@
 A small editorial admin generated from the `blog` starter: posts, categories,
 tags, comments and an editorial workflow. Authors only see their own posts and
 the comments on them; admins moderate everything. It installs `@dashild/*` from
-npm (`0.1.0-alpha.14`), never through `workspace:*`.
+npm (`0.1.0-alpha.15`), never through `workspace:*`.
 
 ## Run it
 

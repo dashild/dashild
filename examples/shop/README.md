@@ -2,7 +2,7 @@
 
 Inventory and orders for a small shop: products, stock, suppliers, customers,
 orders, and order items. It is generated from the `shop` starter and installed
-from npm (`@dashild/*` 0.1.0-alpha.14), never through `workspace:*`.
+from npm (`@dashild/*` 0.1.0-alpha.15), never through `workspace:*`.
 
 ## Run it
 

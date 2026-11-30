@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-alpha.15 — 2026-11-30
+
+- Security follow-up: relation scope validation coerces `Int`/`BigInt` ids
+  before querying, so Int-keyed relations are not falsely rejected.
+- `create-dashild` detects a local/GitHub template named `shop` and applies the
+  same staff-only env defaults as `--template shop`.
+- Agent skill: guidance for relation writes, author attribution and staff
+  allowlists.
+
 ## 0.1.0-alpha.14 — 2026-11-30
 
 - Security: relation ids submitted to `save()`/CSV import are checked against

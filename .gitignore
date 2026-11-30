@@ -39,3 +39,6 @@ artifacts/
 
 # Enlace local del proyecto de Vercel (la raíz es el repo; Root Directory: docs)
 /.vercel/
+
+# Configuracion de npm
+.npmrc

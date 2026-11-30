@@ -294,3 +294,91 @@ test("relationAction validates the parent and child ends", async () => {
   assert.equal(validChild.ok, true);
   assert.equal(parentUpdate.length, 1);
 });
+
+test("save coerces Int relation ids before the scope check", async () => {
+  const intOrganization: ModelMetadata = {
+    name: "Team",
+    fields: [
+      field({ name: "id", type: "Int", isId: true, isReadOnly: true }),
+      field({ name: "name" }),
+    ],
+  };
+  const intMember: ModelMetadata = {
+    name: "Member",
+    fields: [
+      field({ name: "id", isId: true, isReadOnly: true }),
+      field({ name: "name" }),
+      field({ name: "teamId", type: "Int", isReadOnly: true }),
+      field({
+        name: "team",
+        type: "Team",
+        kind: "object",
+        relationName: "TeamToMember",
+        relationFromFields: ["teamId"],
+      }),
+    ],
+  };
+  const calls: unknown[] = [];
+  const prisma = {
+    team: {
+      findMany: async (args: unknown) => {
+        calls.push(args);
+        return [{ id: 1 }];
+      },
+    },
+    member: {
+      create: async (args: { data: unknown }) => args.data,
+    },
+  };
+
+  const runtime = createDashildRuntime({
+    prisma,
+    metadata: {
+      ...metadata,
+      models: [intOrganization, intMember],
+    },
+    resources: [
+      {
+        model: "Team",
+        navigation: { label: "Teams", slug: "teams" },
+        table: { columns: [] },
+        form: { fields: [] },
+        policy: { scope: "team" },
+      },
+      {
+        model: "Member",
+        navigation: { label: "Members", slug: "members" },
+        table: { columns: [] },
+        form: {
+          fields: [
+            { field: "name", type: "text" },
+            {
+              field: "team",
+              type: "relation",
+              relation: "team",
+              display: "name",
+            },
+          ],
+        },
+        policy: { scope: "team" },
+      },
+    ],
+    policies: definePolicies({
+      resources: {
+        Team: { scope: () => ({ id: 1 }) },
+        Member: {
+          scope: () => ({}),
+          can: { create: () => true },
+        },
+      },
+    }),
+  });
+
+  const result = await runtime.save(
+    { slug: "members", values: { name: "Ana", team: "1" } },
+    { id: "user-1" },
+  );
+
+  assert.equal(result.ok, true);
+  assert.match(JSON.stringify(calls[0]), /"in":\[1\]/);
+});

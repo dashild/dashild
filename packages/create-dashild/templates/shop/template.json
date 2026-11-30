@@ -2,7 +2,7 @@
   "name": "shop",
   "version": "0.1.0",
   "description": "Inventory and orders for a small shop",
-  "dashild": ">=0.1.0-alpha.14",
+  "dashild": ">=0.1.0-alpha.15",
   "prisma": {
     "provider": [
       "postgresql",

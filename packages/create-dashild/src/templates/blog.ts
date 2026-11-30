@@ -4,7 +4,7 @@ const manifest = {
   name: "blog",
   version: "0.1.0",
   description: "Posts, categories, tags, comments and an editorial workflow",
-  dashild: ">=0.1.0-alpha.14",
+  dashild: ">=0.1.0-alpha.15",
   prisma: { provider: ["postgresql", "mysql", "sqlite"] as const },
   requires: { auth: ["better-auth"] as const, tenancy: false },
   overwrite: ["src/lib/session.ts", "src/dashild/actions/index.ts"],
