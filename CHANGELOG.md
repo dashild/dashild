@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.0-alpha.17 — 2026-12-17
+
+- Clearing nullable nonnumeric fields: the form schema now sends `null` for an
+  empty optional control instead of dropping it as `undefined`. The runtime
+  accepts blank strings and explicit `null` on optional updates (persisting SQL
+  `NULL` or disconnecting an optional relation), while omitted fields remain
+  unchanged. Required fields still reject blank values and explicit `null`.
+  Create behavior, numeric coercion and relation disconnect semantics are
+  unchanged. Unit tests cover text, textarea, email and required fields.
+
 ## 0.1.0-alpha.16 — 2026-12-17
 
 - Numeric resource fields: the native form submits strings and the server now

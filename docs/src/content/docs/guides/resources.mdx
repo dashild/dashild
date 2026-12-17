@@ -148,7 +148,13 @@ submissions may send the same value as a number or string. `min` and `max` on a
 numeric field compare numeric magnitude, not string length. A blank optional
 field is stored as `null` (or stays empty on create), never as `0`; blank
 required fields are rejected, fractions are rejected for `Int`, and `Decimal` /
-`BigInt` keep crossing the wire as strings. `createdAt` and
+`BigInt` keep crossing the wire as strings.
+
+Optional text, textarea, email, select, date, JSON and relation controls can be
+cleared from an edit form: submitting the empty control (or an explicit `null`
+to the runtime) persists `NULL`/disconnects the relation, while omitting the
+field from a partial update leaves the stored value unchanged. Required fields
+still reject empty strings and explicit `null`. `createdAt` and
 `deletedAt` are shown in the table; `updatedAt`, `id`, and relation-owned
 foreign keys are omitted from the table and the form. `make:resource` also
 leaves audit fields (`createdAt`, `updatedAt`, `deletedAt`) out of the form.

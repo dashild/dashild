@@ -145,7 +145,7 @@ function buildFieldSchema(
   }
 
   return z.preprocess(
-    (value) => (value === "" ? undefined : value),
-    schema.optional(),
+    (value) => (value === "" ? null : value),
+    schema.nullish(),
   );
 }

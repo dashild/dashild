@@ -152,6 +152,12 @@ y `max` en un campo numérico comparan la magnitud numérica, no la longitud de 
 cadena. Un campo opcional vacío se guarda como `null` (o queda vacío al crear),
 nunca como `0`; un campo obligatorio vacío se rechaza, `Int` rechaza fracciones y
 `Decimal`/`BigInt` siguen viajando como cadenas.
+
+Los controles opcionales de texto, textarea, email, select, fecha, JSON y
+relación se pueden vaciar desde la edición: enviar el control vacío (o un `null`
+explícito al runtime) persiste `NULL`/desconecta la relación, mientras que omitir
+el campo en una actualización parcial conserva el valor guardado. Los campos
+obligatorios siguen rechazando cadenas vacías y `null` explícito.
 `createdAt` y `deletedAt` aparecen en la tabla; `updatedAt`, `id` y las claves
 foráneas de relación se omiten de la tabla y del formulario. `make:resource`
 tampoco incluye los campos de auditoría (`createdAt`, `updatedAt`, `deletedAt`)

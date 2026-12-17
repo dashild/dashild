@@ -100,6 +100,10 @@ it on the server (`Int`/`Float` become numbers, `Decimal`/`BigInt` stay strings)
 `min`/`max` compare numeric magnitude, not string length. Blank optional fields
 stay empty (`null`), never `0`; use `required: true` when a value is mandatory.
 
+Clearing an optional nonnumeric control in an edit form sends an explicit clear
+(`NULL`, or disconnect for a relation); omitting a field from a partial update
+leaves it unchanged. Required fields reject empty values and explicit `null`.
+
 ## Mobile cards
 
 Add `table.mobileCards: { primary: "name", secondary: ["email", "status"] }` to

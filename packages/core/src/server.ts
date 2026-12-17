@@ -478,11 +478,31 @@ function applyPresence(
   numeric = definition.type === "number",
 ): z.ZodTypeAny {
   if (operation === "update") {
-    if (!numeric) return schema.optional();
-    return z.preprocess(
-      (value) => (isBlankValue(value, true) ? null : value),
-      isRequired(field, definition) ? schema.optional() : schema.nullish(),
-    );
+    const required = isRequired(field, definition);
+    const preprocess = (value: unknown) =>
+      isBlankValue(value, numeric) ? null : value;
+
+    if (!required) {
+      // An omitted field stays undefined (unchanged); a blank form control or
+      // an explicit null clears a nullable column.
+      return z.preprocess(preprocess, schema.nullish());
+    }
+
+    if (field.kind === "object") {
+      // Existing relation semantics: "" disconnects an optional relation in a
+      // required-looking form field; explicit null is still rejected.
+      return schema.optional();
+    }
+
+    if (field.type === "String" && schema instanceof z.ZodString) {
+      // Required text stays required on update; blank/null are not accepted.
+      return z.preprocess(
+        preprocess,
+        schema.min(1, translate(locale, "validation.required")).optional(),
+      );
+    }
+
+    return z.preprocess(preprocess, schema.optional());
   }
 
   if (isRequired(field, definition)) {

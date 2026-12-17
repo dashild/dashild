@@ -44,6 +44,7 @@ const model: ModelMetadata = {
     field({ name: "bigNumber", type: "BigInt", hasDefaultValue: true }),
     field({ name: "metadata", type: "Json", isRequired: false }),
     field({ name: "bio", nativeType: "Text", isRequired: false }),
+    field({ name: "contactEmail", isRequired: false }),
     field({ name: "isActive", type: "Boolean", hasDefaultValue: true }),
     field({ name: "organizationId", isReadOnly: true }),
     field({
@@ -78,6 +79,7 @@ const resource: ResourceDefinition = {
       { field: "bigNumber", type: "number" },
       { field: "metadata", type: "json" },
       { field: "bio", type: "textarea" },
+      { field: "contactEmail", type: "email" },
       { field: "isActive", type: "boolean" },
       {
         field: "organization",
@@ -436,4 +438,115 @@ test("number: Int rejects fractions and invalid input; other numeric types keep 
   if (!decimalTooLarge.ok) {
     assert.match(decimalTooLarge.fieldErrors.deposit?.[0] ?? "", /60/);
   }
+});
+
+test("update: clearing nullable nonnumeric fields persists null; omitted fields stay unchanged", () => {
+  const cleared = parseWrite(
+    resource,
+    model,
+    context,
+    { bio: "", contactEmail: "" },
+    "update",
+  );
+  assert.equal(cleared.ok, true);
+  if (cleared.ok) {
+    assert.deepEqual(cleared.data, { bio: null, contactEmail: null });
+  }
+
+  const explicitNull = parseWrite(
+    resource,
+    model,
+    context,
+    { bio: null, contactEmail: null },
+    "update",
+  );
+  assert.equal(explicitNull.ok, true);
+  if (explicitNull.ok) {
+    assert.deepEqual(explicitNull.data, { bio: null, contactEmail: null });
+  }
+
+  const omitted = parseWrite(
+    resource,
+    model,
+    context,
+    { name: "Ana" },
+    "update",
+  );
+  assert.equal(omitted.ok, true);
+  if (omitted.ok) {
+    assert.deepEqual(omitted.data, { name: "Ana" });
+    assert.equal("bio" in omitted.data, false);
+    assert.equal("contactEmail" in omitted.data, false);
+  }
+
+  const replaced = parseWrite(
+    resource,
+    model,
+    context,
+    { bio: "New note" },
+    "update",
+  );
+  assert.equal(replaced.ok, true);
+  if (replaced.ok) assert.deepEqual(replaced.data, { bio: "New note" });
+});
+
+test("update: required fields reject explicit null and empty strings", () => {
+  const nullName = parseWrite(
+    resource,
+    model,
+    context,
+    { name: null },
+    "update",
+  );
+  assert.equal(nullName.ok, false);
+  if (!nullName.ok) assert.ok(nullName.fieldErrors.name);
+
+  const nullEmail = parseWrite(
+    resource,
+    model,
+    context,
+    { email: null },
+    "update",
+  );
+  assert.equal(nullEmail.ok, false);
+  if (!nullEmail.ok) assert.ok(nullEmail.fieldErrors.email);
+
+  const blankName = parseWrite(
+    resource,
+    model,
+    context,
+    { name: "" },
+    "update",
+  );
+  assert.equal(blankName.ok, false);
+  if (!blankName.ok) assert.ok(blankName.fieldErrors.name);
+
+  const valid = parseWrite(
+    resource,
+    model,
+    context,
+    { name: "Ana", email: "ana@test.com" },
+    "update",
+  );
+  assert.equal(valid.ok, true);
+});
+
+test("create: empty optional fields keep their existing null behavior", () => {
+  const result = parseWrite(
+    resource,
+    model,
+    context,
+    {
+      name: "Ana",
+      email: "ana@test.com",
+      organization: "org-1",
+      bio: "",
+      contactEmail: "",
+    },
+    "create",
+  );
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+  assert.equal(result.data.bio, null);
+  assert.equal(result.data.contactEmail, null);
 });
