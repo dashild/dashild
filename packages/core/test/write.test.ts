@@ -203,3 +203,237 @@ test("errores de Prisma: P2002 por campo, P2025 y P2003", () => {
     /relacionado/,
   );
 });
+
+// ---------------------------------------------------------------------------
+// Numeric resource fields
+// ---------------------------------------------------------------------------
+
+const numericModel: ModelMetadata = {
+  name: "Booking",
+  fields: [
+    field({ name: "id", isId: true, isReadOnly: true }),
+    field({ name: "durationMinutes", type: "Int" }),
+    field({ name: "priceCents", type: "Int" }),
+    field({ name: "optionalCount", type: "Int", isRequired: false }),
+    field({ name: "weight", type: "Float", isRequired: false }),
+    field({ name: "deposit", type: "Decimal", isRequired: false }),
+    field({ name: "bigCount", type: "BigInt", isRequired: false }),
+  ],
+};
+
+const numericMetadata: DashildMetadata = {
+  formatVersion: 1,
+  schemaPath: "/tmp/schema.prisma",
+  models: [numericModel],
+  enums: [],
+};
+
+const numericResource: ResourceDefinition = {
+  model: "Booking",
+  navigation: { label: "Bookings", slug: "bookings" },
+  table: { columns: [] },
+  form: {
+    fields: [
+      {
+        field: "durationMinutes",
+        type: "number",
+        rules: { required: true, min: 5, max: 60 },
+      },
+      { field: "priceCents", type: "number", rules: { required: true } },
+      { field: "optionalCount", type: "number" },
+      { field: "weight", type: "number" },
+      {
+        field: "deposit",
+        type: "number",
+        rules: { min: 5, max: 60 },
+      },
+      {
+        field: "bigCount",
+        type: "number",
+        rules: { min: 5, max: 60 },
+      },
+    ],
+  },
+};
+
+const numericContext = mappingContext(numericMetadata);
+
+test("number: form strings become numbers and bounds compare magnitude", () => {
+  const created = parseWrite(
+    numericResource,
+    numericModel,
+    numericContext,
+    { durationMinutes: "30", priceCents: "1500" },
+    "create",
+  );
+  assert.equal(created.ok, true);
+  if (!created.ok) return;
+  assert.equal(created.data.durationMinutes, 30);
+  assert.equal(created.data.priceCents, 1500);
+
+  const direct = parseWrite(
+    numericResource,
+    numericModel,
+    numericContext,
+    { durationMinutes: 30, priceCents: 1500 },
+    "create",
+  );
+  assert.equal(direct.ok, true);
+  if (direct.ok) {
+    assert.equal(direct.data.durationMinutes, 30);
+    assert.equal(direct.data.priceCents, 1500);
+  }
+
+  const atBounds = parseWrite(
+    numericResource,
+    numericModel,
+    numericContext,
+    { durationMinutes: "5", priceCents: "0" },
+    "create",
+  );
+  assert.equal(atBounds.ok, true);
+  if (atBounds.ok) assert.equal(atBounds.data.priceCents, 0);
+
+  const upperBound = parseWrite(
+    numericResource,
+    numericModel,
+    numericContext,
+    { durationMinutes: "60", priceCents: "1" },
+    "create",
+  );
+  assert.equal(upperBound.ok, true);
+
+  const tooSmall = parseWrite(
+    numericResource,
+    numericModel,
+    numericContext,
+    { durationMinutes: "4", priceCents: "1" },
+    "create",
+  );
+  assert.equal(tooSmall.ok, false);
+  if (!tooSmall.ok) assert.match(tooSmall.fieldErrors.durationMinutes?.[0] ?? "", /5/);
+
+  const tooLarge = parseWrite(
+    numericResource,
+    numericModel,
+    numericContext,
+    { durationMinutes: "61", priceCents: "1" },
+    "create",
+  );
+  assert.equal(tooLarge.ok, false);
+  if (!tooLarge.ok) assert.match(tooLarge.fieldErrors.durationMinutes?.[0] ?? "", /60/);
+});
+
+test("number: zero is preserved and blanks are not normalized to zero", () => {
+  const zero = parseWrite(
+    numericResource,
+    numericModel,
+    numericContext,
+    { durationMinutes: "0", priceCents: "0" },
+    "create",
+  );
+  // Zero is below the min rule, so the failure proves it was parsed as 0,
+  // not rejected as an empty string.
+  assert.equal(zero.ok, false);
+  if (!zero.ok) assert.match(zero.fieldErrors.durationMinutes?.[0] ?? "", /5/);
+
+  const created = parseWrite(
+    numericResource,
+    numericModel,
+    numericContext,
+    {
+      durationMinutes: "30",
+      priceCents: "1500",
+      optionalCount: "",
+      weight: "   ",
+      deposit: "",
+      bigCount: "",
+    },
+    "create",
+  );
+  assert.equal(created.ok, true);
+  if (!created.ok) return;
+  assert.equal(created.data.optionalCount, null);
+  assert.equal(created.data.weight, null);
+  assert.equal(created.data.deposit, null);
+  assert.equal(created.data.bigCount, null);
+
+  const updated = parseWrite(
+    numericResource,
+    numericModel,
+    numericContext,
+    { optionalCount: "" },
+    "update",
+  );
+  assert.equal(updated.ok, true);
+  if (updated.ok) {
+    assert.equal(updated.data.optionalCount, null);
+    assert.equal("durationMinutes" in updated.data, false);
+  }
+});
+
+test("number: Int rejects fractions and invalid input; other numeric types keep their mapping", () => {
+  const fractional = parseWrite(
+    numericResource,
+    numericModel,
+    numericContext,
+    { durationMinutes: "30.5", priceCents: "1" },
+    "create",
+  );
+  assert.equal(fractional.ok, false);
+  if (!fractional.ok) {
+    assert.match(fractional.fieldErrors.durationMinutes?.[0] ?? "", /integer|entero/i);
+  }
+
+  const invalid = parseWrite(
+    numericResource,
+    numericModel,
+    numericContext,
+    { durationMinutes: "abc", priceCents: "1" },
+    "create",
+  );
+  assert.equal(invalid.ok, false);
+
+  const requiredBlank = parseWrite(
+    numericResource,
+    numericModel,
+    numericContext,
+    { durationMinutes: "   ", priceCents: "1" },
+    "create",
+  );
+  assert.equal(requiredBlank.ok, false);
+
+  const decimals = parseWrite(
+    numericResource,
+    numericModel,
+    numericContext,
+    {
+      durationMinutes: "30",
+      priceCents: "1",
+      deposit: "30",
+      bigCount: "30",
+    },
+    "create",
+  );
+  assert.equal(decimals.ok, true);
+  if (decimals.ok) {
+    assert.equal(decimals.data.deposit, "30");
+    assert.equal(decimals.data.bigCount, 30n);
+  }
+
+  const decimalTooLarge = parseWrite(
+    numericResource,
+    numericModel,
+    numericContext,
+    {
+      durationMinutes: "30",
+      priceCents: "1",
+      deposit: "61",
+    },
+    "create",
+  );
+  assert.equal(decimalTooLarge.ok, false);
+  if (!decimalTooLarge.ok) {
+    assert.match(decimalTooLarge.fieldErrors.deposit?.[0] ?? "", /60/);
+  }
+});

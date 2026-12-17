@@ -51,6 +51,8 @@ model Label {
 export const userResource = defineResource({
   model: "User",
 
+  policy: { scope: "public" },
+
   navigation: {
     label: "Users",
     slug: "users",
@@ -97,6 +99,8 @@ export const userResource = defineResource({
 
 export const postResource = defineResource({
   model: "Post",
+
+  policy: { scope: "public" },
 
   navigation: {
     label: "Posts",
@@ -163,6 +167,8 @@ export const postResource = defineResource({
 
 export const labelResource = defineResource({
   model: "Label",
+
+  policy: { scope: "public" },
 
   navigation: {
     label: "Labels",

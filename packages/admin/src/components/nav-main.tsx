@@ -31,6 +31,8 @@ export interface NavResource {
   label: string;
   url: string;
   icon?: string;
+  /** A direct custom page link instead of a resource with a List submenu. */
+  kind?: "resource" | "page";
 }
 
 export interface NavGroup {
@@ -81,7 +83,27 @@ export function NavMain({ path, groups, locale }: NavMainProps) {
           <SidebarMenu>
             {group.resources.map((resource) => {
               const Icon = resourceIcon(resource.icon, icons);
-              const isActive = pathname === resource.url;
+              const isActive =
+                pathname === resource.url ||
+                pathname.startsWith(`${resource.url}/`);
+
+              if (resource.kind === "page") {
+                return (
+                  <SidebarMenuItem key={resource.url}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={isActive}
+                      tooltip={resource.label}
+                      className="data-[active=true]:bg-sidebar-primary! data-[active=true]:text-sidebar-primary-foreground! data-[active=true]:hover:bg-sidebar-primary/90! data-[active=true]:hover:text-sidebar-primary-foreground!"
+                    >
+                      <Link href={resource.url}>
+                        <Icon />
+                        <span>{resource.label}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              }
 
               return (
                 <Collapsible

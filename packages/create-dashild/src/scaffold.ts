@@ -11,6 +11,7 @@ import type {
   AuthProvider,
   CreateOptions,
   DatabaseProvider,
+  DeploymentTarget,
   PackageManager,
 } from "./types.js";
 
@@ -78,13 +79,23 @@ export default defineConfig({
 `;
 }
 
-function baseSchema(provider: DatabaseProvider): string {
-  return `${datasource(provider)}
-
-generator client {
+function baseSchema(
+  provider: DatabaseProvider,
+  deployment: DeploymentTarget = "node",
+): string {
+  const client =
+    deployment === "cloudflare-opennext"
+      ? `generator client {
+  provider = "prisma-client-js"
+}`
+      : `generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
-}
+}`;
+
+  return `${datasource(provider)}
+
+${client}
 
 generator dashild {
   provider = "dashild-prisma-generator"
@@ -93,7 +104,46 @@ generator dashild {
 `;
 }
 
-function prismaClient(provider: DatabaseProvider): string {
+function prismaClient(
+  provider: DatabaseProvider,
+  deployment: DeploymentTarget = "node",
+): string {
+  if (deployment === "cloudflare-opennext") {
+    return `/**
+ * Request-scoped Prisma client for Cloudflare Workers (OpenNext).
+ *
+ * A global client would reuse a connection pool across requests, which
+ * Workers forbid. \`cache\` keeps one client for the current request in
+ * Server Components and Server Actions; \`createPrismaClient\` is exported
+ * for scripts and standalone server code.
+ */
+import { cache } from "react";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "@prisma/client";
+
+export function createPrismaClient(): PrismaClient {
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) {
+    throw new Error("Missing DATABASE_URL in the environment.");
+  }
+
+  return new PrismaClient({
+    adapter: new PrismaPg({ connectionString, maxUses: 1 }),
+  });
+}
+
+export const getPrisma = cache(createPrismaClient);
+
+export const prisma = new Proxy({} as PrismaClient, {
+  get(_target, property) {
+    const client = getPrisma();
+    const value = Reflect.get(client, property);
+    return typeof value === "function" ? value.bind(client) : value;
+  },
+});
+`;
+  }
+
   const header = `/**
  * Prisma client for the app.
  *
@@ -323,13 +373,27 @@ function globalsCss(): string {
 `;
 }
 
-function nextConfig(provider: DatabaseProvider): string {
+function nextConfig(
+  provider: DatabaseProvider,
+  deployment: DeploymentTarget = "node",
+): string {
   const external = ["@prisma/client"];
   if (provider === "postgresql") external.push("pg");
   if (provider === "mysql") external.push("mariadb");
   if (provider === "sqlite") external.push("better-sqlite3");
+  const openNextImport =
+    deployment === "cloudflare-opennext"
+      ? '\nimport { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";\n'
+      : "";
+  const openNextInit =
+    deployment === "cloudflare-opennext"
+      ? `
+// Expose Cloudflare bindings during \`next dev\`.
+initOpenNextCloudflareForDev();
+`
+      : "";
 
-  return `import type { NextConfig } from "next";
+  return `import type { NextConfig } from "next";${openNextImport}
 
 const nextConfig: NextConfig = {
   serverExternalPackages: ${JSON.stringify(external)},
@@ -349,6 +413,91 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+${openNextInit}`;
+}
+
+function openNextScript(): string {
+  return `#!/usr/bin/env node
+/**
+ * Runs the OpenNext CLI without letting Next copy local .env files into the
+ * Worker bundle. Local preview reads runtime values from .dev.vars; production
+ * reads secrets from the Cloudflare dashboard / Wrangler secrets.
+ */
+import { spawnSync } from "node:child_process";
+import { existsSync, renameSync } from "node:fs";
+import { delimiter, join } from "node:path";
+
+const envFiles = [
+  ".env",
+  ".env.local",
+  ".env.production",
+  ".env.production.local",
+];
+const moved = [];
+for (const name of envFiles) {
+  const from = join(process.cwd(), name);
+  if (existsSync(from)) {
+    const to = \`\${from}.opennext-hidden\`;
+    renameSync(from, to);
+    moved.push([from, to]);
+  }
+}
+
+let status = 1;
+try {
+  const binDir = join(process.cwd(), "node_modules", ".bin");
+  const command =
+    process.platform === "win32"
+      ? join(binDir, "opennextjs-cloudflare.cmd")
+      : join(binDir, "opennextjs-cloudflare");
+  const result = spawnSync(command, process.argv.slice(2), {
+    stdio: "inherit",
+    env: {
+      ...process.env,
+      PATH: \`\${binDir}\${delimiter}\${process.env.PATH ?? ""}\`,
+    },
+  });
+  if (result.error) throw result.error;
+  status = result.status ?? 1;
+} finally {
+  for (const [from, to] of moved) renameSync(to, from);
+}
+
+process.exit(status);
+`;
+}
+
+function openNextConfig(): string {
+  return `import { defineCloudflareConfig } from "@opennextjs/cloudflare";
+
+export default defineCloudflareConfig({
+  // Local preview and production use the default worker cache.
+});
+`;
+}
+
+function wranglerConfig(name: string): string {
+  const worker = name.toLowerCase().replace(/[^a-z0-9-]/g, "-");
+  return `{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "main": ".open-next/worker.js",
+  "name": ${JSON.stringify(worker)},
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": ${JSON.stringify(worker)}
+    }
+  ],
+  "images": {
+    "binding": "IMAGES"
+  }
+}
 `;
 }
 
@@ -476,20 +625,27 @@ function envExample(options: {
   return `${lines.join("\n")}\n`;
 }
 
-function appendGitignore(dir: string): void {
+function appendGitignore(
+  dir: string,
+  deployment: DeploymentTarget = "node",
+): void {
   const path = resolve(dir, ".gitignore");
   const marker = "# Dashild";
   const existing = existsSync(path) ? readFileSync(path, "utf8") : "";
   if (existing.includes(marker)) return;
 
   const separator = existing === "" || existing.endsWith("\n") ? "" : "\n";
+  const extra =
+    deployment === "cloudflare-opennext"
+      ? "/.open-next/\n.dev.vars\n/cloudflare-env.d.ts\n"
+      : "";
   const block = `${separator}
 ${marker}
 !.env.example
 /prisma/*.db
 /prisma/*.db-journal
 /src/generated/
-`;
+${extra}`;
   writeFileSync(path, existing + block, "utf8");
 }
 
@@ -503,9 +659,19 @@ export function writeScaffold(
   // manage the catalog and orders. It is seeded with demo staff instead.
   const staffOnly = templateName === "shop";
 
+  const deployment = options.deployment ?? "node";
+  const envOptions = {
+    databaseUrl,
+    directUrl: options.directUrl,
+    auth: options.auth,
+    publicSignup: !staffOnly,
+    requireVerification: staffOnly,
+    staffEmails: staffOnly ? "ana@shop.test,bruno@shop.test" : undefined,
+  };
+
   write(
     resolve(options.dir, "prisma/schema.prisma"),
-    baseSchema(options.database),
+    baseSchema(options.database, deployment),
   );
   write(
     resolve(options.dir, "prisma.config.ts"),
@@ -513,11 +679,34 @@ export function writeScaffold(
   );
   write(
     resolve(options.dir, "src/lib/prisma.ts"),
-    prismaClient(options.database),
+    prismaClient(options.database, deployment),
   );
   write(resolve(options.dir, "src/app/globals.css"), globalsCss());
-  write(resolve(options.dir, "next.config.ts"), nextConfig(options.database));
+  write(
+    resolve(options.dir, "next.config.ts"),
+    nextConfig(options.database, deployment),
+  );
   write(resolve(options.dir, "src/app/page.tsx"), homePage(options.panelPath));
+
+  if (deployment === "cloudflare-opennext") {
+    write(resolve(options.dir, "open-next.config.ts"), openNextConfig());
+    write(
+      resolve(options.dir, "wrangler.jsonc"),
+      wranglerConfig(options.name),
+    );
+    write(
+      resolve(options.dir, "scripts/opennext.mjs"),
+      openNextScript(),
+    );
+    write(
+      resolve(options.dir, ".dev.vars"),
+      `NEXTJS_ENV=development\n${envFile({ ...envOptions, secret })}`,
+    );
+    write(
+      resolve(options.dir, "public/_headers"),
+      "/_next/static/*\n  Cache-Control: public,max-age=31536000,immutable\n",
+    );
+  }
 
   if (options.auth === "none") {
     write(
@@ -528,28 +717,13 @@ export function writeScaffold(
 
   write(
     resolve(options.dir, ".env"),
-    envFile({
-      databaseUrl,
-      directUrl: options.directUrl,
-      auth: options.auth,
-      secret,
-      publicSignup: !staffOnly,
-      requireVerification: staffOnly,
-      staffEmails: staffOnly ? "ana@shop.test,bruno@shop.test" : undefined,
-    }),
+    envFile({ ...envOptions, secret }),
   );
-  appendGitignore(options.dir);
+  appendGitignore(options.dir, deployment);
 
   write(
     resolve(options.dir, ".env.example"),
-    envExample({
-      databaseUrl,
-      directUrl: options.directUrl,
-      auth: options.auth,
-      publicSignup: !staffOnly,
-      requireVerification: staffOnly,
-      staffEmails: staffOnly ? "ana@shop.test,bruno@shop.test" : undefined,
-    }),
+    envExample(envOptions),
   );
 
   if (options.packageManager === "pnpm") {
@@ -565,6 +739,8 @@ export function writeScaffold(
         ].join("\n") + "\n"
       : "";
 
+    const openNextBuilds =
+      deployment === "cloudflare-opennext" ? "  workerd: true\n" : "";
     write(
       resolve(options.dir, "pnpm-workspace.yaml"),
       `allowBuilds:
@@ -572,7 +748,7 @@ export function writeScaffold(
   "@prisma/engines": true
   esbuild: true
   better-sqlite3: true
-${overrides}`,
+${openNextBuilds}${overrides}`,
     );
   }
 
@@ -637,6 +813,7 @@ export function addDependencies(
   };
 
   const adapters = adapterDependencies(options.database);
+  const deployment = options.deployment ?? "node";
   const dependencies: Record<string, string> = {
     "@dashild/admin": packageSpec("@dashild/admin", DASHILD_VERSION),
     "@dashild/core": packageSpec("@dashild/core", DASHILD_VERSION),
@@ -647,6 +824,9 @@ export function addDependencies(
   };
   if (options.auth === "better-auth") {
     dependencies["better-auth"] = BETTER_AUTH_VERSION;
+  }
+  if (deployment === "cloudflare-opennext") {
+    dependencies["@opennextjs/cloudflare"] = "^1.21.1";
   }
 
   const devDependencies: Record<string, string> = {
@@ -660,6 +840,9 @@ export function addDependencies(
     dotenv: "^18.0.10",
     ...adapters.devDependencies,
   };
+  if (deployment === "cloudflare-opennext") {
+    devDependencies.wrangler = "^4.175.0";
+  }
 
   packageJson.name = options.name;
   packageJson.dependencies = {
@@ -670,6 +853,21 @@ export function addDependencies(
     ...devDependencies,
     ...packageJson.devDependencies,
   };
+  const deploymentScripts: Record<string, string> =
+    deployment === "cloudflare-opennext"
+      ? {
+          build: "next build --webpack",
+          "build:worker": "node scripts/opennext.mjs build",
+          preview:
+            "node scripts/opennext.mjs build && node scripts/opennext.mjs preview",
+          deploy:
+            "node scripts/opennext.mjs build && node scripts/opennext.mjs deploy",
+          upload:
+            "node scripts/opennext.mjs build && node scripts/opennext.mjs upload",
+          "cf-typegen":
+            "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
+        }
+      : {};
   packageJson.scripts = {
     dashild: "dashild",
     "db:generate": "prisma generate",
@@ -677,6 +875,7 @@ export function addDependencies(
     "db:push": "prisma db push",
     "db:studio": "prisma studio",
     ...packageJson.scripts,
+    ...deploymentScripts,
     postinstall: packageJson.scripts?.postinstall ?? "prisma generate",
   };
 

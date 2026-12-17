@@ -65,6 +65,8 @@ app puede añadir los suyos en `src/dashild/icons.tsx`.
 - `filters`: `boolean`, `enum`, `relation`, `text`, `number` o `date`.
 - `pageSize`: tamaño de página opcional.
 - `actions`: acciones de cabecera o de fila (ver abajo).
+- `mobileCards`: activa una lista de tarjetas por debajo de `md` y mantiene la
+  tabla ordenable en escritorio (ver abajo).
 
 `tone` acepta `accent`, `green`, `muted` o `danger`; cualquier otro valor
 renderiza el badge outline por defecto.
@@ -76,6 +78,34 @@ formatean con el locale del panel; para dinero `Decimal` usa
 `Int[]`...) se muestran y editan como un array JSON. `cell` apunta a un
 componente registrado con `registerCell` (ver
 [Personalización](/es/guides/customization/)).
+
+### Tarjetas móviles
+
+Define `table.mobileCards` para mostrar una lista de tarjetas táctiles en móviles
+y tablets en lugar de una tabla con scroll horizontal. La tabla, con sus
+cabeceras ordenables, se mantiene en escritorio (`md` en adelante). Las tarjetas
+reutilizan las mismas filas del servidor, búsqueda, filtros, paginación, estado
+vacío, celdas personalizadas, acciones de fila y diálogo de confirmación:
+
+```ts
+table: {
+  columns: [
+    { field: "name", label: "Cliente", sortable: true },
+    { field: "email", label: "Email" },
+    { field: "status", label: "Estado", format: "badge" },
+  ],
+  mobileCards: {
+    primary: "name",
+    secondary: ["email", "status"],
+  },
+}
+```
+
+`primary` es el título de la tarjeta; `secondary` es la lista ordenada de campos
+extra. Si omites `secondary` se muestran todas las demás columnas. Las acciones
+que el usuario no puede hacer se filtran en el servidor antes de renderizar
+cualquiera de las dos vistas. Los controles principales de la tarjeta tienen
+objetivos táctiles de al menos 44 × 44 píxeles CSS.
 
 Para relaciones, pon el nombre de la relación en `field` y el campo legible en
 `display`:
@@ -114,6 +144,14 @@ form: {
 ```
 
 Los campos `Bytes` muestran un selector de fichero y se envían en base64.
+
+Los campos numéricos (`Int`, `Float`, `Decimal`, `BigInt`) aceptan la cadena que
+envía un input numérico y la convierten al tipo mapeado en el servidor; una
+llamada directa a la API puede enviar el mismo valor como número o cadena. `min`
+y `max` en un campo numérico comparan la magnitud numérica, no la longitud de la
+cadena. Un campo opcional vacío se guarda como `null` (o queda vacío al crear),
+nunca como `0`; un campo obligatorio vacío se rechaza, `Int` rechaza fracciones y
+`Decimal`/`BigInt` siguen viajando como cadenas.
 `createdAt` y `deletedAt` aparecen en la tabla; `updatedAt`, `id` y las claves
 foráneas de relación se omiten de la tabla y del formulario. `make:resource`
 tampoco incluye los campos de auditoría (`createdAt`, `updatedAt`, `deletedAt`)

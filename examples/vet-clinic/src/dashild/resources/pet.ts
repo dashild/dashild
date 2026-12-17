@@ -6,6 +6,10 @@ export const petResource = defineResource({
   table: {
     searchable: ["name", "breed"],
     pageSize: 25,
+    mobileCards: {
+      primary: "name",
+      secondary: ["species", "owner", "breed"],
+    },
     columns: [
       { field: "name", sortable: true },
       { field: "species", cell: "species" },

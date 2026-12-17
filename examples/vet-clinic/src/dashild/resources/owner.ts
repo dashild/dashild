@@ -6,6 +6,10 @@ export const ownerResource = defineResource({
   table: {
     searchable: ["name", "email", "phone"],
     pageSize: 25,
+    mobileCards: {
+      primary: "name",
+      secondary: ["email", "phone"],
+    },
     columns: [
       { field: "name", sortable: true },
       { field: "email", sortable: true },

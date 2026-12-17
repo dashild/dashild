@@ -12,6 +12,7 @@ import {
   scriptCommand,
 } from "./commands.js";
 import { t } from "./messages.js";
+import { applyOpenNext } from "./opennext.js";
 import { directoryState } from "./options.js";
 import {
   addDependencies,
@@ -81,6 +82,7 @@ function writeDashildJson(
     },
     auth: options.auth,
     database: options.database,
+    deployment: options.deployment ?? "node",
     panelPath: options.panelPath,
     createdAt: new Date().toISOString(),
   };
@@ -150,6 +152,10 @@ export async function createProject(
     packageJsonPath,
     locale: options.locale,
   });
+
+  if ((options.deployment ?? "node") === "cloudflare-opennext") {
+    applyOpenNext(options.dir);
+  }
 
   finalizePackageJson(packageJsonPath, applied.hasSeed);
   writeDashildJson(options, template);

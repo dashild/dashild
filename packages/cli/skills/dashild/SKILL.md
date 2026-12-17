@@ -86,6 +86,12 @@ models).
 - **Fail closed:** a resource without `policy`, without an entry in
   `policies.ts`, or with `scope: null` is denied.
 - **One route, no page generator.** Do not create `app/admin/<model>/page.tsx`.
+- **Custom screens are pages, not fake resources.** Use `definePage` and
+  `panel.pages` for a calendar, settings singleton, etc.; pages render in the
+  shell, use `canView` for server-side visibility and authorize each Server
+  Action again. See `references/resources.md`.
+- **Mobile lists can use cards.** `table.mobileCards` opts into native cards
+  below `md`; the sortable table remains on desktop.
 - **The resource is data.** Logic belongs in policies, actions, or registered
   components.
 - **Use the scoped client** (`db` in action handlers and widget `data()`,
@@ -124,6 +130,7 @@ models).
   custom cells.
 - `references/policies.md` — scope, roles, tenancy, fail-closed.
 - `references/widgets.md` — dashboard stats, charts and tables.
+- `references/pages.md` — custom pages, singletons, server authorization.
 - `references/actions.md` — declaring and implementing actions.
 - `references/seed.md` — re-runnable seeds with Better Auth users.
 - `references/verification.md` — commands, errors, final checklist.

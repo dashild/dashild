@@ -22,7 +22,7 @@ That file describes the table, form, filters, and actions. There are no pages to
 generate and no files to keep in sync. Security (authorization and data
 isolation) does not live there: the server enforces it.
 
-**Status: alpha.** Version `0.1.0-alpha.15`. It is not stable yet and the API may
+**Status: alpha.** Version `0.1.0-alpha.16`. It is not stable yet and the API may
 change between `alpha` releases.
 
 ## Create an app
@@ -88,6 +88,14 @@ the adapter in `src/dashild/panel.ts`.
 - **Resources as data**: columns, form, search, filters, and actions in one file.
 - **Dashboard widgets**: stats, charts and tables, one file per widget, with
   scoped data and `make:widget`.
+- **Custom pages**: `definePage` + `panel.pages` render authorized server
+  pages (calendars, settings singletons) inside the native shell, with their
+  own Server Actions and navigation groups.
+- **Mobile card layouts**: `table.mobileCards` shows touch-friendly cards on
+  phones while keeping the sortable table on desktop.
+- **Cloudflare Workers / OpenNext**: generate a PostgreSQL app with
+  `--deployment cloudflare-opennext`, request-scoped Prisma/Better Auth, a
+  single `prisma-client-js` + Dashild schema, and a workerd smoke test.
 - **Relations**: o2m/m2m managers in the detail page (create, edit, delete,
   associate/detach, and attach/detach).
 - **TanStack table**: server-side pagination, sorting, and filters.

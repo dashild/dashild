@@ -20,7 +20,7 @@ interface FilterBarProps {
 }
 
 const CONTROL =
-  "h-9 rounded-md border border-input bg-transparent px-2 text-sm outline-none transition-[color,box-shadow] focus-visible:ring-2 focus-visible:ring-ring";
+  "min-h-11 rounded-md border border-input bg-transparent px-2 text-sm outline-none transition-[color,box-shadow] focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9";
 
 /**
  * Server-rendered filter controls.
@@ -124,19 +124,29 @@ export function FilterBar({
                 }
                 step={filter.type === "number" ? "any" : undefined}
                 defaultValue={value}
-                className="h-9"
+                className="min-h-11 sm:min-h-9 sm:h-9"
               />
             )}
           </div>
         );
       })}
 
-      <Button type="submit" size="sm" variant="secondary">
+      <Button
+        type="submit"
+        size="sm"
+        variant="secondary"
+        className="min-h-11 sm:min-h-7"
+      >
         {translate(locale, "shell.apply")}
       </Button>
 
       {params.filters.length > 0 ? (
-        <Button asChild size="sm" variant="ghost">
+        <Button
+          asChild
+          size="sm"
+          variant="ghost"
+          className="min-h-11 sm:min-h-7"
+        >
           <Link href={clearHref()}>
             {translate(locale, "shell.clearFilters")}
           </Link>

@@ -40,6 +40,11 @@ export {
   type Registry,
 } from "./registry.js";
 export { ResourceTable } from "./components/resource-table.js";
+export {
+  resolveCardLayout,
+  type ResolvedCardLayout,
+} from "./components/card-layout.js";
+export { ResourceCards } from "./components/resource-cards.js";
 export { ThemeSync } from "./components/theme-sync.js";
 
 export { buildFormSchema } from "./forms/schema.js";

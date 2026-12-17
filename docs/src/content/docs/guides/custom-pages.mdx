@@ -1,0 +1,113 @@
+---
+title: Custom pages
+description: Add authorized server-rendered pages to the panel shell without fake resources.
+---
+
+Resources cover CRUD screens. When a panel also needs a screen that is not a
+model, add a **custom page**: it lives in `panel.pages`, renders inside the
+native shell (theme, sidebar, mobile navigation, session), and is protected on
+the server like every resource.
+
+```ts
+import { definePanel, definePage } from "@dashild/core";
+
+export const calendarPage = definePage({
+  slug: "calendar",
+  label: "Calendar",
+  icon: "calendar",
+  group: "Clinic",
+  canView: ({ user }) => user.roles?.includes("STAFF") ?? false,
+  async render({ user, locale, path, searchParams }) {
+    const events = await loadEvents(user, searchParams.month);
+    return <Calendar events={events} locale={locale} basePath={path} />;
+  },
+});
+
+export const panel = definePanel({
+  // ...
+  resources: [appointmentResource],
+  pages: [calendarPage],
+  auth: { getCurrentUser, signOut },
+});
+```
+
+Both functions are **server-only**: `panel.ts` is imported by the server route,
+not by the browser bundle. `render` may be async, load data, and return Server
+Components. The page's mutations use their own Server Actions.
+
+## Contract
+
+- `slug`: one URL segment under `panel.path` (`/admin/<slug>`).
+- `label`, `icon`, `group`: sidebar entry and page title. Pages share the
+  resource navigation groups; `group` defaults to `General`.
+- `canView({ user, locale })`: optional authorization predicate. It runs on the
+  server for every request. Return `false` to hide the link from navigation and
+  reject a direct visit with `notFound()`. Without it, any signed-in user may
+  view the page.
+- `render({ user, locale, path, searchParams })`: server renderer. It runs only
+  after authentication and `canView` succeed. `searchParams` is already
+  resolved; `path` is the panel prefix (`/admin`).
+
+Unauthenticated requests are redirected to the login page by `AdminPage` before
+routing. Unknown slugs and unauthorized page slugs return Next's 404. A hidden
+navigation link is not the security boundary: each Server Action must authorize
+again, for example by checking `getCurrentUser()` and the caller's role.
+
+## Singletons and Server Actions
+
+A settings screen does not need a fake CRUD model. Render a normal form and
+point its `action` at an authorized Server Action:
+
+```tsx
+// src/dashild/pages/settings.tsx
+import { definePage } from "@dashild/core";
+
+import { updateClinicSettings } from "../actions/settings";
+
+export const settingsPage = definePage({
+  slug: "settings",
+  label: "Clinic settings",
+  icon: "settings",
+  group: "Clinic",
+  canView: ({ user }) => user.roles?.includes("ADMIN") ?? false,
+  async render({ user }) {
+    const clinic = await loadClinic(user);
+    return (
+      <form action={updateClinicSettings}>
+        <input name="name" defaultValue={clinic.name} />
+        <button type="submit">Save</button>
+      </form>
+    );
+  },
+});
+```
+
+```ts
+// src/dashild/actions/settings.ts
+"use server";
+
+import { revalidatePath } from "next/cache";
+
+export async function updateClinicSettings(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user) throw new Error("Unauthenticated.");
+  if (!user.roles?.includes("ADMIN")) throw new Error("Forbidden.");
+  // Scope the write to the authenticated user's clinic, then revalidate.
+  await saveClinicName(user.organizationId, String(formData.get("name") ?? ""));
+  revalidatePath("/admin/settings");
+}
+```
+
+The [vet clinic example](/examples/vet-clinic/) ships a calendar page and a
+singleton settings page built this way.
+
+## Routing rules
+
+- Resource routes (`/<slug>`, `/<slug>/create`, `/<slug>/:id`,
+  `/<slug>/:id/edit`) keep working unchanged.
+- A page occupies `/<slug>`. Slugs must be unique across resources and pages;
+  a duplicate fails fast at render time with a descriptive error instead of
+  silently shadowing one entry.
+- Slugs are a single segment (no `/`). Unknown or denied slugs return 404.
+- Pages appear in navigation only when `canView` allows them; the active link
+  follows the browser pathname, including on direct visits.

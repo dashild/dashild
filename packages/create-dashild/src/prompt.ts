@@ -17,6 +17,7 @@ import type {
   AuthProvider,
   CreateOptions,
   DatabaseProvider,
+  DeploymentTarget,
   Locale,
   PackageManager,
 } from "./types.js";
@@ -38,6 +39,7 @@ export interface PromptFlags {
   locale: Locale;
   yes: boolean;
   tenancy?: boolean;
+  deployment?: DeploymentTarget;
 }
 
 function cancel(): never {
@@ -253,6 +255,17 @@ export async function promptOptions(
     directUrl = directUrl.trim() || undefined;
   }
 
+  const deployment: DeploymentTarget = flags.deployment ?? "node";
+  if (deployment !== "node" && deployment !== "cloudflare-opennext") {
+    throw new Error(t(locale, "deploymentInvalid"));
+  }
+  if (
+    deployment === "cloudflare-opennext" &&
+    (database !== "postgresql" || auth !== "better-auth")
+  ) {
+    throw new Error(t(locale, "deploymentPostgres"));
+  }
+
   const packageManager =
     flags.packageManager ?? detectPackageManager();
   if (!PACKAGE_MANAGERS.includes(packageManager)) {
@@ -307,5 +320,6 @@ export async function promptOptions(
     yes: flags.yes,
     dryRun: false,
     tenancy,
+    deployment,
   };
 }

@@ -41,6 +41,8 @@ interface RowActionsProps {
   deleteAction: DeleteAction;
   runAction: RunAction;
   locale?: Locale;
+  /** Larger targets and menu rows for mobile card lists. */
+  touch?: boolean;
 }
 
 type Pending =
@@ -66,6 +68,7 @@ export function RowActions({
   deleteAction,
   runAction,
   locale,
+  touch = false,
 }: RowActionsProps) {
   const router = useRouter();
   const icons = useIcons();
@@ -129,7 +132,11 @@ export function RowActions({
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon">
+          <Button
+            variant="ghost"
+            size="icon"
+            className={touch ? "size-11" : undefined}
+          >
             <MoreHorizontal />
             <span className="sr-only">{translate(locale, "shell.actions")}</span>
           </Button>
@@ -142,7 +149,11 @@ export function RowActions({
 
               if (action.name === "view") {
                 return (
-                  <DropdownMenuItem key={action.name} asChild>
+                  <DropdownMenuItem
+                    key={action.name}
+                    asChild
+                    className={touch ? "min-h-11" : undefined}
+                  >
                     <Link href={viewHref}>
                       <Eye />
                       {label}
@@ -153,7 +164,11 @@ export function RowActions({
 
               if (action.name === "edit") {
                 return (
-                  <DropdownMenuItem key={action.name} asChild>
+                  <DropdownMenuItem
+                    key={action.name}
+                    asChild
+                    className={touch ? "min-h-11" : undefined}
+                  >
                     <Link href={editHref}>
                       <Pencil />
                       {label}
@@ -167,6 +182,7 @@ export function RowActions({
                   <DropdownMenuItem
                     key={action.name}
                     variant="destructive"
+                    className={touch ? "min-h-11" : undefined}
                     onSelect={(event) => {
                       event.preventDefault();
                       setPendingConfirm({ kind: "delete" });
@@ -180,7 +196,11 @@ export function RowActions({
 
               if (action.href) {
                 return (
-                  <DropdownMenuItem key={action.name} asChild>
+                  <DropdownMenuItem
+                    key={action.name}
+                    asChild
+                    className={touch ? "min-h-11" : undefined}
+                  >
                     <Link href={action.href.replace("{id}", id)}>
                       {Icon ? <Icon /> : null}
                       {label}
@@ -192,6 +212,7 @@ export function RowActions({
               return (
                 <DropdownMenuItem
                   key={action.name}
+                  className={touch ? "min-h-11" : undefined}
                   onSelect={(event) => {
                     event.preventDefault();
                     select(action);
@@ -218,9 +239,15 @@ export function RowActions({
             <AlertDialogDescription>{description}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>{translate(locale, "action.cancel")}</AlertDialogCancel>
+            <AlertDialogCancel
+              disabled={pending}
+              className="min-h-11 sm:min-h-8"
+            >
+              {translate(locale, "action.cancel")}
+            </AlertDialogCancel>
             <Button
               type="button"
+              className="min-h-11 sm:min-h-8"
               variant={
                 isDelete
                   ? "destructive"

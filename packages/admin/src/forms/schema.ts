@@ -9,6 +9,8 @@ const MESSAGES = {
     json: "Invalid JSON.",
     min: (count: number) => `At least ${count} characters.`,
     max: (count: number) => `At most ${count} characters.`,
+    minNumber: (value: number) => `Must be at least ${value}.`,
+    maxNumber: (value: number) => `Must be at most ${value}.`,
     pattern: "Invalid format.",
     required: "This field is required.",
   },
@@ -18,6 +20,8 @@ const MESSAGES = {
     json: "JSON no válido.",
     min: (count: number) => `Mínimo ${count} caracteres.`,
     max: (count: number) => `Máximo ${count} caracteres.`,
+    minNumber: (value: number) => `Mínimo ${value}.`,
+    maxNumber: (value: number) => `Máximo ${value}.`,
     pattern: "Formato no válido.",
     required: "Este campo es obligatorio.",
   },
@@ -52,12 +56,15 @@ function buildFieldSchema(
 
   switch (field.type) {
     case "number":
-      schema = z
-        .string()
-        .refine(
-          (value) => value === "" || !Number.isNaN(Number(value)),
-          messages.number,
-        );
+      schema = z.union([
+        z
+          .string()
+          .refine(
+            (value) => value.trim() === "" || Number.isFinite(Number(value)),
+            messages.number,
+          ),
+        z.number().refine(Number.isFinite, messages.number),
+      ]);
       break;
     case "boolean":
       schema = z.boolean();
@@ -84,6 +91,27 @@ function buildFieldSchema(
       break;
     default:
       schema = z.string();
+  }
+
+  if (field.type === "number") {
+    const isBlank = (value: unknown) =>
+      typeof value === "string" ? value.trim() === "" : value == null;
+    if (field.rules?.min !== undefined) {
+      schema = schema.refine(
+        (value) => isBlank(value) || Number(value) >= field.rules!.min!,
+        messages.minNumber(field.rules.min),
+      );
+    }
+    if (field.rules?.max !== undefined) {
+      schema = schema.refine(
+        (value) => isBlank(value) || Number(value) <= field.rules!.max!,
+        messages.maxNumber(field.rules.max),
+      );
+    }
+    if (field.rules?.required) {
+      return schema.refine((value) => !isBlank(value), messages.required);
+    }
+    return schema.optional();
   }
 
   if (field.rules?.min !== undefined || field.rules?.max !== undefined) {

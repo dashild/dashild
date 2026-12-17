@@ -963,6 +963,22 @@ the repository:
 - [staff.ts](https://github.com/dashild/dashild/blob/main/examples/vet-clinic/src/dashild/resources/staff.ts)
 - [seed.ts](https://github.com/dashild/dashild/blob/main/examples/vet-clinic/prisma/seed.ts)
 
+## Custom pages and mobile cards
+
+The checked-in example goes one step further than the tutorial:
+
+- `src/dashild/pages/calendar.tsx` is a `definePage` calendar grouped by day,
+  authorized to clinic staff and rendered inside the native shell.
+- `src/dashild/pages/settings.tsx` is an **admin-only singleton** screen. Its
+  `updateClinicSettings` Server Action checks the session and role again before
+  updating the active clinic, so a direct request cannot bypass the hidden nav
+  item.
+- Appointments, owners, and pets opt into `table.mobileCards` with a `primary`
+  heading and `secondary` fields, switching to touch-friendly cards below `md`.
+
+See [Custom pages](/guides/custom-pages/) and the
+[Resources guide](/guides/resources/#mobile-cards) for the full contracts.
+
 ## Troubleshooting
 
 - **`init` refuses tenancy**: it needs a schema without auth models. Start from

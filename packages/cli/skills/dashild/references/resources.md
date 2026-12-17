@@ -95,6 +95,20 @@ Prisma 7.10, so the new models would be missing.
 `rules`: `required`, `min`, `max`, `pattern`. `default` sets an initial value.
 `component` points to a field registered with `registerField`.
 
+Numeric fields (`number`) accept the string a number input submits and convert
+it on the server (`Int`/`Float` become numbers, `Decimal`/`BigInt` stay strings).
+`min`/`max` compare numeric magnitude, not string length. Blank optional fields
+stay empty (`null`), never `0`; use `required: true` when a value is mandatory.
+
+## Mobile cards
+
+Add `table.mobileCards: { primary: "name", secondary: ["email", "status"] }` to
+opt into a card list below `md` while keeping the sortable table on desktop. It
+reuses the server rows, search, filters, pagination, empty state, cell
+renderers and permission-filtered row actions; `primary` is the card heading and
+`secondary` lists the extra columns. Without `secondary`, every other column is
+shown.
+
 ## Columns
 
 `field`, `label`, `sortable`, `format`, `cell`, `display`, `tone`, `currency`.

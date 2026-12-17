@@ -92,6 +92,9 @@ const en = {
   schemaCollision: "The starter model {model} already exists in the schema.",
   resourceExists: "The starter would overwrite {path}.",
   noTemplate: "Starter {spec} has no template.json.",
+  planDeployment: "Deployment",
+  deploymentInvalid: "Deployment must be node or cloudflare-opennext.",
+  deploymentPostgres: "The cloudflare-opennext deployment requires PostgreSQL and Better Auth.",
 } as const;
 
 type Key = keyof typeof en;
@@ -188,6 +191,9 @@ const es: Record<Key, string> = {
   schemaCollision: "El modelo {model} de la plantilla ya existe en el schema.",
   resourceExists: "La plantilla sobrescribiría {path}.",
   noTemplate: "La plantilla {spec} no tiene template.json.",
+  planDeployment: "Despliegue",
+  deploymentInvalid: "El despliegue debe ser node o cloudflare-opennext.",
+  deploymentPostgres: "El despliegue cloudflare-opennext requiere PostgreSQL y Better Auth.",
 };
 
 const dictionaries: Record<Locale, Record<Key, string>> = { en, es };

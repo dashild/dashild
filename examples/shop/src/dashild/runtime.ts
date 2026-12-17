@@ -1,4 +1,4 @@
-// dashild:generated 0.1.0-alpha.15
+// dashild:generated 0.1.0-alpha.16
 import type { DashildMetadata } from "@dashild/core";
 import { createDashildRuntime } from "@dashild/core/server";
 

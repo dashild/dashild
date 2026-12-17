@@ -6,6 +6,8 @@ export type DatabaseProvider = "postgresql" | "mysql" | "sqlite";
 
 export type AuthProvider = "better-auth" | "none";
 
+export type DeploymentTarget = "node" | "cloudflare-opennext";
+
 export interface CreateOptions {
   /** Project name, used for package.json and the default directory. */
   name: string;
@@ -28,6 +30,8 @@ export interface CreateOptions {
   dryRun: boolean;
   /** Add the Organization model, tenant session and org switcher. */
   tenancy: boolean;
+  /** Deployment target. Cloudflare/OpenNext requires PostgreSQL. */
+  deployment?: DeploymentTarget;
 }
 
 export interface CreateResult {

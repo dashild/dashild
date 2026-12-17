@@ -360,10 +360,15 @@ function isRequired(
  * The resource is the only source of business rules; metadata provides the
  * type and structural required-ness.
  */
+function numericValue(value: unknown): number {
+  return typeof value === "number" ? value : Number(value);
+}
+
 function applyRules(
   schema: z.ZodTypeAny,
   definition: FieldDefinition,
   locale: Locale,
+  numeric = definition.type === "number",
 ): z.ZodTypeAny {
   let result = schema;
   const { rules } = definition;
@@ -373,7 +378,22 @@ function applyRules(
   }
 
   if (rules?.min !== undefined || rules?.max !== undefined) {
-    if (result instanceof z.ZodString) {
+    if (numeric) {
+      let numericSchema = result;
+      if (rules.min !== undefined) {
+        numericSchema = numericSchema.refine(
+          (value) => numericValue(value) >= rules.min!,
+          translate(locale, "validation.min", { min: rules.min }),
+        );
+      }
+      if (rules.max !== undefined) {
+        numericSchema = numericSchema.refine(
+          (value) => numericValue(value) <= rules.max!,
+          translate(locale, "validation.max", { max: rules.max }),
+        );
+      }
+      result = numericSchema;
+    } else if (result instanceof z.ZodString) {
       let stringSchema = result;
       if (rules.min !== undefined) {
         stringSchema = stringSchema.min(
@@ -388,25 +408,10 @@ function applyRules(
         );
       }
       result = stringSchema;
-    } else if (result instanceof z.ZodNumber) {
-      let numberSchema = result;
-      if (rules.min !== undefined) {
-        numberSchema = numberSchema.min(
-          rules.min,
-          translate(locale, "validation.min", { min: rules.min }),
-        );
-      }
-      if (rules.max !== undefined) {
-        numberSchema = numberSchema.max(
-          rules.max,
-          translate(locale, "validation.max", { max: rules.max }),
-        );
-      }
-      result = numberSchema;
     }
   }
 
-  if (rules?.pattern && result instanceof z.ZodString) {
+  if (!numeric && rules?.pattern && result instanceof z.ZodString) {
     result = result.regex(
       new RegExp(rules.pattern),
       translate(locale, "validation.pattern"),
@@ -428,14 +433,57 @@ function applyRules(
   return result;
 }
 
+/**
+ * Numeric HTML controls submit strings. Int/Float mappings accept both a
+ * number (direct API calls) and a numeric string (the form); blank is left
+ * untouched so presence can turn it into null or reject it — never zero.
+ */
+function coerceNumericInput(
+  field: FieldMetadata,
+  locale: Locale,
+): z.ZodTypeAny {
+  const message = translate(
+    locale,
+    field.type === "Int" ? "validation.integer" : "validation.finite",
+  );
+  const number = z.number({ error: message });
+  const base =
+    field.type === "Int"
+      ? number.int({ message })
+      : number.finite({ message });
+
+  return z.preprocess((value) => {
+    if (typeof value === "string") {
+      const trimmed = value.trim();
+      if (trimmed === "") return value;
+      return Number(trimmed);
+    }
+    return value;
+  }, base);
+}
+
+function isBlankValue(value: unknown, numeric: boolean): boolean {
+  return (
+    value === "" ||
+    (numeric && typeof value === "string" && value.trim() === "")
+  );
+}
+
 function applyPresence(
   schema: z.ZodTypeAny,
   field: FieldMetadata,
   definition: FieldDefinition,
   operation: WriteOperation,
   locale: Locale,
+  numeric = definition.type === "number",
 ): z.ZodTypeAny {
-  if (operation === "update") return schema.optional();
+  if (operation === "update") {
+    if (!numeric) return schema.optional();
+    return z.preprocess(
+      (value) => (isBlankValue(value, true) ? null : value),
+      isRequired(field, definition) ? schema.optional() : schema.nullish(),
+    );
+  }
 
   if (isRequired(field, definition)) {
     if (field.type === "String" && schema instanceof z.ZodString) {
@@ -453,7 +501,7 @@ function applyPresence(
   // An empty optional field arrives as "" from a form; the database decides
   // whether it is stored as null.
   return z.preprocess(
-    (value) => (value === "" ? null : value),
+    (value) => (isBlankValue(value, numeric) ? null : value),
     schema.nullish(),
   );
 }
@@ -480,12 +528,18 @@ export function buildWriteSchema(
     const mapping = resolveFieldMapping(field, context);
     if (!mapping.editable) continue;
 
+    const numeric = mapping.field === "number";
+    const baseSchema =
+      numeric && (field.type === "Int" || field.type === "Float")
+        ? coerceNumericInput(field, context.locale)
+        : mapping.zod;
     shape[field.name] = applyPresence(
-      applyRules(mapping.zod, definition, context.locale),
+      applyRules(baseSchema, definition, context.locale, numeric),
       field,
       definition,
       operation,
       context.locale,
+      numeric,
     );
   }
 

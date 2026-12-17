@@ -5,7 +5,7 @@ owners, pets, appointments, visits, and vaccinations are scoped to the active
 clinic.
 
 This example is **outside the workspace**: it installs `@dashild/*` from npm
-(`0.1.0-alpha.15`), never through `workspace:*`.
+(`0.1.0-alpha.16`), never through `workspace:*`.
 
 ## Run it
 
@@ -42,6 +42,11 @@ Password for all: `dashild123`.
 - **Filters**: appointments by status/pet/vet, pets by species/owner.
 - **Custom cell**: pets render the species with an emoji (`species-cell.tsx`).
 - **Bytes**: a pet has an optional photo field (base64).
+- **Mobile cards**: appointments, owners and pets switch to touch-friendly
+  cards below the `md` breakpoint; the table stays on desktop.
+- **Custom pages**: “Calendar” shows appointments by month; “Clinic settings”
+  is an admin-only singleton screen backed by its own authorized Server Action.
+  Both render in the native shell without fake Prisma models.
 
 ## Layout
 
@@ -54,6 +59,8 @@ src/dashild/organization-actions.ts      switchOrganization
 src/dashild/resources/*.ts               one file per model
 src/dashild/policies.ts                  tenant scope + role permissions
 src/dashild/actions/index.ts             attend / cancel handlers
+src/dashild/actions/settings.ts          authorized singleton settings action
+src/dashild/pages/*.tsx                  custom calendar and settings pages
 src/components/dashild/species-cell.tsx  custom cell
 ```
 

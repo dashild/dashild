@@ -3,6 +3,7 @@ import { definePanel } from "@dashild/core";
 import { signOut } from "../lib/auth-actions";
 import { getCurrentUser } from "../lib/session";
 
+import { calendarPage, settingsPage } from "./pages";
 import { appointmentResource } from "./resources/appointment";
 import { ownerResource } from "./resources/owner";
 import { petResource } from "./resources/pet";
@@ -30,6 +31,7 @@ export const panel = definePanel({
     vaccinationResource,
     staffResource,
   ],
+  pages: [calendarPage, settingsPage],
   auth: {
     getCurrentUser,
     signOut,

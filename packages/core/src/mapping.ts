@@ -236,7 +236,9 @@ export const SCALAR_MAPPINGS: Readonly<Record<ScalarKind, ScalarMapping>> = {
     format: "number",
     // No `z.coerce`: coercing "" to 0 is worse than accepting the error.
     zod: (_field, locale) =>
-      z.number().int({ message: translate(locale, "validation.integer") }),
+      z
+        .number({ error: translate(locale, "validation.integer") })
+        .int({ message: translate(locale, "validation.integer") }),
     dto: (value) => (value === null || value === undefined ? null : value),
     toDb: (value) => value,
   },
@@ -245,7 +247,9 @@ export const SCALAR_MAPPINGS: Readonly<Record<ScalarKind, ScalarMapping>> = {
     field: "number",
     format: "number",
     zod: (_field, locale) =>
-      z.number().finite({ message: translate(locale, "validation.finite") }),
+      z
+        .number({ error: translate(locale, "validation.finite") })
+        .finite({ message: translate(locale, "validation.finite") }),
     dto: (value) => (value === null || value === undefined ? null : value),
     toDb: (value) => value,
   },

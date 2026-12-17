@@ -22,6 +22,15 @@ Global option: `--lang en|es` (or `DASHILD_LANG`). It translates the main
 messages; some command output (`make:action`, `ui:add`, `eject`, `doctor`) is
 still English, and any value other than `es` falls back to `en`.
 
+
+## Cloudflare / OpenNext
+
+`create-dashild` accepts `--deployment cloudflare-opennext` (currently with
+`--database postgresql --auth better-auth`) to generate a Workers-ready app:
+Webpack build, `prisma-client-js` + Dashild metadata generators in one schema,
+request-scoped Prisma and Better Auth, and OpenNext/Wrangler configuration. See
+[Cloudflare Workers](/guides/cloudflare-opennext/).
+
 ## `init`
 
 ```bash

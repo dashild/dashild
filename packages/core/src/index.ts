@@ -15,6 +15,7 @@ import type { Locale } from "./messages.js";
 import type { FieldFormat, FieldType } from "./mapping.js";
 
 import type { WidgetDefinition } from "./widgets.js";
+import type { PageDefinition } from "./pages.js";
 
 export interface NavigationDefinition {
   label: string;
@@ -118,12 +119,29 @@ export interface ActionDefinition {
   data?: Record<string, unknown>;
 }
 
+export interface MobileCardLayout {
+  /** Column rendered as the card heading. */
+  primary: string;
+  /** Columns rendered as labeled lines under the heading. */
+  secondary?: string[];
+  /** Set false (or layout "table") to keep the table at every width. */
+  enabled?: boolean;
+  layout?: "cards" | "table";
+}
+
 export interface TableDefinition {
   searchable?: string[];
   columns: ColumnDefinition[];
   filters?: FilterDefinition[];
   actions?: ActionDefinition[];
   pageSize?: number;
+  /**
+   * Opt into a native card list below the `md` breakpoint. The table stays on
+   * desktop with sorting intact. `mobile` and `card` are accepted aliases.
+   */
+  mobileCards?: MobileCardLayout | boolean;
+  mobile?: MobileCardLayout | boolean;
+  card?: MobileCardLayout | boolean;
 }
 
 export interface FormDefinition {
@@ -234,6 +252,11 @@ export interface PanelDefinition<TUser extends CurrentUser = CurrentUser> {
    * `data()` function, so `panel.ts` is imported on the server only.
    */
   widgets?: WidgetDefinition[];
+  /**
+   * Custom pages rendered in the panel shell beside resources. Like widgets,
+   * a page carries server-only functions (`canView`, `render`).
+   */
+  pages?: PageDefinition[];
   auth: PanelAuth<TUser>;
 }
 
@@ -342,3 +365,4 @@ export * from "./actions.js";
 export { stripeDashboardUrl, type StripeObject } from "./stripe-url.js";
 
 export * from "./widgets.js";
+export * from "./pages.js";

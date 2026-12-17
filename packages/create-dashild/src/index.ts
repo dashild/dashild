@@ -23,6 +23,7 @@ import type {
   CreateOptions,
   CreateStep,
   DatabaseProvider,
+  DeploymentTarget,
   Locale,
   PackageManager,
 } from "./types.js";
@@ -46,6 +47,7 @@ interface RawOptions {
   dryRun?: boolean;
   listTemplates?: boolean;
   tenancy?: boolean;
+  deployment?: string;
 }
 
 function detectLocale(value: string | undefined): Locale {
@@ -80,7 +82,7 @@ function invalidOption(
   locale: Locale,
   value: string,
   allowed: readonly string[],
-  key: "authInvalid" | "dbInvalid" | "pmInvalid",
+  key: "authInvalid" | "dbInvalid" | "pmInvalid" | "deploymentInvalid",
 ): void {
   if (!allowed.includes(value)) {
     throw new Error(t(locale, key));
@@ -120,6 +122,10 @@ program
   .option("--no-migrate", "do not apply the Prisma schema")
   .option("--no-seed", "do not load the starter data")
   .option("--tenancy", "isolate resources by organization (Better Auth)")
+  .option(
+    "--deployment <target>",
+    "deployment target: node (default) or cloudflare-opennext",
+  )
   .option("--path <route>", "panel route (defaults to /admin)")
   .option("--locale <locale>", "en or es")
   .option("-y, --yes", "accept the defaults without prompting")
@@ -145,6 +151,14 @@ program
       if (raw.auth) invalidOption(locale, raw.auth, ["better-auth", "none"], "authInvalid");
       if (raw.database) invalidOption(locale, raw.database, DATABASES, "dbInvalid");
       if (raw.pm) invalidOption(locale, raw.pm, PACKAGE_MANAGERS, "pmInvalid");
+      if (raw.deployment) {
+        invalidOption(
+          locale,
+          raw.deployment,
+          ["node", "cloudflare-opennext"],
+          "deploymentInvalid",
+        );
+      }
 
       const flags: PromptFlags = {
         name: raw.name ?? argument,
@@ -163,6 +177,7 @@ program
         locale,
         yes: Boolean(raw.yes),
         tenancy: Boolean(raw.tenancy),
+        deployment: raw.deployment as DeploymentTarget | undefined,
       };
 
       const options: CreateOptions = await promptOptions(flags);

@@ -27,6 +27,7 @@ export function formatPlan(
         : `${options.database} (${t(locale, "databaseUrl")} pending)`
     }`,
     `${t(locale, "planPanel")}: ${options.panelPath}`,
+    `${t(locale, "planDeployment")}: ${options.deployment ?? "node"}`,
     `${t(locale, "planInstall")}: ${yesNo(options.install, locale)} (${
       options.packageManager
     })`,

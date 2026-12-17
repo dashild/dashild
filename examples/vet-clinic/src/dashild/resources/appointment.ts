@@ -11,6 +11,10 @@ export const appointmentResource = defineResource({
   table: {
     searchable: ["reason"],
     pageSize: 25,
+    mobileCards: {
+      primary: "pet",
+      secondary: ["startsAt", "vet", "status", "reason"],
+    },
     columns: [
       { field: "startsAt", format: "datetime", sortable: true },
       { field: "pet", display: "name", sortable: true },

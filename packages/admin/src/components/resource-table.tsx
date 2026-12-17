@@ -31,6 +31,8 @@ import { DataTable } from "./data-table.js";
 import { ExportButton } from "./export-button.js";
 import { FilterBar } from "./filter-bar.js";
 import { ImportButton } from "./import-button.js";
+import { resolveCardLayout } from "./card-layout.js";
+import { ResourceCards } from "./resource-cards.js";
 
 interface ResourceTableProps {
   resource: ResourceDefinition;
@@ -125,6 +127,7 @@ export function ResourceTable({
     exportParams[filter.field] = filter.value;
   }
 
+  const cardLayout = resolveCardLayout(resource);
   const records =
     total === 1
       ? translate(locale, "shell.record", { count: total })
@@ -162,6 +165,7 @@ export function ResourceTable({
                 key={action.name}
                 asChild
                 size="sm"
+                className="min-h-11 sm:min-h-7"
                 variant={action.variant ?? "default"}
               >
                 <Link href={`${basePath}/create`}>
@@ -183,7 +187,7 @@ export function ResourceTable({
           <form
             action={basePath}
             method="get"
-            className="flex w-full items-center gap-2 sm:w-auto"
+            className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap"
           >
             <Input
               type="search"
@@ -191,7 +195,7 @@ export function ResourceTable({
               defaultValue={params.search ?? ""}
               placeholder={translate(locale, "shell.searchPlaceholder")}
               aria-label={translate(locale, "shell.search")}
-              className="sm:w-64"
+              className="h-11 min-w-0 flex-1 sm:h-8 sm:w-64 sm:flex-none"
             />
             {current.sort ? (
               <input type="hidden" name="sort" value={current.sort} />
@@ -207,11 +211,19 @@ export function ResourceTable({
                 value={filter.value}
               />
             ))}
-            <Button type="submit" variant="secondary">
+            <Button
+              type="submit"
+              variant="secondary"
+              className="min-h-11 sm:min-h-8"
+            >
               {translate(locale, "shell.search")}
             </Button>
             {params.search ? (
-              <Button asChild variant="ghost">
+              <Button
+                asChild
+                variant="ghost"
+                className="min-h-11 sm:min-h-8"
+              >
                 <Link href={href({ q: undefined, page: undefined })}>
                   {translate(locale, "shell.clear")}
                 </Link>
@@ -247,6 +259,31 @@ export function ResourceTable({
             </EmptyDescription>
           </EmptyHeader>
         </Empty>
+      ) : cardLayout ? (
+        <>
+          <ResourceCards
+            resource={resource}
+            rows={rows}
+            basePath={basePath}
+            locale={locale}
+            actions={rowActions}
+            deleteAction={deleteAction}
+            runAction={runAction}
+            layout={cardLayout}
+          />
+          <div className="hidden md:block">
+            <DataTable
+              resource={resource}
+              rows={rows}
+              params={params}
+              basePath={basePath}
+              locale={locale}
+              actions={rowActions}
+              deleteAction={deleteAction}
+              runAction={runAction}
+            />
+          </div>
+        </>
       ) : (
         <DataTable
           resource={resource}
@@ -260,8 +297,14 @@ export function ResourceTable({
         />
       )}
 
-      <div className="flex items-center justify-between">
-        <Button asChild variant="outline" size="sm" disabled={params.page <= 1}>
+      <div className="flex items-center justify-between gap-2">
+        <Button
+          asChild
+          variant="outline"
+          size="sm"
+          className="min-h-11 sm:min-h-7"
+          disabled={params.page <= 1}
+        >
           <Link
             href={href({ page: params.page - 1 })}
             aria-disabled={params.page <= 1}
@@ -280,6 +323,7 @@ export function ResourceTable({
           asChild
           variant="outline"
           size="sm"
+          className="min-h-11 sm:min-h-7"
           disabled={params.page >= totalPages}
         >
           <Link

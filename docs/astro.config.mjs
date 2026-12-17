@@ -147,9 +147,19 @@ export default defineConfig({
               slug: "guides/stripe",
             },
             {
+              label: "Custom pages",
+              translations: { es: "Páginas personalizadas" },
+              slug: "guides/custom-pages",
+            },
+            {
               label: "Customization",
               translations: { es: "Personalización" },
               slug: "guides/customization",
+            },
+            {
+              label: "Cloudflare Workers",
+              translations: { es: "Cloudflare Workers" },
+              slug: "guides/cloudflare-opennext",
             },
           ],
         },

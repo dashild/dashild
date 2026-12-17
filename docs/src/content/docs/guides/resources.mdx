@@ -65,6 +65,8 @@ the app can add its own in `src/dashild/icons.tsx`.
 - `filters`: `boolean`, `enum`, `relation`, `text`, `number`, or `date`.
 - `pageSize`: optional page size.
 - `actions`: header or row actions (see below).
+- `mobileCards`: opt into a card list below the `md` breakpoint while keeping
+  the sortable table on desktop (see below).
 
 `tone` accepts `accent`, `green`, `muted`, or `danger`; any other value renders
 the default outline badge.
@@ -75,6 +77,33 @@ format with the panel locale; for `Decimal` money use
 `format: "currency", currency: "EUR"`. Scalar lists (`String[]`, `Int[]`...)
 render and edit as a JSON array. `cell` points to a component registered with
 `registerCell` (see [Customization](/guides/customization/)).
+
+### Mobile cards
+
+Set `table.mobileCards` to render a touch-friendly card list on phones and
+tablets instead of a horizontally scrolling table. The table, including
+sortable column headers, stays on desktop (`md` and up). The cards reuse the
+same server-loaded rows, search, filters, pagination, empty state, cell
+renderers, row actions and confirmation dialog:
+
+```ts
+table: {
+  columns: [
+    { field: "name", label: "Customer", sortable: true },
+    { field: "email", label: "Email" },
+    { field: "status", label: "Status", format: "badge" },
+  ],
+  mobileCards: {
+    primary: "name",
+    secondary: ["email", "status"],
+  },
+}
+```
+
+`primary` is the card heading; `secondary` is the ordered list of extra fields.
+Omit `secondary` to show every other column. Actions the current actor cannot
+perform are filtered out on the server before either layout renders. Primary
+card controls use touch targets of at least 44 × 44 CSS pixels.
 
 For relations, set `field` to the relation name and `display` to the related
 field:
@@ -111,7 +140,15 @@ form: {
 }
 ```
 
-`Bytes` fields render a file picker and are sent as base64. `createdAt` and
+`Bytes` fields render a file picker and are sent as base64.
+
+Numeric fields (`Int`, `Float`, `Decimal`, `BigInt`) accept the string a number
+input submits and convert it to the mapped type on the server; direct API
+submissions may send the same value as a number or string. `min` and `max` on a
+numeric field compare numeric magnitude, not string length. A blank optional
+field is stored as `null` (or stays empty on create), never as `0`; blank
+required fields are rejected, fractions are rejected for `Int`, and `Decimal` /
+`BigInt` keep crossing the wire as strings. `createdAt` and
 `deletedAt` are shown in the table; `updatedAt`, `id`, and relation-owned
 foreign keys are omitted from the table and the form. `make:resource` also
 leaves audit fields (`createdAt`, `updatedAt`, `deletedAt`) out of the form.

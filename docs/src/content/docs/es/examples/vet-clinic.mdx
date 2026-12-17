@@ -966,6 +966,23 @@ Los recursos que faltan se generan y editan igual. Cópialos del repositorio:
 - [staff.ts](https://github.com/dashild/dashild/blob/main/examples/vet-clinic/src/dashild/resources/staff.ts)
 - [seed.ts](https://github.com/dashild/dashild/blob/main/examples/vet-clinic/prisma/seed.ts)
 
+## Páginas personalizadas y tarjetas móviles
+
+El ejemplo incluido en el repositorio va un paso más allá del tutorial:
+
+- `src/dashild/pages/calendar.tsx` es un calendario con `definePage` agrupado
+  por día, autorizado al personal de la clínica y renderizado en el shell.
+- `src/dashild/pages/settings.tsx` es una pantalla **singleton solo para
+  administradores**. Su Server Action `updateClinicSettings` vuelve a comprobar
+  sesión y rol antes de actualizar la clínica activa, así que una petición
+  directa no puede saltarse el enlace oculto.
+- Citas, dueños y mascotas activan `table.mobileCards` con `primary` y campos
+  `secondary`, y cambian a tarjetas táctiles por debajo de `md`.
+
+Consulta [Páginas personalizadas](/es/guides/custom-pages/) y la
+[guía de recursos](/es/guides/resources/#tarjetas-móviles) para el contrato
+completo.
+
 ## Problemas frecuentes
 
 - **`init` rechaza la tenencia**: necesita un schema sin modelos de auth. Parte

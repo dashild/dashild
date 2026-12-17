@@ -2,12 +2,14 @@ import { notFound, redirect } from "next/navigation";
 import type { ComponentType, ReactNode } from "react";
 
 import {
+  assertUniquePanelSlugs,
   isBuiltInAction,
   resolveFormActions,
   resolveTableActions,
   translate,
   type CurrentUser,
   type Locale,
+  type PageDefinition,
   type PanelDefinition,
   type PoliciesDefinition,
   type ResourceDefinition,
@@ -100,30 +102,54 @@ export async function AdminPage<TUser extends CurrentUser>({
   const raw = await searchParams;
   const [slug, second, third] = dashild;
 
+  assertUniquePanelSlugs(panel);
+
   const resource = slug
     ? panel.resources.find((entry) => entry.navigation.slug === slug)
     : undefined;
 
-  if (slug && !resource) notFound();
-
   const locale = panel.locale ?? "en";
-  const widgets = !resource
-    ? await loadDashboardWidgets(panel.widgets ?? [], runtime, user, locale)
-    : [];
-  const section = !resource
-    ? translate(locale, "shell.dashboard")
-    : second === "create"
-      ? translate(locale, "shell.createTitle", {
-          label: resource.navigation.label,
-        })
-      : third === "edit"
-        ? translate(locale, "shell.editTitle", {
+  const pageEntries: {
+    definition: PageDefinition;
+    visible: boolean;
+  }[] = [];
+  for (const definition of panel.pages ?? []) {
+    const visible = definition.canView
+      ? Boolean(await definition.canView({ user, locale }))
+      : true;
+    pageEntries.push({ definition, visible });
+  }
+  const page = slug
+    ? pageEntries.find(
+        (entry) => entry.definition.slug === slug && entry.visible,
+      )?.definition
+    : undefined;
+
+  if (slug && !resource && !page) notFound();
+  if (page && second) notFound();
+
+  const widgets =
+    !resource && !page
+      ? await loadDashboardWidgets(panel.widgets ?? [], runtime, user, locale)
+      : [];
+  const section = page
+    ? page.label
+    : !resource
+      ? translate(locale, "shell.dashboard")
+      : second === "create"
+        ? translate(locale, "shell.createTitle", {
             label: resource.navigation.label,
           })
-        : resource.navigation.label;
-  const nextPath = resource
-    ? `${panel.path}/${resource.navigation.slug}`
-    : panel.path;
+        : third === "edit"
+          ? translate(locale, "shell.editTitle", {
+              label: resource.navigation.label,
+            })
+          : resource.navigation.label;
+  const nextPath = page
+    ? `${panel.path}/${page.slug}`
+    : resource
+      ? `${panel.path}/${resource.navigation.slug}`
+      : panel.path;
 
   const groupsMap = new Map<string, NavGroup>();
   for (const entry of panel.resources) {
@@ -136,7 +162,27 @@ export async function AdminPage<TUser extends CurrentUser>({
     });
     groupsMap.set(label, group);
   }
+  for (const entry of pageEntries) {
+    if (!entry.visible) continue;
+    const label = entry.definition.group ?? "General";
+    const group = groupsMap.get(label) ?? { label, resources: [] };
+    group.resources.push({
+      label: entry.definition.label,
+      url: `${panel.path}/${entry.definition.slug}`,
+      icon: entry.definition.icon,
+      kind: "page",
+    });
+    groupsMap.set(label, group);
+  }
   const groups = [...groupsMap.values()];
+  const pageContent = page
+    ? await page.render({
+        user,
+        locale,
+        path: panel.path,
+        searchParams: raw,
+      })
+    : null;
 
   return (
     <IconProvider>
@@ -164,7 +210,9 @@ export async function AdminPage<TUser extends CurrentUser>({
         accountHref={accountHref}
         brand={panel.brand}
       >
-        {!resource ? (
+        {page ? (
+          (pageContent as ReactNode)
+        ) : !resource ? (
           <DashboardHome
             resources={panel.resources}
             widgets={widgets}

@@ -1,0 +1,134 @@
+---
+title: Cloudflare Workers with OpenNext
+description: Run a PostgreSQL + Better Auth Dashild panel on Cloudflare Workers with OpenNext.
+---
+
+A Node.js build or a Vercel deployment does **not** prove that the same app
+runs in Cloudflare's `workerd`. The generated panel uses request-scoped Prisma
+and Better Auth instances when you scaffold with the OpenNext target, and this
+integration is exercised in local `workerd` preview and against PostgreSQL.
+
+## Tested combination
+
+| Layer | Verified in this release |
+| --- | --- |
+| Runtime | Cloudflare Workers (`workerd`) via local `opennextjs-cloudflare preview` |
+| Framework | Next.js 16.5.2 with the **Webpack** build (`next build --webpack`) |
+| OpenNext adapter | `@opennextjs/cloudflare` 1.21.1 |
+| Prisma | Prisma 7.10.1 with `prisma-client-js` (default output) **and** the Dashild metadata generator in the same schema |
+| Database | PostgreSQL through `@prisma/adapter-pg` |
+| Auth | Better Auth email/password with a request-scoped instance |
+
+Dashild's default scaffold (`next build` with Turbopack and the `prisma-client`
+generator with an output folder) remains the Node/Vercel default. For Workers,
+use the OpenNext target below. OpenNext's own guide documents a Turbopack path
+using `prisma-client` with `runtime = "cloudflare"` on recent adapter versions;
+that path is not covered by Dashild's smoke test yet. Do not assume either
+bundler/generator combination works on Workers just because it builds on Node.
+
+## Create or adapt an app
+
+```bash
+pnpm create dashild@latest my-app \
+  --deployment cloudflare-opennext \
+  --database postgresql \
+  --auth better-auth \
+  --database-url "$DATABASE_URL" \
+  --yes
+```
+
+The OpenNext target requires PostgreSQL and Better Auth. It writes:
+
+- one `prisma/schema.prisma` with `generator client { provider =
+  "prisma-client-js" }` (no `output`) and `generator dashild` in the same file;
+- `src/lib/prisma.ts` with a request-scoped `PrismaPg` client (`maxUses: 1`);
+- request-scoped Better Auth (`getAuth`) and API route/session/actions that
+  call it;
+- `open-next.config.ts`, `wrangler.jsonc`, `.dev.vars` with local runtime
+  values, `scripts/opennext.mjs`, `public/_headers`;
+- scripts `build:worker`, `preview`, `deploy`, `upload`, and `cf-typegen`;
+  `build` uses `next build --webpack`.
+
+### Why `prisma-client-js` with Webpack
+
+OpenNext patches the generated client for Workers only when Prisma produces it
+at the default location. Give `prisma-client-js` **no** `output` field and
+import `PrismaClient` from `@prisma/client`. The Dashild generator stays in the
+same schema so `dashild-metadata.json` is produced by the same `prisma generate`.
+The default `prisma-client` generator with an `output` folder is the one that
+fails on Webpack/OpenNext (or at runtime with a WebAssembly embedding error if
+the runtime is wrong).
+
+### Request-scoped connections and auth
+
+Workers cannot reuse a connection pool across requests, so never export a
+module-level Prisma client or Better Auth instance from the OpenNext build:
+
+```ts
+// src/lib/prisma.ts
+import { cache } from "react";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "@prisma/client";
+
+export function createPrismaClient(): PrismaClient {
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) throw new Error("Missing DATABASE_URL in the environment.");
+  return new PrismaClient({
+    adapter: new PrismaPg({ connectionString, maxUses: 1 }),
+  });
+}
+
+export const getPrisma = cache(createPrismaClient);
+```
+
+`createPrismaClient` is exported for scripts and seeds; app code uses the
+`cache`d client. The scaffolded `src/lib/auth.ts` exposes `createAuth` and
+`getAuth = cache(createAuth)`, and the session helper, sign-out action and
+`/api/auth/[...all]` route call `getAuth()` per request.
+
+## Runtime variables
+
+Keep deployment values out of the build artifact:
+
+- `.env` is for local development (`next dev`, migrations, seeds). It is
+  gitignored; do not copy production database URLs or auth secrets into the CI
+  build environment.
+- `.dev.vars` is gitignored and supplies local runtime values to
+  `opennextjs-cloudflare preview`. The generated `scripts/opennext.mjs` hides
+  `.env*` while OpenNext builds, because Next/OpenNext otherwise copy `.env`
+  into the Worker bundle; `preview`, `deploy` and `upload` run through it.
+- Set production variables and secrets in the Cloudflare dashboard (or with
+  `wrangler secret put`), not in `next.config.ts`'s `env` or `wrangler.jsonc`
+  `vars`. Deploy with `--keep-vars` so dashboard values survive a deployment:
+
+```bash
+node scripts/opennext.mjs deploy -- --keep-vars
+```
+
+Values such as `DATABASE_URL`, `BETTER_AUTH_SECRET`, and `BETTER_AUTH_URL` are
+read at request time inside `createPrismaClient`/`createAuth`, after the build.
+
+## Preview and verify in workerd
+
+```bash
+pnpm db:migrate
+pnpm db:seed
+node scripts/opennext.mjs build
+node scripts/opennext.mjs preview
+```
+
+`preview` runs the Worker in local `workerd`. A successful `next build` proves
+compilation only; sign in, enter the panel, create a record through the native
+form's Server Action, and read it back from PostgreSQL.
+
+The repository smoke test does exactly that with Playwright:
+
+```bash
+pnpm build && pnpm pack:all
+# Playwright + Chromium installed, and a reachable PostgreSQL database:
+pnpm smoke:opennext -- --url "$DATABASE_URL"
+```
+
+It generates a fresh app with the OpenNext target, builds the Worker, starts
+`opennextjs-cloudflare preview`, signs in with Better Auth, creates a Label
+through the resource form, and checks the row in the panel and in PostgreSQL.

@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.1.0-alpha.16 — 2026-12-17
+
+- Numeric resource fields: the native form submits strings and the server now
+  coerces them to `Int`/`Float` numbers before Prisma validation, while
+  `Decimal`/`BigInt` keep their string mapping. Numeric `min`/`max` rules compare
+  magnitude instead of string length, blank optional fields stay empty (`null`)
+  rather than `0`, fractions are rejected for `Int`, and direct API submissions
+  get the same validation. Regression tests cover both paths.
+- Custom pages: `definePage` and `panel.pages` add server-rendered pages to the
+  native shell and navigation. `canView` protects direct requests and hides
+  unauthorized links, duplicate slugs across resources/pages fail fast, and
+  pages can use their own authorized Server Actions. The vet clinic example
+  ships a calendar and an admin-only singleton settings screen; docs EN/ES and
+  the agent skill cover the extension.
+- Mobile resource cards: `table.mobileCards` opts into a touch-friendly card
+  list below `md` (`primary` heading and ordered `secondary` fields) while the
+  sortable table remains on desktop. Cards share server-loaded rows, search,
+  filters, pagination, empty states, cell renderers, permission-filtered row
+  actions and confirmation dialogs, with 44 × 44 px primary touch targets.
+- Cloudflare Workers / OpenNext: new `--deployment cloudflare-opennext` target
+  for `create-dashild` (PostgreSQL + Better Auth) using Webpack,
+  default-output `prisma-client-js` and the Dashild metadata generator in one
+  schema, request-scoped Prisma (`PrismaPg`, `maxUses: 1`) and request-scoped
+  Better Auth. Generated `.dev.vars` keeps local runtime values out of the
+  Worker build, and OpenNext/Wrangler config plus a `smoke:opennext` Playwright
+  test verify sign-in, Server Action creation and PostgreSQL reads in local
+  `workerd`. Docs include the tested combination and runtime-variable rules.
+- Fix: demo starter resources now declare their policy marker so their lists
+  open under the demo policies instead of failing closed.
+- Fix: the OpenNext scaffold's pnpm workspace allows the `workerd` build script.
+
 ## 0.1.0-alpha.15 — 2026-11-30
 
 - Security follow-up: relation scope validation coerces `Int`/`BigInt` ids
