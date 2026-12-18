@@ -103,3 +103,35 @@ server code so the policy is applied once per request.
 `PolicyResolution`, `NormalizedListParams`, `ListQuery`, `FormOption`,
 `RelationManagerData`, `RelationActionInput`, `RuntimeSaveResult`, and
 `WriteError` are exported from the same entry point.
+
+## Write hooks
+
+`createDashildRuntime` accepts server-only `hooks` keyed by Prisma model name.
+`beforeSave` runs before policy value checks, Zod validation and persistence for
+create, update and CSV import; it can normalize values (mutate or return a
+replacement/`{ values }`) and reject with `{ ok: false, fieldErrors, message }`.
+`beforeDelete` can reject a delete with a friendly message or field errors:
+
+```ts
+const runtime = createDashildRuntime({
+  // ...
+  hooks: {
+    Customer: {
+      beforeSave: async ({ values, mode }) => {
+        const email = String(values.email ?? "").trim().toLowerCase();
+        if (values.email && !email.includes("@")) {
+          return { ok: false, fieldErrors: { email: ["Invalid email."] } };
+        }
+        return { ...values, email: email || null, ...(mode === "import" ? {} : {}) };
+      },
+      beforeDelete: async ({ user }) =>
+        user.roles?.includes("admin") ? undefined : { ok: false, message: "Keep customers." },
+    },
+  },
+});
+```
+
+Each hook receives the scoped `db` client, the current `user`, `resource`,
+`values`/`id` and `mode` (`create` | `update` | `import`, or `delete` for
+`beforeDelete`). Rejections from hooks return through the normal `SaveResult`
+form/CSV response, so the same business rules apply to every write path.

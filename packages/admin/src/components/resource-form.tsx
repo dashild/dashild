@@ -32,6 +32,7 @@ import { Spinner } from "../ui/spinner.js";
 import { Switch } from "../ui/switch.js";
 import { Textarea } from "../ui/textarea.js";
 import { buildFormSchema } from "../forms/schema.js";
+import { toMajorUnits, unitScale } from "../units.js";
 import type { FormOption, RunAction, SaveAction } from "../types.js";
 
 import { useRegistry } from "../registry.js";
@@ -77,6 +78,15 @@ function formValue(field: FieldDefinition, value: unknown): unknown {
       return String((value as { id: unknown }).id ?? "");
     }
     return value == null ? "" : String(value);
+  }
+
+  const numericScale = field.type === "number" ? unitScale(field) : 0;
+  if (numericScale > 0) {
+    return value == null || value === ""
+      ? field.default == null
+        ? ""
+        : toMajorUnits(field.default, numericScale)
+      : toMajorUnits(value, numericScale);
   }
 
   if (field.type === "json") {
@@ -286,7 +296,7 @@ export function ResourceForm({
   );
 }
 
-function renderControl(
+export function renderControl(
   field: FieldDefinition,
   control: {
     value: unknown;
@@ -415,6 +425,7 @@ function renderControl(
         <Input
           id={id}
           type="number"
+          inputMode="decimal"
           step="any"
           value={typeof control.value === "string" ? control.value : ""}
           onChange={(event) => control.onChange(event.target.value)}

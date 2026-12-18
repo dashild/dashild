@@ -54,6 +54,16 @@ export interface NormalizedFilter {
   field: string;
   type: FilterDefinition["type"];
   value: string;
+  /** Inclusive start/end inputs for `dateRange` filters. */
+  from?: string;
+  to?: string;
+}
+
+export interface DateQueryOptions {
+  /** Deterministic clock for relative date presets and day boundaries. */
+  now?: Date;
+  /** IANA timezone; defaults to UTC. */
+  timezone?: string;
 }
 
 export interface NormalizedListParams {
@@ -115,6 +125,26 @@ export function normalizeListParams(
 
   const filters: NormalizedFilter[] = [];
   for (const filter of resource.table.filters ?? []) {
+    if (filter.type === "dateRange") {
+      let from = first(raw[`${filter.field}From`] ?? raw[`${filter.field}_from`] ?? raw[`${filter.field}.from`])?.trim() ?? "";
+      let to = first(raw[`${filter.field}To`] ?? raw[`${filter.field}_to`] ?? raw[`${filter.field}.to`])?.trim() ?? "";
+      const packed = first(raw[filter.field])?.trim();
+      if (!from && !to && packed) {
+        const [left = "", right = ""] = packed.split(/\.\.|,/, 2);
+        from = left.trim();
+        to = right.trim();
+      }
+      if (from || to) {
+        filters.push({
+          field: filter.field,
+          type: filter.type,
+          value: `${from}..${to}`,
+          from,
+          to,
+        });
+      }
+      continue;
+    }
     const value = first(raw[filter.field])?.trim();
     if (value) {
       filters.push({ field: filter.field, type: filter.type, value });
@@ -142,6 +172,7 @@ export function buildListQuery(
   resource: ResourceDefinition,
   model: ModelMetadata,
   params: NormalizedListParams,
+  options: DateQueryOptions = {},
 ): ListQuery {
   const fields = new Map(model.fields.map((field) => [field.name, field]));
   const where: Record<string, unknown> = {};
@@ -162,6 +193,28 @@ export function buildListQuery(
   for (const filter of params.filters) {
     const field = fields.get(filter.field);
     if (!field) continue;
+
+    if (filter.type === "dateRange") {
+      const range = dateRangeCondition(
+        filter.from,
+        filter.to,
+        options.timezone,
+      );
+      if (range) where[filter.field] = range;
+      continue;
+    }
+
+    if (filter.type === "date" && field.type === "DateTime") {
+      const condition = dateFilterCondition(
+        filter.value,
+        resource.table.filters?.find(
+          (entry) => entry.field === filter.field,
+        ),
+        options,
+      );
+      if (condition) where[filter.field] = condition;
+      continue;
+    }
 
     const value = coerceFilterValue(filter);
     if (value === undefined) continue;
@@ -219,6 +272,232 @@ function coerceFilterValue(filter: NormalizedFilter): unknown {
     default:
       return filter.value;
   }
+}
+
+function localParts(date: Date, timezone: string | undefined) {
+  if (!timezone) {
+    return {
+      year: date.getFullYear(),
+      month: date.getMonth() + 1,
+      day: date.getDate(),
+      hour: date.getHours(),
+      minute: date.getMinutes(),
+      second: date.getSeconds(),
+    };
+  }
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: timezone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+  const get = (type: string) =>
+    Number(parts.find((part) => part.type === type)?.value ?? 0);
+  return {
+    year: get("year"),
+    month: get("month"),
+    day: get("day"),
+    hour: get("hour"),
+    minute: get("minute"),
+    second: get("second"),
+  };
+}
+
+function zonedMidnight(
+  year: number,
+  month: number,
+  day: number,
+  timezone: string | undefined,
+): Date {
+  if (!timezone) return new Date(year, month - 1, day, 0, 0, 0, 0);
+  const wallTarget = Date.UTC(year, month - 1, day, 0, 0, 0, 0);
+  let instant = wallTarget;
+  for (let iteration = 0; iteration < 3; iteration += 1) {
+    const parts = localParts(new Date(instant), timezone);
+    const localWall = Date.UTC(
+      parts.year,
+      parts.month - 1,
+      parts.day,
+      parts.hour,
+      parts.minute,
+      parts.second,
+      0,
+    );
+    const offset = localWall - Math.floor(instant / 1000) * 1000;
+    const next = wallTarget - offset;
+    if (next === instant) break;
+    instant = next;
+  }
+  return new Date(instant);
+}
+
+function addCalendarDays(
+  parts: { year: number; month: number; day: number },
+  days: number,
+): { year: number; month: number; day: number } {
+  const shifted = new Date(
+    Date.UTC(parts.year, parts.month - 1, parts.day + days),
+  );
+  return {
+    year: shifted.getUTCFullYear(),
+    month: shifted.getUTCMonth() + 1,
+    day: shifted.getUTCDate(),
+  };
+}
+
+function startOfLocalDay(
+  date: Date,
+  timezone: string | undefined,
+): Date {
+  const parts = localParts(date, timezone);
+  return zonedMidnight(parts.year, parts.month, parts.day, timezone);
+}
+
+function parseDateOnly(value: string): { year: number; month: number; day: number } | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  return { year, month, day };
+}
+
+const PRESET_ALIASES: Record<string, string> = {
+  thisweek: "week",
+  thismonth: "month",
+  thisyear: "year",
+};
+
+function resolvePresetRange(
+  preset: string,
+  options: DateQueryOptions,
+): { start: Date; end: Date } | null {
+  const key = PRESET_ALIASES[preset.trim().toLowerCase()] ?? preset.trim().toLowerCase();
+  const now = options.now ?? new Date();
+  const timezone = options.timezone;
+  const today = localParts(now, timezone);
+  const startToday = zonedMidnight(today.year, today.month, today.day, timezone);
+  const dayStart = (offset: number) => {
+    const shifted = addCalendarDays(today, offset);
+    return zonedMidnight(shifted.year, shifted.month, shifted.day, timezone);
+  };
+  switch (key) {
+    case "today":
+      return { start: startToday, end: dayStart(1) };
+    case "yesterday":
+      return { start: dayStart(-1), end: startToday };
+    case "tomorrow":
+      return { start: dayStart(1), end: dayStart(2) };
+    case "week": {
+      const weekday = new Date(
+        Date.UTC(today.year, today.month - 1, today.day),
+      ).getUTCDay();
+      const mondayOffset = -((weekday + 6) % 7);
+      const monday = addCalendarDays(today, mondayOffset);
+      const nextMonday = addCalendarDays(monday, 7);
+      return {
+        start: zonedMidnight(monday.year, monday.month, monday.day, timezone),
+        end: zonedMidnight(nextMonday.year, nextMonday.month, nextMonday.day, timezone),
+      };
+    }
+    case "month": {
+      const start = zonedMidnight(today.year, today.month, 1, timezone);
+      const nextMonth = new Date(Date.UTC(today.year, today.month, 1));
+      const end = zonedMidnight(
+        nextMonth.getUTCFullYear(),
+        nextMonth.getUTCMonth() + 1,
+        1,
+        timezone,
+      );
+      return { start, end };
+    }
+    case "year":
+      return {
+        start: zonedMidnight(today.year, 1, 1, timezone),
+        end: zonedMidnight(today.year + 1, 1, 1, timezone),
+      };
+    case "last7":
+    case "last30":
+    case "last90": {
+      const days = key === "last7" ? 7 : key === "last30" ? 30 : 90;
+      return {
+        start: dayStart(-(days - 1)),
+        end: dayStart(1),
+      };
+    }
+    default:
+      return null;
+  }
+}
+
+function dateFilterCondition(
+  value: string,
+  filter: FilterDefinition | undefined,
+  options: DateQueryOptions,
+): Record<string, unknown> | undefined {
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  if (
+    filter?.presets?.includes(trimmed as NonNullable<FilterDefinition["presets"]>[number]) ||
+    resolvePresetRange(trimmed, options)
+  ) {
+    const range = resolvePresetRange(trimmed, options);
+    if (range) return { gte: range.start, lt: range.end };
+  }
+  const dateOnly = parseDateOnly(trimmed);
+  if (dateOnly) {
+    const start = zonedMidnight(
+      dateOnly.year,
+      dateOnly.month,
+      dateOnly.day,
+      options.timezone,
+    );
+    const next = addCalendarDays(dateOnly, 1);
+    const end = zonedMidnight(
+      next.year,
+      next.month,
+      next.day,
+      options.timezone,
+    );
+    return { gte: start, lt: end };
+  }
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) return undefined;
+  return { equals: parsed };
+}
+
+function dateRangeCondition(
+  from: string | undefined,
+  to: string | undefined,
+  timezone: string | undefined,
+): Record<string, unknown> | undefined {
+  const condition: Record<string, unknown> = {};
+  if (from?.trim()) {
+    const value = from.trim();
+    const dateOnly = parseDateOnly(value);
+    const start = dateOnly
+      ? zonedMidnight(dateOnly.year, dateOnly.month, dateOnly.day, timezone)
+      : new Date(value);
+    if (!Number.isNaN(start.getTime())) condition.gte = start;
+  }
+  if (to?.trim()) {
+    const value = to.trim();
+    const dateOnly = parseDateOnly(value);
+    if (dateOnly) {
+      const next = addCalendarDays(dateOnly, 1);
+      const end = zonedMidnight(next.year, next.month, next.day, timezone);
+      condition.lte = new Date(end.getTime() - 1);
+    } else {
+      const end = new Date(value);
+      if (!Number.isNaN(end.getTime())) condition.lte = end;
+    }
+  }
+  return Object.keys(condition).length > 0 ? condition : undefined;
 }
 
 function buildInclude(
@@ -1052,6 +1331,60 @@ export interface RuntimeActionResult extends RuntimeSaveResult {
   href?: string;
 }
 
+export type WriteHookMode = "create" | "update" | "import";
+
+export interface SaveHookContext<TUser extends CurrentUser = CurrentUser> {
+  resource: ResourceDefinition;
+  user: TUser;
+  /** Prisma client extended with the current user's policy scope. */
+  db: unknown;
+  values: Record<string, unknown>;
+  mode: WriteHookMode;
+  id?: string;
+}
+
+export interface DeleteHookContext<TUser extends CurrentUser = CurrentUser> {
+  resource: ResourceDefinition;
+  user: TUser;
+  db: unknown;
+  id: string;
+  mode: "delete";
+}
+
+export interface HookDecision {
+  ok?: boolean;
+  values?: Record<string, unknown>;
+  fieldErrors?: WriteFieldErrors;
+  message?: string;
+}
+
+export type SaveHookResult =
+  | void
+  | null
+  | Record<string, unknown>
+  | HookDecision;
+
+export type DeleteHookResult =
+  | void
+  | null
+  | { ok?: boolean; fieldErrors?: WriteFieldErrors; message?: string };
+
+export interface ResourceWriteHooks<TUser extends CurrentUser = CurrentUser> {
+  /** Normalize/reject values before validation; applies to forms and import. */
+  beforeSave?: (
+    context: SaveHookContext<TUser>,
+  ) => SaveHookResult | Promise<SaveHookResult>;
+  /** Reject a delete with a friendly message or field errors. */
+  beforeDelete?: (
+    context: DeleteHookContext<TUser>,
+  ) => DeleteHookResult | Promise<DeleteHookResult>;
+}
+
+export type WriteHooks<TUser extends CurrentUser = CurrentUser> = Record<
+  string,
+  ResourceWriteHooks<TUser>
+>;
+
 export interface DashboardRuntimeOptions<TUser extends CurrentUser> {
   /**
    * Prisma client. Typed as `unknown` so core does not depend on a concrete
@@ -1062,7 +1395,11 @@ export interface DashboardRuntimeOptions<TUser extends CurrentUser> {
   resources: ResourceDefinition[];
   policies: PoliciesDefinition<TUser>;
   locale?: Locale;
+  /** IANA timezone for date filters; defaults to UTC. */
+  timezone?: string;
   actions?: Record<string, Record<string, ActionHandler<TUser>>>;
+  /** Server-only write hooks keyed by Prisma model name. */
+  hooks?: WriteHooks<TUser>;
 }
 
 export interface DashboardRuntime<TUser extends CurrentUser> {
@@ -1363,7 +1700,9 @@ export function createDashildRuntime<TUser extends CurrentUser>(
     }
 
     const params = normalizeListParams(resource, raw);
-    const query = buildListQuery(resource, model, params);
+    const query = buildListQuery(resource, model, params, {
+      timezone: options.timezone,
+    });
     const where = scopedWhere(client, query.where, policy.policy);
 
     const [rows, total] = await Promise.all([
@@ -1739,6 +2078,7 @@ export function createDashildRuntime<TUser extends CurrentUser>(
       const result = await save(
         { slug: resource.navigation.slug, values },
         user,
+        "import",
       );
 
       if (result.ok) {
@@ -2074,6 +2414,7 @@ export function createDashildRuntime<TUser extends CurrentUser>(
   async function save(
     input: { slug: string; id?: string; values: Record<string, unknown> },
     user: TUser,
+    modeOverride?: WriteHookMode,
   ): Promise<RuntimeSaveResult> {
     const client = scopedClient(user);
     const context = resolve(input.slug, client);
@@ -2083,11 +2424,67 @@ export function createDashildRuntime<TUser extends CurrentUser>(
 
     const { resource, model, delegate, idField } = context;
     const operation = input.id ? "update" : "create";
+    const mode: WriteHookMode = modeOverride ?? operation;
 
     const resolved = await resolvePolicy(resource, options.policies, user);
     if (!resolved.ok) return denied();
 
-    if (!(await canPerform(resolved.policy, operation, input.values))) {
+    let values: Record<string, unknown> = { ...input.values };
+    const beforeSave = options.hooks?.[resource.model]?.beforeSave;
+    if (beforeSave) {
+      const hookValues = { ...values };
+      let outcome: SaveHookResult;
+      try {
+        outcome = await beforeSave({
+          resource,
+          user,
+          db: client,
+          values: hookValues,
+          mode,
+          ...(input.id ? { id: input.id } : {}),
+        });
+      } catch (error) {
+        return {
+          ok: false,
+          fieldErrors: {},
+          message:
+            error instanceof Error ? error.message : translate(locale, "error.write"),
+        };
+      }
+
+      if (outcome && typeof outcome === "object") {
+        const candidate = outcome as Record<string, unknown>;
+        const isDecision =
+          "ok" in candidate ||
+          "values" in candidate ||
+          "fieldErrors" in candidate ||
+          "message" in candidate;
+        if (isDecision) {
+          if (
+            candidate.ok === false ||
+            candidate.fieldErrors !== undefined ||
+            (candidate.message !== undefined && candidate.ok !== true)
+          ) {
+            return {
+              ok: false,
+              fieldErrors: (candidate.fieldErrors as WriteFieldErrors) ?? {},
+              ...(typeof candidate.message === "string"
+                ? { message: candidate.message }
+                : {}),
+            };
+          }
+          if (candidate.values && typeof candidate.values === "object") {
+            values = candidate.values as Record<string, unknown>;
+          }
+        } else {
+          values = outcome as Record<string, unknown>;
+        }
+      } else if (outcome === undefined || outcome === null) {
+        values = hookValues;
+      }
+    }
+
+    if (!(await canPerform(resolved.policy, operation, values))) {
       return denied();
     }
 
@@ -2095,7 +2492,7 @@ export function createDashildRuntime<TUser extends CurrentUser>(
       resource,
       model,
       mappingContext(options.metadata, locale),
-      input.values,
+      values,
       operation,
     );
 
@@ -2104,7 +2501,7 @@ export function createDashildRuntime<TUser extends CurrentUser>(
     const relationErrors = await validateRelationTargets(
       resource,
       model,
-      input.values,
+      values,
       client,
       user,
     );
@@ -2145,6 +2542,41 @@ export function createDashildRuntime<TUser extends CurrentUser>(
     const resolved = await resolvePolicy(resource, options.policies, user);
     if (!resolved.ok) return denied();
     if (!(await canPerform(resolved.policy, "delete"))) return denied();
+
+    const beforeDelete = options.hooks?.[resource.model]?.beforeDelete;
+    if (beforeDelete) {
+      try {
+        const outcome = await beforeDelete({
+          resource,
+          user,
+          db: client,
+          id: input.id,
+          mode: "delete",
+        });
+        if (outcome && typeof outcome === "object") {
+          if (
+            outcome.ok === false ||
+            outcome.fieldErrors !== undefined ||
+            (outcome.message !== undefined && outcome.ok !== true)
+          ) {
+            return {
+              ok: false,
+              fieldErrors: (outcome.fieldErrors as WriteFieldErrors) ?? {},
+              ...(typeof outcome.message === "string"
+                ? { message: outcome.message }
+                : {}),
+            };
+          }
+        }
+      } catch (error) {
+        return {
+          ok: false,
+          fieldErrors: {},
+          message:
+            error instanceof Error ? error.message : translate(locale, "error.write"),
+        };
+      }
+    }
 
     try {
       await delegate.delete({

@@ -2,6 +2,7 @@ import type {
   ChartData,
   ChartType,
   ColumnDefinition,
+  MobileCardLayout,
   StatWidgetItem,
   WidgetWidth,
 } from "@dashild/core";
@@ -36,6 +37,17 @@ export interface DashboardTableWidget extends DashboardWidgetBase {
   columns: ColumnDefinition[];
   rows: Record<string, unknown>[];
   empty?: string;
+  mobileCards?: MobileCardLayout | boolean;
+}
+
+export interface DashboardCustomWidget extends DashboardWidgetBase {
+  type: "custom";
+  /** Server-rendered content (when the definition provided `render`). */
+  content?: unknown;
+  /** Registered client component name (when the definition provided `component`). */
+  component?: string;
+  /** Serializable props loaded on the server. */
+  data?: Record<string, unknown>;
 }
 
 export interface DashboardWidgetError extends DashboardWidgetBase {
@@ -47,4 +59,5 @@ export type DashboardWidget =
   | DashboardStatsWidget
   | DashboardChartWidget
   | DashboardTableWidget
+  | DashboardCustomWidget
   | DashboardWidgetError;

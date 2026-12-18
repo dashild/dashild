@@ -236,3 +236,87 @@ nodo del recurso. Algunos hallazgos son avisos y no afectan al código de salida
 Sale con código 1 ante errores, y también cuando no encuentra ningún recurso. No
 valida detalles de presentación como `navigation.label`, `format`, `tone` o
 `placement`.
+
+## Moneda en unidades menores
+
+Guarda el dinero como unidades menores enteras y declara la escala una vez. Las
+columnas dividen entre `10^scale` antes de formatear, y el formulario edita
+unidades mayores enviando el valor entero/cadena almacenado al runtime:
+
+```ts
+table: {
+  columns: [
+    {
+      field: "priceCents",
+      format: "currency",
+      currency: "EUR",
+      minorUnits: true, // o scale: 2
+    },
+  ],
+}
+form: {
+  fields: [
+    {
+      field: "priceCents",
+      label: "Precio",
+      type: "number",
+      format: "currency",
+      currency: "EUR",
+      minorUnits: true,
+      rules: { required: true, min: 0 },
+    },
+  ],
+}
+```
+
+`scale` es opcional y vale `2` por defecto con `minorUnits: true`; sin ninguno se
+mantiene el comportamiento actual de unidades mayores.
+
+## Filtros de fecha y rango
+
+```ts
+filters: [
+  { field: "startsAt", type: "date" },
+  {
+    field: "startsAt",
+    type: "date",
+    presets: ["today", "yesterday", "week", "month", "last7", "last30", "last90"],
+  },
+  { field: "createdAt", type: "dateRange" },
+]
+```
+
+En campos `DateTime`, un valor solo fecha se traduce a un rango de día (`gte`
+inicio del día, `lt` día siguiente) en la zona horaria del panel
+(`panel.timezone`, UTC por defecto). Los presets se resuelven en el servidor y
+`dateRange` genera condiciones `gte`/`lte` (`?created_atFrom=...&createdAtTo=...`).
+Los filtros de valor único conservan su comportamiento exacto.
+
+## Formularios en acciones
+
+Cualquier acción personalizada puede declarar campos. Al pulsarla se abre un
+diálogo con validación y pasa los valores recogidos a `runAction` y al
+`values` del handler:
+
+```ts
+table: {
+  actions: [
+    {
+      name: "cancel",
+      label: "Cancelar reserva",
+      variant: "destructive",
+      form: [
+        {
+          field: "reason",
+          type: "textarea",
+          label: "Motivo",
+          rules: { required: false },
+        },
+      ],
+      confirm: "¿Cancelar esta reserva?",
+    },
+  ],
+}
+```
+
+Las acciones que solo usan `confirm` mantienen su diálogo de confirmación.

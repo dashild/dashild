@@ -21,6 +21,7 @@ import { Spinner } from "../ui/spinner.js";
 import type { RunAction } from "../types.js";
 
 import { useIcons } from "../icon-context.js";
+import { ActionForm } from "./action-form.js";
 import { resolveIcon } from "./icon-map.js";
 
 interface ActionButtonProps {
@@ -56,6 +57,7 @@ export function ActionButton({
   const Icon = resolveIcon(action.icon, icons);
   const label = action.label ?? action.name;
   const variant = action.variant ?? "outline";
+  const hasForm = Boolean(action.form?.length);
 
   if (action.href) {
     return (
@@ -68,13 +70,18 @@ export function ActionButton({
     );
   }
 
-  function execute() {
+  function execute(formValues?: Record<string, unknown>) {
     startTransition(async () => {
+      const baseValues = getValues?.();
+      const values =
+        formValues !== undefined || baseValues !== undefined
+          ? { ...(baseValues ?? {}), ...(formValues ?? {}) }
+          : undefined;
       const result = await runAction({
         slug,
         name: action.name,
         id,
-        values: getValues?.(),
+        values,
         data: action.data,
       });
 
@@ -98,7 +105,9 @@ export function ActionButton({
         size={size}
         variant={variant}
         disabled={pending}
-        onClick={() => (action.confirm ? setOpen(true) : execute())}
+        onClick={() =>
+          hasForm || action.confirm ? setOpen(true) : execute()
+        }
       >
         {pending ? (
           <Spinner data-icon="inline-start" />
@@ -118,18 +127,27 @@ export function ActionButton({
                 : translate(locale, "shell.confirmAction")}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>{translate(locale, "action.cancel")}</AlertDialogCancel>
-            <Button
-              type="button"
-              variant={variant}
-              onClick={execute}
-              disabled={pending}
-            >
-              {pending ? <Spinner data-icon="inline-start" /> : null}
-              {translate(locale, "shell.confirm")}
-            </Button>
-          </AlertDialogFooter>
+          {hasForm ? (
+            <ActionForm
+              action={action}
+              locale={locale}
+              pending={pending}
+              onSubmit={execute}
+            />
+          ) : (
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={pending}>{translate(locale, "action.cancel")}</AlertDialogCancel>
+              <Button
+                type="button"
+                variant={variant}
+                onClick={() => execute()}
+                disabled={pending}
+              >
+                {pending ? <Spinner data-icon="inline-start" /> : null}
+                {translate(locale, "shell.confirm")}
+              </Button>
+            </AlertDialogFooter>
+          )}
         </AlertDialogContent>
       </AlertDialog>
     </>

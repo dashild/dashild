@@ -12,14 +12,11 @@ export interface ResolvedCardLayout {
  * `primary` field the first column is used; without `secondary` the remaining
  * columns are shown. `enabled: false` or `layout: "table"` disables cards.
  */
-export function resolveCardLayout(
-  resource: ResourceDefinition,
+export function resolveColumnCardLayout(
+  columns: ColumnDefinition[],
+  config: import("@dashild/core").TableDefinition["mobileCards"],
 ): ResolvedCardLayout | null {
-  const columns = resource.table.columns;
   if (columns.length === 0) return null;
-
-  const config =
-    resource.table.mobileCards ?? resource.table.mobile ?? resource.table.card;
   if (!config) return null;
   if (config === true) {
     const [primary, ...secondary] = columns;
@@ -39,4 +36,14 @@ export function resolveCardLayout(
     : columns.filter((column) => column.field !== primary.field);
 
   return { primary, secondary };
+}
+
+export function resolveCardLayout(
+  resource: ResourceDefinition,
+): ResolvedCardLayout | null {
+  const table = resource.table;
+  return resolveColumnCardLayout(
+    table.columns,
+    table.mobileCards ?? table.mobile ?? table.card,
+  );
 }

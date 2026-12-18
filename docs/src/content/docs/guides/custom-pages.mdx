@@ -111,3 +111,35 @@ singleton settings page built this way.
 - Slugs are a single segment (no `/`). Unknown or denied slugs return 404.
 - Pages appear in navigation only when `canView` allows them; the active link
   follows the browser pathname, including on direct visits.
+
+## Form helpers
+
+`PageForm` and `defineFormPage` (from `@dashild/admin`) provide the same field
+definitions, validation, pending state and error/success feedback as resource
+forms without forcing a model:
+
+```tsx
+import { defineFormPage } from "@dashild/admin";
+import { updateClinicSettings } from "../actions/settings";
+
+export const settingsPage = defineFormPage({
+  slug: "settings",
+  label: "Clinic settings",
+  icon: "settings",
+  group: "Clinic",
+  canView: ({ user }) => user.roles?.includes("ADMIN") ?? false,
+  description: "Configuration for the active clinic.",
+  fields: [
+    { field: "name", type: "text", label: "Clinic name", rules: { required: true } },
+    { field: "phone", type: "text", label: "Phone" },
+  ],
+  load: async ({ user }) => loadClinicSettings(user),
+  action: updateClinicSettings,
+});
+```
+
+The action receives a `FormData` and remains responsible for server
+authorization. It can return `void`, a redirect, or `SaveResult`
+(`{ ok: false, fieldErrors, message }`) to show field/root errors and success
+feedback. For fully custom layouts, compose `<PageForm fields={...}
+action={...} defaultValues={...} />` yourself; `render` stays unchanged.

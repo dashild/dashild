@@ -32,12 +32,16 @@ export { PanelTheme } from "./components/panel-theme.js";
 export { RelationManager } from "./components/relation-manager.js";
 export { ResourceDetail } from "./components/resource-detail.js";
 export { ResourceForm } from "./components/resource-form.js";
+export { ActionForm } from "./components/action-form.js";
+export { PageForm } from "./components/page-form.js";
+export { defineFormPage, type FormPageOptions } from "./form-page.js";
 export {
   RegistryProvider,
   useRegistry,
   type CellRendererProps,
   type FieldRendererProps,
   type Registry,
+  type WidgetRendererProps,
 } from "./registry.js";
 export { ResourceTable } from "./components/resource-table.js";
 export {
@@ -47,7 +51,8 @@ export {
 export { ResourceCards } from "./components/resource-cards.js";
 export { ThemeSync } from "./components/theme-sync.js";
 
-export { buildFormSchema } from "./forms/schema.js";
+export { buildFieldsSchema, buildFormSchema } from "./forms/schema.js";
+export { toMajorUnits, toMinorUnits, unitScale } from "./units.js";
 export {
   DEFAULT_PANEL_PRIMARY,
   DEFAULT_THEME_MODE,

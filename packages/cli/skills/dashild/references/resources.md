@@ -186,3 +186,20 @@ Built-in names: `users`, `user`, `building`, `organization`, `file-text`,
 `settings`, `database`, `folder`, `chart`, `layout-dashboard`, `package`,
 `shopping-cart`, `tag`, `calendar`, `mail`, `briefcase`, `credit-card`, `truck`,
 `layers`. Add more in `src/dashild/icons.tsx` with an icon library.
+
+## Minor-unit currency, date filters and action forms
+
+- `{ field: "priceCents", format: "currency", currency: "EUR", minorUnits: true }`
+  (or `scale: 2`) divides by `10^scale` in cells and edits major units in forms,
+  sending stored minor units to the runtime.
+- Filters support `type: "dateRange"` (`?fieldFrom=YYYY-MM-DD&fieldTo=YYYY-MM-DD`)
+  and `type: "date"` with `presets: ["today","yesterday","week","month","last7","last30","last90"]`.
+  Date/DateTime filters use the panel timezone day range instead of exact equality.
+- Custom actions can declare `form: FieldDefinition[]`; Dashild shows a validated
+  dialog and passes the collected values as `values` to the handler.
+- Dashboard table widgets accept `mobileCards`; custom widgets use
+  `defineWidget({ type: "custom", render })` (server) or `component` + `data`
+  with `registerWidget`. See `references/widgets.md`.
+- Runtime hooks live in `createDashildRuntime({ hooks: { Model: { beforeSave, beforeDelete } } })`;
+  they run before validation/persistence for forms and CSV import and can reject
+  with `{ ok: false, fieldErrors, message }`.

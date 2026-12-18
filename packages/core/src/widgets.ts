@@ -1,4 +1,9 @@
-import type { ColumnDefinition, CurrentUser, Locale } from "./index.js";
+import type {
+  ColumnDefinition,
+  CurrentUser,
+  Locale,
+  MobileCardLayout,
+} from "./index.js";
 
 /** How many grid columns a widget occupies on the dashboard. */
 export type WidgetWidth = "full" | "half" | "third" | "two-thirds";
@@ -92,12 +97,32 @@ export interface TableWidgetDefinition extends WidgetBase {
   ) => Record<string, unknown>[] | Promise<Record<string, unknown>[]>;
   /** Shown when the widget returns no rows. */
   empty?: string;
+  /** Render cards below `md`, reusing the resource mobile card layout. */
+  mobileCards?: MobileCardLayout | boolean;
+}
+
+/**
+ * App-specific dashboard widget.
+ *
+ * `render` is server-only: it receives the scoped `db`, user, locale and `now`
+ * and returns Server Components. `component` + `data` is the client escape
+ * hatch: `data` loads serializable props on the server and `component` names a
+ * renderer registered with `registerWidget`.
+ */
+export interface CustomWidgetDefinition extends WidgetBase {
+  type: "custom";
+  render?: (context: WidgetContext) => unknown | Promise<unknown>;
+  component?: string;
+  data?: (
+    context: WidgetContext,
+  ) => Record<string, unknown> | Promise<Record<string, unknown>>;
 }
 
 export type WidgetDefinition =
   | StatsWidgetDefinition
   | ChartWidgetDefinition
-  | TableWidgetDefinition;
+  | TableWidgetDefinition
+  | CustomWidgetDefinition;
 
 /**
  * Declares a dashboard widget. Identity function: only types at runtime.

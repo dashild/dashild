@@ -4,8 +4,12 @@ import {
   translate,
   type FilterDefinition,
   type Locale,
+  type MessageKey,
 } from "@dashild/core";
-import type { NormalizedListParams } from "@dashild/core/server";
+import type {
+  NormalizedFilter,
+  NormalizedListParams,
+} from "@dashild/core/server";
 
 import { Button } from "../ui/button.js";
 import { Input } from "../ui/input.js";
@@ -36,8 +40,8 @@ export function FilterBar({
   basePath,
   locale,
 }: FilterBarProps) {
-  const active = new Map(
-    params.filters.map((entry) => [entry.field, entry.value]),
+  const active = new Map<string, NormalizedFilter>(
+    params.filters.map((entry) => [entry.field, entry]),
   );
 
   const clearHref = () => {
@@ -69,9 +73,11 @@ export function FilterBar({
       ) : null}
 
       {filters.map((filter) => {
-        const value = active.get(filter.field) ?? "";
+        const activeFilter = active.get(filter.field);
+        const value = activeFilter?.value ?? "";
         const list = options[filter.field] ?? [];
         const id = `filter-${filter.field}`;
+        const label = filter.label ?? filter.field;
 
         return (
           <div key={filter.field} className="flex min-w-40 flex-col gap-1">
@@ -79,10 +85,51 @@ export function FilterBar({
               htmlFor={id}
               className="text-xs font-medium text-muted-foreground"
             >
-              {filter.label ?? filter.field}
+              {label}
             </label>
 
-            {filter.type === "boolean" ? (
+            {filter.type === "dateRange" ? (
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <Input
+                  id={id}
+                  name={`${filter.field}From`}
+                  type="date"
+                  aria-label={`${label} from`}
+                  defaultValue={activeFilter?.from ?? ""}
+                  className="min-h-11 min-w-36 sm:min-h-9 sm:h-9"
+                />
+                <span className="text-xs text-muted-foreground">–</span>
+                <Input
+                  name={`${filter.field}To`}
+                  type="date"
+                  aria-label={`${label} to`}
+                  defaultValue={activeFilter?.to ?? ""}
+                  className="min-h-11 min-w-36 sm:min-h-9 sm:h-9"
+                />
+              </div>
+            ) : filter.type === "date" && filter.presets?.length ? (
+              <select
+                id={id}
+                name={filter.field}
+                defaultValue={value}
+                className={CONTROL}
+              >
+                <option value="">
+                  {translate(locale, "shell.anyOption")}
+                </option>
+                {filter.presets.map((preset) => (
+                  <option key={preset} value={preset}>
+                    {translate(locale, `filter.${preset}` as MessageKey)}
+                  </option>
+                ))}
+                {value &&
+                !filter.presets!.includes(
+                  value as NonNullable<FilterDefinition["presets"]>[number],
+                ) ? (
+                  <option value={value}>{value}</option>
+                ) : null}
+              </select>
+            ) : filter.type === "boolean" ? (
               <select
                 id={id}
                 name={filter.field}

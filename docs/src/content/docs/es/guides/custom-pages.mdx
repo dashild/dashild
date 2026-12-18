@@ -112,3 +112,35 @@ de calendario y una pantalla de ajustes singleton hechas así.
 - Los slugs son un solo segmento (sin `/`). Los desconocidos o denegados dan 404.
 - Las páginas aparecen en la navegación solo si `canView` lo permite; el enlace
   activo sigue el pathname del navegador, también en visitas directas.
+
+## Ayudas de formulario
+
+`PageForm` y `defineFormPage` (de `@dashild/admin`) ofrecen las mismas
+definiciones de campo, validación, estado pendiente y feedback de errores/éxito
+que los formularios de recursos sin forzar un modelo:
+
+```tsx
+import { defineFormPage } from "@dashild/admin";
+import { updateClinicSettings } from "../actions/settings";
+
+export const settingsPage = defineFormPage({
+  slug: "settings",
+  label: "Ajustes de la clínica",
+  icon: "settings",
+  group: "Clínica",
+  canView: ({ user }) => user.roles?.includes("ADMIN") ?? false,
+  description: "Configuración de la clínica activa.",
+  fields: [
+    { field: "name", type: "text", label: "Nombre", rules: { required: true } },
+    { field: "phone", type: "text", label: "Teléfono" },
+  ],
+  load: async ({ user }) => loadClinicSettings(user),
+  action: updateClinicSettings,
+});
+```
+
+La acción recibe `FormData` y sigue siendo responsable de la autorización en
+servidor. Puede devolver `void`, un redirect o `SaveResult`
+(`{ ok: false, fieldErrors, message }`) para mostrar errores y confirmación.
+Para maquetaciones propias usa `<PageForm fields={...} action={...}
+defaultValues={...} />`; `render` no cambia.

@@ -327,6 +327,29 @@ async function loadDashboardWidgets<TUser extends CurrentUser>(
         continue;
       }
 
+      if (definition.type === "custom") {
+        if (definition.render) {
+          const content = await definition.render({ user, db, locale, now });
+          widgets.push({ ...base, type: "custom", content });
+          continue;
+        }
+        if (definition.component) {
+          const data = definition.data
+            ? await definition.data({ user, db, locale, now })
+            : {};
+          widgets.push({
+            ...base,
+            type: "custom",
+            component: definition.component,
+            data,
+          });
+          continue;
+        }
+        throw new Error(
+          "Custom widget needs a server render() or a component + data.",
+        );
+      }
+
       const rows = await definition.data({ user, db, locale, now });
       widgets.push({
         ...base,
@@ -334,6 +357,9 @@ async function loadDashboardWidgets<TUser extends CurrentUser>(
         columns: definition.columns,
         rows,
         ...(definition.empty ? { empty: definition.empty } : {}),
+        ...(definition.mobileCards !== undefined
+          ? { mobileCards: definition.mobileCards }
+          : {}),
       });
     } catch (error) {
       console.error(

@@ -1,0 +1,196 @@
+---
+title: Calendar and scheduler recipe
+description: Optional CalendarKit Pro integration for dated resources inside Dashild custom pages.
+---
+
+Dashild core stays calendar-agnostic. A generic scheduler needs recurring
+events, time zones/DST, drag-and-drop, resource timelines, mobile layouts and
+accessible interactions, so we do not ship a hand-rolled calendar in the panel
+core. For a month/week/day/agenda/resource view, use the optional
+[CalendarKit Pro](https://github.com/Zesor/calendarkit-pro) recipe below
+(`calendarkit-pro` 2.0.0, MIT) in a custom page. Apps keep their domain logic,
+queries and authorization.
+
+## Install
+
+```bash
+pnpm add calendarkit-pro@2.0.0
+```
+
+Import its scoped CSS once from a client wrapper (for example
+`src/components/calendar/calendar-view.tsx`):
+
+```tsx
+"use client";
+
+import { useMemo } from "react";
+import { CalendarProvider, MonthView } from "calendarkit-pro";
+import "calendarkit-pro/styles.css";
+
+export interface AdapterEvent {
+  id: string;
+  title: string;
+  start: Date;
+  end: Date;
+  resourceId?: string;
+  color?: string;
+  data?: Record<string, unknown>;
+}
+
+export function CalendarView({
+  events,
+  timezone = "UTC",
+  onEventMove,
+  onEventClick,
+}: {
+  events: AdapterEvent[];
+  timezone?: string;
+  onEventMove?: (id: string, start: Date, end: Date) => void;
+  onEventClick?: (event: AdapterEvent) => void;
+}) {
+  const calendarEvents = useMemo(
+    () =>
+      events.map((event) => ({
+        id: event.id,
+        title: event.title,
+        start: event.start,
+        end: event.end,
+        resourceId: event.resourceId,
+        color: event.color,
+        data: event.data,
+      })),
+    [events],
+  );
+
+  return (
+    <div
+      className="h-[42rem] rounded-xl border bg-card text-card-foreground"
+      style={
+        {
+          "--calendar-bg": "var(--card)",
+          "--calendar-fg": "var(--card-foreground)",
+          "--calendar-border": "var(--border)",
+          "--calendar-accent": "var(--primary)",
+          "--calendar-muted": "var(--muted-foreground)",
+        } as React.CSSProperties
+      }
+    >
+      <CalendarProvider
+        events={calendarEvents}
+        timezone={timezone}
+        onEventDrop={(event: AdapterEvent, start: Date, end: Date) =>
+          onEventMove?.(event.id, start, end)
+        }
+        onEventClick={onEventClick}
+      >
+        <MonthView />
+      </CalendarProvider>
+    </div>
+  );
+}
+```
+
+Check the installed package's exports for its exact view names and prop names;
+the adapter contract above is the stable boundary Dashild documents. Because
+the adapter is a client component, only serializable event fields cross the
+boundary.
+
+## Server page and adapter
+
+In the custom page, load events on the server with the scoped runtime/client
+and map the real model into the adapter. Pass dates as ISO strings or `Date`
+values supported by the adapter, and pass the panel's `timezone`/`locale`:
+
+```tsx
+import { definePage } from "@dashild/core";
+import { runtime } from "../runtime";
+import { CalendarView } from "../../components/calendar/calendar-view";
+
+export const calendarPage = definePage({
+  slug: "calendar",
+  label: "Calendar",
+  icon: "calendar",
+  group: "Clinic",
+  canView: ({ user }) => Boolean(user.organizationId),
+  async render({ user, path }) {
+    const db = runtime.client(user) as {
+      appointment: {
+        findMany(args: Record<string, unknown>): Promise<Array<{
+          id: string;
+          startsAt: Date;
+          endsAt: Date;
+          reason: string;
+          vetId: string | null;
+        }>>;
+      };
+    };
+    const rows = await db.appointment.findMany({
+      orderBy: { startsAt: "asc" },
+      take: 500,
+    });
+    return (
+      <CalendarView
+        timezone="Europe/Madrid"
+        events={rows.map((row) => ({
+          id: row.id,
+          title: row.reason,
+          start: row.startsAt,
+          end: row.endsAt,
+          resourceId: row.vetId ?? undefined,
+        }))}
+      />
+    );
+  },
+});
+```
+
+Use the existing `runtime.client(user)` so the policy scope still applies.
+Register the page in `panel.pages`; it inherits the native shell, navigation,
+theme and `canView` authorization.
+
+## Authorized drag-and-drop callbacks
+
+Treat moves/creates as server actions, not as trusted client state. A Server
+Action must resolve the session, check role ownership/scope, validate the new
+range and call Prisma through the scoped client:
+
+```ts
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { prisma } from "../../lib/prisma";
+import { getCurrentUser } from "../../lib/session";
+
+export async function moveAppointment(input: {
+  id: string;
+  start: string;
+  end: string;
+}) {
+  const user = await getCurrentUser();
+  if (!user?.organizationId || !user.roles?.includes("staff")) {
+    return { ok: false, message: "Forbidden." };
+  }
+  const start = new Date(input.start);
+  const end = new Date(input.end);
+  if (Number.isNaN(start.getTime()) || end <= start) {
+    return { ok: false, message: "Invalid range." };
+  }
+  await prisma.appointment.updateMany({
+    where: { id: input.id, organizationId: user.organizationId },
+    data: { startsAt: start, endsAt: end },
+  });
+  revalidatePath("/dashboard/calendar");
+  return { ok: true };
+}
+```
+
+The callback passed to `CalendarView` can call this action and show an error
+toast when it returns `ok: false`; the UI updates after `revalidatePath` or
+`router.refresh()`.
+
+## What stays in core
+
+- The calendar package is optional and never imported by `@dashild/core`.
+- No dates, time zones or scheduler state are added to `ResourceDefinition`.
+- Dashild provides shell, page authorization, server actions and the adapter
+  recipe; CalendarKit Pro provides the generic calendar UI.

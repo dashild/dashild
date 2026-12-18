@@ -1,0 +1,265 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState, useTransition } from "react";
+
+import { translate, type FieldDefinition, type Locale } from "@dashild/core";
+
+import { buildFieldsSchema } from "../forms/schema.js";
+import { Button } from "../ui/button.js";
+import { Field, FieldError, FieldGroup, FieldLabel } from "../ui/field.js";
+import { Spinner } from "../ui/spinner.js";
+import { useRegistry } from "../registry.js";
+import type { FormOption } from "../types.js";
+
+import { renderControl } from "./resource-form.js";
+
+function initialValue(field: FieldDefinition, value: unknown): unknown {
+  if (value !== undefined) {
+    if (field.type === "boolean") return Boolean(value);
+    if (value === null) return "";
+    if (field.type === "relation" && field.multiple) {
+      return Array.isArray(value) ? value : [];
+    }
+    return String(value);
+  }
+  if (field.type === "boolean") return Boolean(field.default ?? false);
+  if (field.type === "relation" && field.multiple) return [];
+  return field.default === null || field.default === undefined
+    ? ""
+    : String(field.default);
+}
+
+/**
+ * Reusable form for custom pages, wired to a Server Action.
+ *
+ * It reuses the resource field definitions and client validation schema while
+ * keeping the page's own action fully responsible for server authorization and
+ * persistence.
+ */
+export function PageForm({
+  fields,
+  action,
+  defaultValues,
+  options = {},
+  submitLabel,
+  cancelHref,
+  locale,
+  successMessage,
+}: {
+  fields: FieldDefinition[];
+  action: (formData: FormData) => unknown | Promise<unknown>;
+  defaultValues?: Record<string, unknown>;
+  options?: Record<string, FormOption[]>;
+  submitLabel?: string;
+  cancelHref?: string;
+  locale?: Locale;
+  successMessage?: string;
+}) {
+  const registry = useRegistry();
+  const schema = useMemo(
+    () => buildFieldsSchema(fields, locale),
+    [fields, locale],
+  );
+  const [values, setValues] = useState<Record<string, unknown>>(() =>
+    Object.fromEntries(
+      fields.map((field) => [
+        field.field,
+        initialValue(field, defaultValues?.[field.field]),
+      ]),
+    ),
+  );
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [rootError, setRootError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setRootError(null);
+    setSuccess(null);
+    const parsed = schema.safeParse(values);
+    if (!parsed.success) {
+      const next: Record<string, string> = {};
+      for (const issue of parsed.error.issues) {
+        const key = issue.path.length > 0 ? String(issue.path[0]) : "_form";
+        next[key] ??= issue.message;
+      }
+      setErrors(next);
+      return;
+    }
+    setErrors({});
+
+    const formData = new FormData();
+    for (const field of fields) {
+      let value = parsed.data[field.field];
+      if (value === null && values[field.field] === "") value = "";
+      if (value === undefined) continue;
+      if (Array.isArray(value)) {
+        formData.set(field.field, JSON.stringify(value));
+      } else {
+        formData.set(field.field, String(value));
+      }
+    }
+
+    startTransition(async () => {
+      const result = await action(formData);
+      if (result && typeof result === "object") {
+        const candidate = result as {
+          ok?: boolean;
+          message?: string;
+          fieldErrors?: Record<string, string[]>;
+        };
+        if (candidate.ok === false) {
+          const next: Record<string, string> = {};
+          for (const [field, messages] of Object.entries(
+            candidate.fieldErrors ?? {},
+          )) {
+            next[field] = messages[0] ?? "";
+          }
+          setErrors(next);
+          setRootError(candidate.message ?? translate(locale, "error.write"));
+          return;
+        }
+        setSuccess(
+          candidate.message ??
+            successMessage ??
+            translate(locale, "shell.saved"),
+        );
+        return;
+      }
+      setSuccess(successMessage ?? translate(locale, "shell.saved"));
+    });
+  }
+
+  return (
+    <form onSubmit={submit} className="flex max-w-2xl flex-col gap-6">
+      <FieldGroup>
+        {fields.map((field) => {
+          const controlId = `page-${field.field}`;
+          const controlField = { ...field, field: controlId };
+          return (
+            <Field
+              key={field.field}
+              data-invalid={Boolean(errors[field.field])}
+            >
+              <FieldLabel htmlFor={controlId}>
+                {field.label ?? field.field}
+              </FieldLabel>
+              {field.component && registry.fields[field.component] ? (
+                (() => {
+                  const Custom = registry.fields[field.component]!;
+                  return (
+                    <Custom
+                      field={controlField}
+                      value={values[field.field]}
+                      onChange={(value) =>
+                        setValues((current) => ({
+                          ...current,
+                          [field.field]: value,
+                        }))
+                      }
+                      onBlur={() => {}}
+                      id={controlId}
+                      name={field.field}
+                      options={options[field.field] ?? []}
+                      locale={locale}
+                    />
+                  );
+                })()
+              ) : field.type === "select" && field.options?.length ? (
+                <select
+                  id={controlId}
+                  name={field.field}
+                  value={
+                    typeof values[field.field] === "string"
+                      ? String(values[field.field])
+                      : ""
+                  }
+                  onChange={(event) =>
+                    setValues((current) => ({
+                      ...current,
+                      [field.field]: event.target.value,
+                    }))
+                  }
+                  className="h-11 rounded-lg border border-input bg-transparent px-2.5 text-sm sm:h-9"
+                >
+                  <option value="">
+                    {translate(locale, "shell.selectOption")}
+                  </option>
+                  {field.options.map((option) => {
+                    const entry =
+                      typeof option === "string"
+                        ? { value: option, label: option }
+                        : option;
+                    return (
+                      <option key={entry.value} value={entry.value}>
+                        {entry.label ?? entry.value}
+                      </option>
+                    );
+                  })}
+                </select>
+              ) : (
+                renderControl(
+                  controlField,
+                  {
+                    value: values[field.field],
+                    onChange: (value) =>
+                      setValues((current) => ({
+                        ...current,
+                        [field.field]: value,
+                      })),
+                    onBlur: () => {},
+                    ref: () => {},
+                    name: field.field,
+                  },
+                  options[field.field] ?? [],
+                  locale,
+                )
+              )}
+              <FieldError
+                errors={[
+                  errors[field.field]
+                    ? { message: errors[field.field] }
+                    : undefined,
+                ]}
+              />
+            </Field>
+          );
+        })}
+        {rootError ? (
+          <p role="alert" className="text-sm text-destructive">
+            {rootError}
+          </p>
+        ) : null}
+        {success ? (
+          <p
+            role="status"
+            className="rounded-md border border-primary/30 bg-primary/10 px-3 py-2 text-sm"
+          >
+            {success}
+          </p>
+        ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="submit"
+            disabled={pending}
+            className="min-h-11 sm:min-h-8"
+          >
+            {pending ? <Spinner data-icon="inline-start" /> : null}
+            {pending
+              ? translate(locale, "shell.saving")
+              : (submitLabel ?? translate(locale, "action.save"))}
+          </Button>
+          {cancelHref ? (
+            <Button asChild variant="outline" className="min-h-11 sm:min-h-8">
+              <Link href={cancelHref}>
+                {translate(locale, "action.cancel")}
+              </Link>
+            </Button>
+          ) : null}
+        </div>
+      </FieldGroup>
+    </form>
+  );
+}

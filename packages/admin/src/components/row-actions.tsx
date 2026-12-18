@@ -30,6 +30,7 @@ import { Spinner } from "../ui/spinner.js";
 import type { DeleteAction, RunAction } from "../types.js";
 
 import { useIcons } from "../icon-context.js";
+import { ActionForm } from "./action-form.js";
 import { resolveIcon, type IconMap } from "./icon-map.js";
 
 interface RowActionsProps {
@@ -77,7 +78,10 @@ export function RowActions({
 
   if (actions.length === 0) return null;
 
-  function execute(target: Pending) {
+  function execute(
+    target: Pending,
+    formValues?: Record<string, unknown>,
+  ) {
     startTransition(async () => {
       if (target.kind === "delete") {
         const result = await deleteAction({ slug, id });
@@ -93,6 +97,7 @@ export function RowActions({
         slug,
         name: action.name,
         id,
+        values: formValues,
         data: action.data,
       });
       setPendingConfirm(null);
@@ -109,7 +114,7 @@ export function RowActions({
   }
 
   function select(action: ActionDefinition) {
-    if (action.confirm) {
+    if (action.form?.length || action.confirm) {
       setPendingConfirm({ kind: "action", action });
     } else {
       execute({ kind: "action", action });
@@ -238,28 +243,39 @@ export function RowActions({
             <AlertDialogTitle>{title}</AlertDialogTitle>
             <AlertDialogDescription>{description}</AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel
-              disabled={pending}
-              className="min-h-11 sm:min-h-8"
-            >
-              {translate(locale, "action.cancel")}
-            </AlertDialogCancel>
-            <Button
-              type="button"
-              className="min-h-11 sm:min-h-8"
-              variant={
-                isDelete
-                  ? "destructive"
-                  : (pendingAction?.variant ?? "default")
+          {!isDelete && pendingAction?.form?.length ? (
+            <ActionForm
+              action={pendingAction}
+              locale={locale}
+              pending={pending}
+              onSubmit={(values) =>
+                pendingConfirm && execute(pendingConfirm, values)
               }
-              disabled={pending}
-              onClick={() => pendingConfirm && execute(pendingConfirm)}
-            >
-              {pending ? <Spinner data-icon="inline-start" /> : null}
-              {isDelete ? translate(locale, "action.delete") : translate(locale, "shell.confirm")}
-            </Button>
-          </AlertDialogFooter>
+            />
+          ) : (
+            <AlertDialogFooter>
+              <AlertDialogCancel
+                disabled={pending}
+                className="min-h-11 sm:min-h-8"
+              >
+                {translate(locale, "action.cancel")}
+              </AlertDialogCancel>
+              <Button
+                type="button"
+                className="min-h-11 sm:min-h-8"
+                variant={
+                  isDelete
+                    ? "destructive"
+                    : (pendingAction?.variant ?? "default")
+                }
+                disabled={pending}
+                onClick={() => pendingConfirm && execute(pendingConfirm)}
+              >
+                {pending ? <Spinner data-icon="inline-start" /> : null}
+                {isDelete ? translate(locale, "action.delete") : translate(locale, "shell.confirm")}
+              </Button>
+            </AlertDialogFooter>
+          )}
         </AlertDialogContent>
       </AlertDialog>
     </>

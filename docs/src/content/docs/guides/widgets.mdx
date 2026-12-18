@@ -273,3 +273,36 @@ security boundary.
   context, or the model has no policy entry.
 - **Pie colors are all the same**: omit `color` to use the palette; a dataset
   `color` is applied to the whole series.
+
+## Table widgets on mobile
+
+Add `mobileCards: true` or `{ primary: "field", secondary: ["other"] }` to a
+table widget definition to show cards below `md` while keeping the table on
+desktop. Cell formats and registered cells work in both layouts, and the empty
+message is shown for either.
+
+## Custom widgets
+
+A `type: "custom"` widget extends the dashboard with app-specific UI. The
+server renderer receives the scoped `db`, `user`, `locale` and `now` after
+`canView` succeeds, and returns Server Components; only rendered output crosses
+to the browser:
+
+```ts
+export const quickActions = defineWidget({
+  type: "custom",
+  title: "Quick actions",
+  width: "half",
+  sort: 10,
+  canView: ({ user }) => user.roles?.includes("staff") ?? false,
+  async render({ db, user }) {
+    const bookings = await loadToday(db, user);
+    return <QuickActions count={bookings.length} />;
+  },
+});
+```
+
+When client interactivity is needed, set `component` to a name registered with
+`registerWidget` from `@dashild/core`, mount `registeredWidgets()` on
+`RegistryProvider`, and load only serializable props in `data(context)`.
+`width` and `sort` work exactly like built-in widgets.

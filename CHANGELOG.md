@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.1.0-alpha.18 — 2026-12-18
+
+- Minor-unit currency: `ColumnDefinition` and `FieldDefinition` accept
+  `minorUnits: true` or an explicit `scale`; cells/detail views divide by
+  `10^scale`, while form controls edit major units and submit the stored
+  integer/string minor units. Default behavior stays major units.
+- Date filters: `FilterDefinition` supports `dateRange` (`fieldFrom`/`fieldTo`
+  query params, `gte`/`lte`) and `presets` on `date` filters (`today`,
+  `yesterday`, `week`, `month`, `last7`, `last30`, `last90`, etc.). DateTime
+  date-only filters resolve to a day range in the configured panel timezone
+  (`panel.timezone`, UTC default), with deterministic `now` support in query
+  helpers; existing single-value filters remain unchanged.
+- Action forms: `ActionDefinition.form` declares fields rendered in a validated
+  dialog; collected values are passed as `values` to `runAction`/the handler.
+  Confirmation-only actions keep their existing dialog.
+- Write hooks: `createDashildRuntime({ hooks: { Model: { beforeSave, beforeDelete } } })`
+  runs server-only hooks with the scoped `db`, user, values and mode
+  (`create`/`update`/`import`/`delete`). `beforeSave` can normalize values or
+  reject with `fieldErrors`/`message` for forms and CSV import; `beforeDelete`
+  can block deletes.
+- Custom dashboard widgets: `type: "custom"` supports server-rendered
+  `render(context)` widgets or `component` + serializable `data()` registered
+  with `registerWidget`, preserving `canView`, width and sort.
+- Dashboard table widgets accept `mobileCards` using the shared resource card
+  layout below `md`, with desktop tables and existing cell/empty behavior intact.
+- Custom page forms: exported `PageForm` and `defineFormPage` from
+  `@dashild/admin` reuse field definitions/validation, Server Action wiring,
+  pending/error/success states and page authorization.
+- Calendar recipe: added EN/ES guide with a typed optional CalendarKit Pro
+  adapter, theme token bridging, server-side data loading and authorized
+  drag-and-drop Server Action callbacks; core remains calendar-agnostic.
+- Docs and agent skill updated for all new APIs; examples/lockfiles bumped to
+  alpha.18.
+
 ## 0.1.0-alpha.17 — 2026-12-17
 
 - Clearing nullable nonnumeric fields: the form schema now sends `null` for an

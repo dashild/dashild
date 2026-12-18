@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Fragment } from "react";
 import { Plus, SearchX } from "lucide-react";
 
 import {
@@ -102,7 +103,14 @@ export function ResourceTable({
     dir: params.sort ? params.direction : undefined,
     page: params.page > 1 ? String(params.page) : undefined,
   };
-  for (const filter of params.filters) current[filter.field] = filter.value;
+  for (const filter of params.filters) {
+    if (filter.type === "dateRange") {
+      if (filter.from) current[`${filter.field}From`] = filter.from;
+      if (filter.to) current[`${filter.field}To`] = filter.to;
+    } else {
+      current[filter.field] = filter.value;
+    }
+  }
 
   const href = (overrides: Record<string, string | number | undefined>) => {
     const values = { ...current };
@@ -124,7 +132,12 @@ export function ResourceTable({
     exportParams.dir = params.direction;
   }
   for (const filter of params.filters) {
-    exportParams[filter.field] = filter.value;
+    if (filter.type === "dateRange") {
+      if (filter.from) exportParams[`${filter.field}From`] = filter.from;
+      if (filter.to) exportParams[`${filter.field}To`] = filter.to;
+    } else {
+      exportParams[filter.field] = filter.value;
+    }
   }
 
   const cardLayout = resolveCardLayout(resource);
@@ -203,14 +216,33 @@ export function ResourceTable({
             {current.dir ? (
               <input type="hidden" name="dir" value={current.dir} />
             ) : null}
-            {params.filters.map((filter) => (
-              <input
-                key={filter.field}
-                type="hidden"
-                name={filter.field}
-                value={filter.value}
-              />
-            ))}
+            {params.filters.map((filter) =>
+              filter.type === "dateRange" ? (
+                <Fragment key={filter.field}>
+                  {filter.from ? (
+                    <input
+                      type="hidden"
+                      name={`${filter.field}From`}
+                      value={filter.from}
+                    />
+                  ) : null}
+                  {filter.to ? (
+                    <input
+                      type="hidden"
+                      name={`${filter.field}To`}
+                      value={filter.to}
+                    />
+                  ) : null}
+                </Fragment>
+              ) : (
+                <input
+                  key={filter.field}
+                  type="hidden"
+                  name={filter.field}
+                  value={filter.value}
+                />
+              ),
+            )}
             <Button
               type="submit"
               variant="secondary"

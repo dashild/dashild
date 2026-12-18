@@ -2,6 +2,8 @@ import { z } from "zod";
 
 import type { FieldDefinition, Locale, ResourceDefinition } from "@dashild/core";
 
+import { toMinorUnits, unitScale } from "../units.js";
+
 const MESSAGES = {
   en: {
     number: "Invalid number.",
@@ -38,9 +40,17 @@ export function buildFormSchema(
   resource: ResourceDefinition,
   locale: Locale = "en",
 ): z.ZodObject<Record<string, z.ZodTypeAny>> {
+  return buildFieldsSchema(resource.form.fields, locale);
+}
+
+/** Validates a standalone list of fields (custom page/action forms). */
+export function buildFieldsSchema(
+  fields: FieldDefinition[],
+  locale: Locale = "en",
+): z.ZodObject<Record<string, z.ZodTypeAny>> {
   const shape: Record<string, z.ZodTypeAny> = {};
 
-  for (const field of resource.form.fields) {
+  for (const field of fields) {
     shape[field.field] = buildFieldSchema(field, locale);
   }
 
@@ -108,10 +118,26 @@ function buildFieldSchema(
         messages.maxNumber(field.rules.max),
       );
     }
-    if (field.rules?.required) {
-      return schema.refine((value) => !isBlank(value), messages.required);
+    const isRequired = field.rules?.required ?? field.required;
+    if (isRequired) {
+      const requiredSchema = schema.refine(
+        (value) => !isBlank(value),
+        messages.required,
+      );
+      const scale = unitScale(field);
+      return scale > 0
+        ? requiredSchema.transform((value) => toMinorUnits(value, scale))
+        : requiredSchema;
     }
-    return schema.optional();
+    const optional = schema.optional();
+    const scale = unitScale(field);
+    return scale > 0
+      ? optional.transform((value) =>
+          value === undefined || value === null
+            ? value
+            : toMinorUnits(value, scale),
+        )
+      : optional;
   }
 
   if (field.rules?.min !== undefined || field.rules?.max !== undefined) {
@@ -137,7 +163,7 @@ function buildFieldSchema(
     schema = schema.regex(new RegExp(field.rules.pattern), messages.pattern);
   }
 
-  if (field.rules?.required) {
+  if (field.rules?.required ?? field.required) {
     if (schema instanceof z.ZodString) {
       return schema.min(1, messages.required);
     }

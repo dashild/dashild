@@ -228,3 +228,86 @@ the file; the line is included when the issue comes from a resource node. Some
 findings are warnings and do not affect the exit code. It exits with code 1 on
 errors, and also when no resource is found. It does not validate presentation
 details such as `navigation.label`, `format`, `tone`, or `placement`.
+
+## Minor-unit currency fields
+
+Store money as integer minor units and declare the scale once. Columns divide
+by `10^scale` before formatting, and form controls edit major units while
+sending the stored integer/string value to the runtime:
+
+```ts
+table: {
+  columns: [
+    {
+      field: "priceCents",
+      format: "currency",
+      currency: "EUR",
+      minorUnits: true, // or scale: 2
+    },
+  ],
+}
+form: {
+  fields: [
+    {
+      field: "priceCents",
+      label: "Price",
+      type: "number",
+      format: "currency",
+      currency: "EUR",
+      minorUnits: true,
+      rules: { required: true, min: 0 },
+    },
+  ],
+}
+```
+
+`scale` is optional and defaults to `2` when `minorUnits: true`; without either
+the existing major-unit behavior is unchanged.
+
+## Date and range filters
+
+```ts
+filters: [
+  { field: "startsAt", type: "date" }, // exact day for DateTime fields
+  {
+    field: "startsAt",
+    type: "date",
+    presets: ["today", "yesterday", "week", "month", "last7", "last30", "last90"],
+  },
+  { field: "createdAt", type: "dateRange" }, // ?createdAtFrom=...&createdAtTo=...
+]
+```
+
+For `DateTime` fields a date-only value becomes a day range (`gte` start of day,
+`lt` next day) in the configured panel timezone (`panel.timezone`, UTC by
+default). Presets are resolved on the server, and `dateRange` emits `gte`/`lte`
+conditions. Existing single-value filters keep their exact behavior.
+
+## Action forms
+
+Any custom action can declare fields. Clicking it opens a dialog with
+validation and passes the collected values to `runAction` and therefore to the
+action handler's `values`:
+
+```ts
+table: {
+  actions: [
+    {
+      name: "cancel",
+      label: "Cancel booking",
+      variant: "destructive",
+      form: [
+        {
+          field: "reason",
+          type: "textarea",
+          label: "Reason",
+          rules: { required: false },
+        },
+      ],
+      confirm: "Cancel this booking?",
+    },
+  ],
+}
+```
+
+Existing `confirm`-only actions keep their confirmation dialog.

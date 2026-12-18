@@ -62,20 +62,53 @@ export interface ColumnDefinition {
   tone?: Record<string, string>;
   /** ISO 4217 code for `format: "currency"` (defaults to USD). */
   currency?: string;
+  /** Treat the stored value as minor units (default scale 2, e.g. cents). */
+  minorUnits?: boolean;
+  /** Explicit decimal scale for minor-unit values; defaults to 2 with minorUnits. */
+  scale?: number;
 }
+
+export type DateFilterPreset =
+  | "today"
+  | "yesterday"
+  | "tomorrow"
+  | "week"
+  | "month"
+  | "year"
+  | "last7"
+  | "last30"
+  | "last90";
 
 export interface FilterDefinition {
   field: string;
-  type: "boolean" | "enum" | "relation" | "text" | "number" | "date";
+  type:
+    | "boolean"
+    | "enum"
+    | "relation"
+    | "text"
+    | "number"
+    | "date"
+    | "dateRange";
   label?: string;
   /** Campo del modelo relacionado que se usa como etiqueta legible. */
   display?: string;
+  /** Relative date presets offered for `date` filters. */
+  presets?: DateFilterPreset[];
 }
 
 export interface FieldDefinition {
   field: string;
   type: FieldType;
   label?: string;
+  /** Presentation hint and currency metadata for numeric/currency controls. */
+  format?: FieldFormat;
+  currency?: string;
+  /** Treat the stored value as minor units (e.g. cents) in the form control. */
+  minorUnits?: boolean;
+  /** Explicit decimal scale for minor-unit values; defaults to 2 with minorUnits. */
+  scale?: number;
+  /** Alias for `rules.required`, useful in action/simple form declarations. */
+  required?: boolean;
   /** Nombre registrado con `registerField`; sustituye al control por defecto. */
   component?: string;
   /** Relación o2m/m2m: el formulario envía una lista de ids. */
@@ -85,6 +118,8 @@ export interface FieldDefinition {
   display?: string;
   default?: unknown;
   rules?: ValidationRules;
+  /** Static options for simple select controls (action/page forms). */
+  options?: Array<string | { value: string; label?: string }>;
 }
 
 export type ActionPlacement = "header" | "row";
@@ -117,6 +152,8 @@ export interface ActionDefinition {
   href?: string;
   /** Datos extra que recibe el handler. */
   data?: Record<string, unknown>;
+  /** Render a dialog form and pass the collected values as `values`. */
+  form?: FieldDefinition[];
 }
 
 export interface MobileCardLayout {
@@ -236,6 +273,8 @@ export interface PanelDefinition<TUser extends CurrentUser = CurrentUser> {
   locale?: Locale;
   /** Prefijo de URL del panel, sin barra final. Ej: "/admin". */
   path: string;
+  /** IANA timezone used by date filters (defaults to UTC). */
+  timezone?: string;
   /**
    * Domain the panel belongs to. Next routes by host, so Dashild uses it to
    * generate absolute URLs and for documentation.
@@ -317,6 +356,7 @@ export type ComponentRenderer = (props: any) => unknown;
 
 const cells = new Map<string, ComponentRenderer>();
 const fields = new Map<string, ComponentRenderer>();
+const widgets = new Map<string, ComponentRenderer>();
 
 /** Registra una celda de tabla propia. Usar desde `registry.tsx`. */
 export function registerCell(name: string, renderer: ComponentRenderer): void {
@@ -326,6 +366,11 @@ export function registerCell(name: string, renderer: ComponentRenderer): void {
 /** Registra un campo de formulario propio. Usar desde `registry.tsx`. */
 export function registerField(name: string, renderer: ComponentRenderer): void {
   fields.set(name, renderer);
+}
+
+/** Registra un widget de dashboard propio para `type: "custom"`. */
+export function registerWidget(name: string, renderer: ComponentRenderer): void {
+  widgets.set(name, renderer);
 }
 
 export function getRegisteredCell(
@@ -340,12 +385,22 @@ export function getRegisteredField(
   return fields.get(name);
 }
 
+export function getRegisteredWidget(
+  name: string,
+): ComponentRenderer | undefined {
+  return widgets.get(name);
+}
+
 export function registeredCells(): Record<string, ComponentRenderer> {
   return Object.fromEntries(cells);
 }
 
 export function registeredFields(): Record<string, ComponentRenderer> {
   return Object.fromEntries(fields);
+}
+
+export function registeredWidgets(): Record<string, ComponentRenderer> {
+  return Object.fromEntries(widgets);
 }
 
 // ---------------------------------------------------------------------------

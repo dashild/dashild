@@ -1,6 +1,7 @@
 import type { ColumnDefinition, Locale } from "@dashild/core";
 
 import { Badge } from "../ui/badge.js";
+import { unitScale } from "../units.js";
 
 const TONE_VARIANT: Record<
   string,
@@ -43,13 +44,19 @@ export function formatCell(
         </Badge>
       );
     }
-    case "number":
-      return new Intl.NumberFormat(intlLocale).format(Number(value));
-    case "currency":
+    case "number": {
+      const scale = unitScale(column);
+      return new Intl.NumberFormat(intlLocale).format(
+        scale > 0 ? Number(value) / 10 ** scale : Number(value),
+      );
+    }
+    case "currency": {
+      const scale = unitScale(column);
       return new Intl.NumberFormat(intlLocale, {
         style: "currency",
         currency: column.currency ?? "USD",
-      }).format(Number(value));
+      }).format(scale > 0 ? Number(value) / 10 ** scale : Number(value));
+    }
     case "datetime":
       return new Intl.DateTimeFormat(intlLocale, {
         dateStyle: "medium",

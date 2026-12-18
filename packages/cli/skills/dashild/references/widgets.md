@@ -120,3 +120,11 @@ pnpm build
 
 Open `/admin` while signed in and confirm the widget renders. Do not add a page
 per widget; the dashboard already renders them.
+
+## Mobile cards and custom widgets
+
+Add `mobileCards: true` (or `{ primary, secondary }`) to a table widget to
+render cards below `md` while keeping the table on desktop. A `type: "custom"`
+widget can either return Server Components from `render({ db, user, locale, now })`
+or expose `component` + serializable `data()` with `registerWidget` on the
+client. `canView` always runs server-side before loading/rendering.

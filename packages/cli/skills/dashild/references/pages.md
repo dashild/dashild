@@ -59,3 +59,11 @@ export async function updateClinicSettings(formData: FormData) {
   revalidatePath("/admin/settings");
 }
 ```
+
+## Form helpers
+
+Use `defineFormPage` / `PageForm` from `@dashild/admin` for settings and
+singleton forms instead of hand-writing markup. The action receives `FormData`
+and must authorize on the server; it may return `void`, redirect, or
+`SaveResult` for field/root errors and success feedback. `render` remains
+available for custom layouts.

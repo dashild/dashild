@@ -152,6 +152,11 @@ export default defineConfig({
               slug: "guides/custom-pages",
             },
             {
+              label: "Calendar recipe",
+              translations: { es: "Receta de calendario" },
+              slug: "guides/calendar",
+            },
+            {
               label: "Customization",
               translations: { es: "Personalización" },
               slug: "guides/customization",

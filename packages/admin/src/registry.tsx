@@ -33,12 +33,20 @@ export interface FieldRendererProps {
   locale?: Locale;
 }
 
+export interface WidgetRendererProps {
+  data: Record<string, unknown>;
+  title?: string;
+  description?: string;
+  locale?: Locale;
+}
+
 export interface Registry {
   cells: Record<string, ComponentType<CellRendererProps>>;
   fields: Record<string, ComponentType<FieldRendererProps>>;
+  widgets: Record<string, ComponentType<WidgetRendererProps>>;
 }
 
-const EMPTY: Registry = { cells: {}, fields: {} };
+const EMPTY: Registry = { cells: {}, fields: {}, widgets: {} };
 const RegistryContext = createContext<Registry>(EMPTY);
 
 /**
@@ -51,15 +59,21 @@ const RegistryContext = createContext<Registry>(EMPTY);
 export function RegistryProvider({
   cells,
   fields,
+  widgets,
   children,
 }: {
   cells?: Registry["cells"];
   fields?: Registry["fields"];
+  widgets?: Registry["widgets"];
   children: ReactNode;
 }) {
   return (
     <RegistryContext.Provider
-      value={{ cells: cells ?? {}, fields: fields ?? {} }}
+      value={{
+        cells: cells ?? {},
+        fields: fields ?? {},
+        widgets: widgets ?? {},
+      }}
     >
       {children}
     </RegistryContext.Provider>

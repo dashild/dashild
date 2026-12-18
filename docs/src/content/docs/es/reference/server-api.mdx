@@ -104,3 +104,36 @@ vez por petición.
 `PolicyResolution`, `NormalizedListParams`, `ListQuery`, `FormOption`,
 `RelationManagerData`, `RelationActionInput`, `RuntimeSaveResult` y `WriteError`
 se exportan desde el mismo entry point.
+
+## Hooks de escritura
+
+`createDashildRuntime` acepta `hooks` solo de servidor indexados por modelo
+Prisma. `beforeSave` se ejecuta antes de las comprobaciones de valores de la
+política, la validación Zod y la persistencia en create, update e importación
+CSV; puede normalizar valores (mutando o devolviendo un reemplazo/`{ values }`)
+y rechazar con `{ ok: false, fieldErrors, message }`. `beforeDelete` puede
+rechazar un borrado con mensaje o errores de campo:
+
+```ts
+const runtime = createDashildRuntime({
+  // ...
+  hooks: {
+    Customer: {
+      beforeSave: async ({ values, mode }) => {
+        const email = String(values.email ?? "").trim().toLowerCase();
+        if (values.email && !email.includes("@")) {
+          return { ok: false, fieldErrors: { email: ["Email no válido."] } };
+        }
+        return { ...values, email: email || null, ...(mode === "import" ? {} : {}) };
+      },
+      beforeDelete: async ({ user }) =>
+        user.roles?.includes("admin") ? undefined : { ok: false, message: "Mantén los clientes." },
+    },
+  },
+});
+```
+
+Cada hook recibe `db` con scope, el `user` actual, `resource`, `values`/`id` y
+`mode` (`create` | `update` | `import`, o `delete` en `beforeDelete`). El rechazo
+vuelve como `SaveResult` normal en formularios y CSV, así que las mismas reglas
+se aplican a todas las vías de escritura.

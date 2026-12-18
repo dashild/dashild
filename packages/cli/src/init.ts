@@ -1239,6 +1239,7 @@ export const runtime = createDashildRuntime({
   resources: panel.resources,
   policies,
   locale: panel.locale,
+  timezone: panel.timezone,
   actions: resourceActions,
 });
 `;

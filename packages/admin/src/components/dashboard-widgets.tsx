@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import {
   translate,
@@ -17,7 +18,9 @@ import {
   TableRow,
 } from "../ui/table.js";
 import type { DashboardWidget } from "../widgets.js";
-import { formatCell } from "./format-cell.js";
+import { resolveColumnCardLayout } from "./card-layout.js";
+import { CellValue } from "./cell-value.js";
+import { CustomWidgetSlot } from "./custom-widget-slot.js";
 import { resolveIcon } from "./icon-map.js";
 import { WidgetChart } from "./widget-chart.js";
 
@@ -104,6 +107,18 @@ function WidgetBlock({
       <CardContent className={widget.title ? "" : "pt-0"}>
         {widget.type === "chart" ? (
           <WidgetChart data={widget.data} type={widget.chart} locale={locale} />
+        ) : widget.type === "custom" ? (
+          widget.content !== undefined ? (
+            (widget.content as ReactNode)
+          ) : widget.component ? (
+            <CustomWidgetSlot
+              component={widget.component}
+              data={widget.data ?? {}}
+              title={widget.title}
+              description={widget.description}
+              locale={locale}
+            />
+          ) : null
         ) : (
           <TableWidgetTable widget={widget} locale={locale} />
         )}
@@ -234,7 +249,7 @@ function TableWidgetTable({
     );
   }
 
-  return (
+  const table = (
     <Table>
       <TableHeader>
         <TableRow>
@@ -250,12 +265,85 @@ function TableWidgetTable({
           <TableRow key={String(row.id ?? index)}>
             {widget.columns.map((column) => (
               <TableCell key={column.field}>
-                {formatCell(row[column.field], column, locale)}
+                <CellValue
+                  value={row[column.field]}
+                  row={row}
+                  column={column}
+                  locale={locale}
+                />
               </TableCell>
             ))}
           </TableRow>
         ))}
       </TableBody>
     </Table>
+  );
+
+  const layout = resolveColumnCardLayout(
+    widget.columns,
+    widget.mobileCards === true ? undefined : widget.mobileCards,
+  );
+  const cards =
+    widget.mobileCards === true
+      ? resolveColumnCardLayout(widget.columns, {
+          primary: widget.columns[0]?.field ?? "id",
+        })
+      : layout;
+
+  if (!widget.mobileCards || !cards) {
+    return table;
+  }
+
+  return (
+    <>
+      <ul
+        data-slot="widget-cards"
+        className="flex min-w-0 flex-col gap-3 md:hidden"
+      >
+        {widget.rows.map((row, index) => (
+          <li
+            key={String(row.id ?? index)}
+            data-slot="resource-card"
+            className="min-w-0 rounded-xl border p-3"
+          >
+            <div
+              data-slot="resource-card-primary"
+              data-field={cards.primary.field}
+              className="min-w-0 break-words text-base font-medium"
+            >
+              <CellValue
+                value={row[cards.primary.field]}
+                row={row}
+                column={cards.primary}
+                locale={locale}
+              />
+            </div>
+            {cards.secondary.length > 0 ? (
+              <dl className="mt-2 flex min-w-0 flex-col gap-1.5 text-sm">
+                {cards.secondary.map((column) => (
+                  <div
+                    key={column.field}
+                    className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5"
+                  >
+                    <dt className="text-xs text-muted-foreground">
+                      {column.label ?? column.field}
+                    </dt>
+                    <dd className="min-w-0 break-words text-right">
+                      <CellValue
+                        value={row[column.field]}
+                        row={row}
+                        column={column}
+                        locale={locale}
+                      />
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      <div className="hidden md:block">{table}</div>
+    </>
   );
 }

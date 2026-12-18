@@ -279,3 +279,36 @@ frontera.
   modelo no tiene entrada de política.
 - **Todos los sectores de la tarta tienen el mismo color**: omite `color` para
   usar la paleta; un `color` de dataset se aplica a toda la serie.
+
+## Tablas de widgets en móvil
+
+Añade `mobileCards: true` o `{ primary: "campo", secondary: ["otros"] }` a la
+definición de un widget de tabla para mostrar tarjetas por debajo de `md` y
+mantener la tabla en escritorio. Los formatos y celdas registradas funcionan en
+ambos layouts, y el mensaje vacío se muestra igual.
+
+## Widgets personalizados
+
+Un widget `type: "custom"` amplía el dashboard con UI de la app. Su render de
+servidor recibe `db` con scope, `user`, `locale` y `now` después de que
+`canView` pase, y devuelve Server Components; solo el resultado llega al
+navegador:
+
+```ts
+export const quickActions = defineWidget({
+  type: "custom",
+  title: "Acciones rápidas",
+  width: "half",
+  sort: 10,
+  canView: ({ user }) => user.roles?.includes("staff") ?? false,
+  async render({ db, user }) {
+    const bookings = await loadToday(db, user);
+    return <QuickActions count={bookings.length} />;
+  },
+});
+```
+
+Si necesitas interactividad cliente, usa `component` con un nombre registrado
+con `registerWidget` de `@dashild/core`, monta `registeredWidgets()` en
+`RegistryProvider` y carga solo props serializables en `data(context)`.
+`width` y `sort` funcionan como en los widgets integrados.
