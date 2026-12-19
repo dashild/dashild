@@ -26,6 +26,10 @@ const en = {
   "validation.min": "Must be at least {min}.",
   "validation.max": "Must be at most {max}.",
   "validation.pattern": "Invalid format.",
+  "validation.number": "Must be a valid number.",
+  "validation.boolean": "Must be true or false.",
+  "validation.json": "Invalid JSON.",
+  "validation.unknownField": "Unexpected field.",
 
   "error.unique": "This value is already in use.",
   "error.uniqueGeneric": "A record with this data already exists.",
@@ -144,6 +148,10 @@ const es: Record<MessageKey, string> = {
   "validation.min": "Mínimo {min}.",
   "validation.max": "Máximo {max}.",
   "validation.pattern": "El formato no es válido.",
+  "validation.number": "Debe ser un número válido.",
+  "validation.boolean": "Debe ser verdadero o falso.",
+  "validation.json": "JSON no válido.",
+  "validation.unknownField": "Campo no permitido.",
 
   "error.unique": "Este valor ya está en uso.",
   "error.uniqueGeneric": "Ya existe un registro con esos datos.",

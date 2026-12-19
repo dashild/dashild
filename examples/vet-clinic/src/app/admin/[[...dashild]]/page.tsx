@@ -1,4 +1,4 @@
-// dashild:generated 0.1.0-alpha.18
+// dashild:generated 0.1.0-alpha.19
 import { cookies } from "next/headers";
 
 import { DEFAULT_THEME_MODE, type ThemeMode } from "@dashild/admin";

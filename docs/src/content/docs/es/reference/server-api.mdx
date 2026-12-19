@@ -100,7 +100,9 @@ vez por petición.
 
 ## Tipos
 
-`DashboardRuntimeOptions`, `DashboardRuntime`, `ResolvedPolicy`,
+`DashboardRuntimeOptions` acepta `timezone` (IANA, UTC por defecto) para
+filtros de fecha; `runAction` valida los formularios de acción declarados con
+`parseActionInput` antes de llamar al handler. `DashboardRuntimeOptions`, `DashboardRuntime`, `ResolvedPolicy`,
 `PolicyResolution`, `NormalizedListParams`, `ListQuery`, `FormOption`,
 `RelationManagerData`, `RelationActionInput`, `RuntimeSaveResult` y `WriteError`
 se exportan desde el mismo entry point.

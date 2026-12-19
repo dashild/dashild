@@ -20,6 +20,7 @@ export interface CellRendererProps {
   row: Record<string, unknown>;
   column: ColumnDefinition;
   locale?: Locale;
+  timezone?: string;
 }
 
 export interface FieldRendererProps {

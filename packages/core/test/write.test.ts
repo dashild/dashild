@@ -550,3 +550,43 @@ test("create: empty optional fields keep their existing null behavior", () => {
   assert.equal(result.data.bio, null);
   assert.equal(result.data.contactEmail, null);
 });
+
+test("minorUnits: min/max rules are major units while stored values are minor units", () => {
+  const minorResource: ResourceDefinition = {
+    model: "Booking",
+    navigation: { label: "Bookings", slug: "bookings" },
+    table: { columns: [] },
+    form: {
+      fields: [
+        {
+          field: "priceCents",
+          type: "number",
+          rules: { required: true, min: 1, max: 100 },
+          minorUnits: true,
+        },
+      ],
+    },
+  };
+  const parse = (value: unknown) =>
+    parseWrite(
+      minorResource,
+      numericModel,
+      numericContext,
+      { priceCents: value },
+      "create",
+    );
+
+  for (const value of ["1250", "10000", 1250, 10000]) {
+    const result = parse(value);
+    assert.equal(result.ok, true, `expected ${String(value)} to pass`);
+    if (result.ok) assert.equal(result.data.priceCents, 1250 === value || value === "1250" ? 1250 : 10000);
+  }
+
+  const below = parse("99");
+  assert.equal(below.ok, false);
+  if (!below.ok) assert.match(below.fieldErrors.priceCents?.[0] ?? "", /1/);
+
+  const above = parse("10001");
+  assert.equal(above.ok, false);
+  if (!above.ok) assert.match(above.fieldErrors.priceCents?.[0] ?? "", /100/);
+});

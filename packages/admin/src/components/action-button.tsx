@@ -73,8 +73,9 @@ export function ActionButton({
   function execute(formValues?: Record<string, unknown>) {
     startTransition(async () => {
       const baseValues = getValues?.();
-      const values =
-        formValues !== undefined || baseValues !== undefined
+      const values = hasForm
+        ? formValues
+        : formValues !== undefined || baseValues !== undefined
           ? { ...(baseValues ?? {}), ...(formValues ?? {}) }
           : undefined;
       const result = await runAction({

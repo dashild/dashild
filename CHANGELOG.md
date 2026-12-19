@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.1.0-alpha.19 — 2026-12-19
+
+- Date formatting respects `panel.timezone`: `formatCell`/`CellValue` accept a
+  timezone, the shell provides it through context (default UTC), and built-in
+  `date`/`datetime` cells pass `timeZone` to `Intl.DateTimeFormat`, eliminating
+  server/browser hydration mismatches.
+- Root layouts avoid the pre-paint light flash: added `ThemeScript` (blocking
+  cookie/`prefers-color-scheme` initializer in `<head>`) plus `color-scheme`
+  meta and `suppressHydrationWarning`; generated scaffold and examples updated
+  and documented EN/ES.
+- `ActionDefinition.form` values are now validated server-side in `runAction`
+  with the same declarations/rules as the client (required, types, options,
+  pattern/length, numeric bounds, unknown fields); exported
+  `parseActionInput`, returning `fieldErrors` before handlers run. Action form
+  submissions send only declared form values.
+- `minorUnits` form rules are consistent: server `min`/`max` compare stored
+  minor units against major-unit rules scaled by `10^scale`, matching client
+  validation, with regression tests for Int cents and direct API values.
+- Docs cleanup: removed outdated “custom widgets not supported” lines in
+  EN/ES widgets guides and rewrote the CalendarKit Pro recipe against the real
+  2.0.0 `Scheduler`/`CalendarEvent` exports and props.
+
 ## 0.1.0-alpha.18 — 2026-12-18
 
 - Minor-unit currency: `ColumnDefinition` and `FieldDefinition` accept

@@ -11,99 +11,149 @@ de [CalendarKit Pro](https://github.com/Zesor/calendarkit-pro)
 (`calendarkit-pro` 2.0.0, MIT) en una página personalizada. Las apps conservan
 su lógica de dominio, consultas y autorización.
 
-## Instalar
+## Instalar y exports reales
 
 ```bash
 pnpm add calendarkit-pro@2.0.0
 ```
 
-Importa su CSS con ámbito una vez desde un envoltorio cliente (por ejemplo
-`src/components/calendar/calendar-view.tsx`):
+CalendarKit Pro 2.0.0 exporta:
 
-```tsx
+- `Scheduler` y los tipos `CalendarEvent` / `CalendarProps` desde
+  `calendarkit-pro` (punto de entrada React);
+- `photonPlaces` y tipos de búsqueda de lugares para el campo opcional de
+  ubicación;
+- hooks/store sin UI desde `calendarkit-pro/react` y el motor core desde
+  `calendarkit-pro/core` si construyes tu propia UI;
+- estilos inyectados automáticamente por `Scheduler` (`injectStyles` vale
+  `true` por defecto), o `import "calendarkit-pro/styles.css"` con
+  `injectStyles={false}` para una CSP estricta/hoja cacheada.
+
+El componente lleva `"use client"` y es seguro en SSR. No exporta
+`CalendarProvider`/`MonthView`; el único componente público de calendario es
+`Scheduler`.
+
+## Componente adaptador cliente
+
+`Scheduler` acepta valores `CalendarEvent` (incluidos `resourceId`, `color`,
+`allDay`, `recurrence`) y notifica ediciones por callbacks. Mantén el adaptador
+fino: pasa eventos serializables y callbacks autorizados; las Server Actions
+siguen siendo la frontera de seguridad.
+
+```tsx title="src/components/calendar/calendar-view.tsx"
 "use client";
 
-import { useMemo } from "react";
-import { CalendarProvider, MonthView } from "calendarkit-pro";
-import "calendarkit-pro/styles.css";
+import { useState, useTransition } from "react";
+import { Scheduler, type CalendarEvent } from "calendarkit-pro";
 
-export interface AdapterEvent {
-  id: string;
-  title: string;
-  start: Date;
-  end: Date;
-  resourceId?: string;
-  color?: string;
-  data?: Record<string, unknown>;
+export interface CalendarActions {
+  onMove: (input: {
+    id: string;
+    start: string;
+    end: string;
+  }) => Promise<{ ok: boolean; message?: string }>;
+  onCreate: (input: {
+    title: string;
+    start: string;
+    end: string;
+    resourceId?: string;
+  }) => Promise<{ ok: boolean; message?: string }>;
 }
 
 export function CalendarView({
   events,
   timezone = "UTC",
-  onEventMove,
-  onEventClick,
+  resources,
+  actions,
 }: {
-  events: AdapterEvent[];
+  events: CalendarEvent[];
   timezone?: string;
-  onEventMove?: (id: string, start: Date, end: Date) => void;
-  onEventClick?: (event: AdapterEvent) => void;
+  resources?: { id: string; label: string; color?: string }[];
+  actions: CalendarActions;
 }) {
-  const calendarEvents = useMemo(
-    () =>
-      events.map((event) => ({
-        id: event.id,
-        title: event.title,
-        start: event.start,
-        end: event.end,
-        resourceId: event.resourceId,
-        color: event.color,
-        data: event.data,
-      })),
-    [events],
-  );
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
 
   return (
     <div
       className="h-[42rem] rounded-xl border bg-card text-card-foreground"
-      style={
-        {
-          "--calendar-bg": "var(--card)",
-          "--calendar-fg": "var(--card-foreground)",
-          "--calendar-border": "var(--border)",
-          "--calendar-accent": "var(--primary)",
-          "--calendar-muted": "var(--muted-foreground)",
-        } as React.CSSProperties
-      }
+      style={{ "--ck-primary": "var(--primary)" } as React.CSSProperties}
     >
-      <CalendarProvider
-        events={calendarEvents}
+      <Scheduler
+        events={events}
+        view="month"
+        layout="classic"
         timezone={timezone}
-        onEventDrop={(event: AdapterEvent, start: Date, end: Date) =>
-          onEventMove?.(event.id, start, end)
-        }
-        onEventClick={onEventClick}
-      >
-        <MonthView />
-      </CalendarProvider>
+        theme="calm"
+        mode="system"
+        resources={resources}
+        onEventDrop={(event, start, end) => {
+          setError(null);
+          startTransition(async () => {
+            const result = await actions.onMove({
+              id: event.id,
+              start: start.toISOString(),
+              end: end.toISOString(),
+            });
+            if (!result.ok) setError(result.message ?? "No se pudo mover.");
+          });
+        }}
+        onEventCreate={(event) => {
+          if (!event.start || !event.end) return;
+          setError(null);
+          startTransition(async () => {
+            const result = await actions.onCreate({
+              title: event.title ?? "Sin título",
+              start: event.start!.toISOString(),
+              end: event.end!.toISOString(),
+              resourceId: event.resourceId,
+            });
+            if (!result.ok) setError(result.message ?? "No se pudo crear.");
+          });
+        }}
+        onEventUpdate={(event) => {
+          setError(null);
+          startTransition(async () => {
+            const result = await actions.onMove({
+              id: event.id,
+              start: event.start.toISOString(),
+              end: event.end.toISOString(),
+            });
+            if (!result.ok) setError(result.message ?? "No se pudo actualizar.");
+          });
+        }}
+      />
+      {pending ? (
+        <p className="px-3 pb-2 text-xs text-muted-foreground">Guardando…</p>
+      ) : null}
+      {error ? (
+        <p role="alert" className="px-3 pb-2 text-xs text-destructive">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }
 ```
 
-Comprueba los nombres exactos de vistas y props exportados por la versión
-instalada del paquete; el contrato adaptador anterior es la frontera estable
-que documenta Dashild. Como el adaptador es cliente, solo cruzan el límite
-campos serializables de eventos.
+`view` acepta `"month" | "week" | "day" | "agenda" | "resource"`; `layout`
+acepta `"classic" | "focus" | "flow"`; `theme` acepta `"calm"`, `"vivid"` o
+`"editorial"`; `mode` acepta `"light" | "dark" | "system"`. CalendarKit trae su
+propio CSS con scope; la propiedad personalizada `--ck-primary` conecta el
+primario del panel, y `mode="system"` sigue la clase oscura del panel cuando no
+se pasa modo explícito. El idioma es `"en"` o `"fr"` en 2.0.0.
 
-## Página de servidor y adaptador
+## Página de servidor y carga de datos
 
-En la página personalizada carga eventos en servidor con el runtime/cliente con
-scope y mapea el modelo real al adaptador:
+Carga eventos con el cliente runtime con scope y pasa zona horaria/locale del
+panel más las Server Actions registradas. Solo campos planos de evento cruzan al
+cliente:
 
 ```tsx
 import { definePage } from "@dashild/core";
-import { runtime } from "../runtime";
 import { CalendarView } from "../../components/calendar/calendar-view";
+import { moveAppointment, createAppointment } from "../actions/appointments";
+import { runtime } from "../runtime";
 
 export const calendarPage = definePage({
   slug: "calendar",
@@ -137,20 +187,20 @@ export const calendarPage = definePage({
           end: row.endsAt,
           resourceId: row.vetId ?? undefined,
         }))}
+        actions={{ onMove: moveAppointment, onCreate: createAppointment }}
       />
     );
   },
 });
 ```
 
-Usa `runtime.client(user)` para mantener el scope de la política. Registra la
-página en `panel.pages`; hereda shell, navegación, tema y autorización `canView`.
+`runtime.client(user)` mantiene el scope de la política. Registra la página en
+`panel.pages`; hereda shell, navegación, tema y `canView`.
 
-## Callbacks autorizados de arrastrar y soltar
+## Server Actions autorizadas
 
-Trata mover/crear como Server Actions, nunca como estado cliente confiable. La
-acción debe resolver la sesión, comprobar rol/scope, validar el rango y escribir
-con el cliente Prisma con scope:
+Cada callback de crear/actualizar/mover/borrar debe resolver la sesión, comprobar
+rol y tenant, validar el rango y escribir con el cliente Prisma con scope:
 
 ```ts
 "use server";
@@ -182,9 +232,9 @@ export async function moveAppointment(input: {
 }
 ```
 
-El callback pasado a `CalendarView` puede invocar esta acción y mostrar un toast
-si devuelve `ok: false`; la UI se refresca con `revalidatePath` o
-`router.refresh()`.
+Aplica las mismas comprobaciones en `createAppointment`/`deleteAppointment`.
+Devuelve `{ ok: false, message }` para rechazos y llama a `revalidatePath` para
+que los Server Components recarguen las filas autoritativas.
 
 ## Qué queda en core
 

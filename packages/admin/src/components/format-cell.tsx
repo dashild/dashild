@@ -23,6 +23,7 @@ export function formatCell(
   value: unknown,
   column: ColumnDefinition,
   locale: Locale = "en",
+  timezone?: string | { timezone?: string },
 ) {
   if (value === null || value === undefined || value === "") {
     return <span className="text-muted-foreground">—</span>;
@@ -34,6 +35,9 @@ export function formatCell(
   }
 
   const intlLocale = locale === "es" ? "es-ES" : "en-US";
+  const zone =
+    typeof timezone === "string" ? timezone : timezone?.timezone;
+  const dateTimeZone = zone ?? "UTC";
 
   switch (column.format) {
     case "badge": {
@@ -61,10 +65,12 @@ export function formatCell(
       return new Intl.DateTimeFormat(intlLocale, {
         dateStyle: "medium",
         timeStyle: "short",
+        timeZone: dateTimeZone,
       }).format(new Date(String(value)));
     case "date":
       return new Intl.DateTimeFormat(intlLocale, {
         dateStyle: "medium",
+        timeZone: dateTimeZone,
       }).format(new Date(String(value)));
     case "json":
       return (

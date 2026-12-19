@@ -96,10 +96,13 @@ server code so the policy is applied once per request.
 | `flattenZodError(error)` | Field-indexed messages for the form. |
 | `coerceRecordId(field, value)` | Casts a route id to the model's id type. |
 | `formatPrismaError(error, locale)` | Maps P2002 unique conflicts, P2003 relation conflicts, and P2025 missing records to field errors or a message; other codes use the generic write error. |
+| `parseActionInput(action, values, locale?)` | Validates action form declarations (required, types, options, pattern/length/numeric bounds with minor-unit scaling, unknown fields) before handlers run; returns `{ ok, data }` or `{ fieldErrors }`. |
 
 ## Types
 
-`DashboardRuntimeOptions`, `DashboardRuntime`, `ResolvedPolicy`,
+`DashboardRuntimeOptions` accepts `timezone` (IANA, default UTC) for date
+filters; `runAction` validates declared action forms with `parseActionInput`
+before invoking handlers. `DashboardRuntimeOptions`, `DashboardRuntime`, `ResolvedPolicy`,
 `PolicyResolution`, `NormalizedListParams`, `ListQuery`, `FormOption`,
 `RelationManagerData`, `RelationActionInput`, `RuntimeSaveResult`, and
 `WriteError` are exported from the same entry point.

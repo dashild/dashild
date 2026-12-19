@@ -18,6 +18,7 @@ export const panel = definePanel({
   locale: "en",
   brand: { name: "Acme" },
   theme: { defaultMode: "dark", toggle: true, primary: "zinc" },
+  timezone: "Europe/Madrid",
   sidebar: { collapsible: "icon" },
   maxContentWidth: "xl",
   resources: [customerResource],
@@ -163,3 +164,42 @@ script. It keeps resources, the auth files, the Prisma generator, and
 dependencies, and lists them so you can remove them yourself. Some auth files
 (`email.ts`, the password pages and forms) are kept but are not listed. Without
 `--yes` it only prints the plan.
+
+
+## Initial theme and panel timezone
+
+`ThemeSync` updates `<html>` after hydration; to avoid a light flash on hard
+loads and Server Action navigations, put the blocking `ThemeScript` in the root
+layout's `<head>` with the same default mode as the panel:
+
+```tsx title="src/app/layout.tsx"
+import type { Metadata } from "next";
+import { DEFAULT_THEME_MODE, ThemeScript } from "@dashild/admin";
+import "./globals.css";
+
+export const metadata: Metadata = { title: "Admin" };
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <meta name="color-scheme" content="light dark" />
+        <ThemeScript defaultMode={DEFAULT_THEME_MODE} />
+      </head>
+      <body>{children}</body>
+    </html>
+  );
+}
+```
+
+`ThemeScript` reads the `dashild_theme` cookie (`light`, `dark`, or `system`,
+falling back to `prefers-color-scheme`), toggles the `dark` class and sets
+`color-scheme` before first paint. Pass `"system"` or `"light"` to
+`defaultMode` when the panel uses a different default. Keep
+`suppressHydrationWarning` on `<html>` because the class is intentionally
+client-set.
+
+`panel.timezone` is an IANA zone (defaults to UTC). Date filters resolve day
+boundaries/presets in it, and built-in `date`/`datetime` cells format with the
+same `timeZone` on server and client, avoiding hydration mismatches when the
+server runs in UTC and the browser in another zone.

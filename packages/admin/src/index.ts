@@ -50,6 +50,8 @@ export {
 } from "./components/card-layout.js";
 export { ResourceCards } from "./components/resource-cards.js";
 export { ThemeSync } from "./components/theme-sync.js";
+export { ThemeScript, type ThemeScriptProps } from "./theme-script.js";
+export { TimezoneProvider, useTimezone } from "./timezone-context.js";
 
 export { buildFieldsSchema, buildFormSchema } from "./forms/schema.js";
 export { toMajorUnits, toMinorUnits, unitScale } from "./units.js";

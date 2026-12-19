@@ -643,6 +643,14 @@ function numericValue(value: unknown): number {
   return typeof value === "number" ? value : Number(value);
 }
 
+/** Decimal scale declared by a form/column/action field. */
+function fieldScale(definition: Pick<FieldDefinition, "minorUnits" | "scale">): number {
+  if (typeof definition.scale === "number" && Number.isFinite(definition.scale)) {
+    return Math.max(0, Math.trunc(definition.scale));
+  }
+  return definition.minorUnits ? 2 : 0;
+}
+
 function applyRules(
   schema: z.ZodTypeAny,
   definition: FieldDefinition,
@@ -658,17 +666,23 @@ function applyRules(
 
   if (rules?.min !== undefined || rules?.max !== undefined) {
     if (numeric) {
+      // `rules.min`/`rules.max` are expressed in major units on both client
+      // and server; stored numeric values are in minor units when minorUnits/
+      // scale is declared, so scale the bounds before comparing.
+      const factor = 10 ** fieldScale(definition);
+      const minimum = rules.min !== undefined ? rules.min * factor : undefined;
+      const maximum = rules.max !== undefined ? rules.max * factor : undefined;
       let numericSchema = result;
-      if (rules.min !== undefined) {
+      if (minimum !== undefined) {
         numericSchema = numericSchema.refine(
-          (value) => numericValue(value) >= rules.min!,
-          translate(locale, "validation.min", { min: rules.min }),
+          (value) => numericValue(value) >= minimum,
+          translate(locale, "validation.min", { min: rules.min! }),
         );
       }
-      if (rules.max !== undefined) {
+      if (maximum !== undefined) {
         numericSchema = numericSchema.refine(
-          (value) => numericValue(value) <= rules.max!,
-          translate(locale, "validation.max", { max: rules.max }),
+          (value) => numericValue(value) <= maximum,
+          translate(locale, "validation.max", { max: rules.max! }),
         );
       }
       result = numericSchema;
@@ -1534,6 +1548,189 @@ function recordInclude(
  * the metadata, the policies and the action handlers. Every operation resolves
  * the policy first and fails closed.
  */
+function actionFieldError(
+  field: FieldDefinition,
+  value: unknown,
+  locale: Locale,
+): string | undefined {
+  const required = field.rules?.required ?? field.required;
+  const blank =
+    value === null ||
+    value === undefined ||
+    (typeof value === "string" && value.trim() === "");
+  if (blank) {
+    return required ? translate(locale, "validation.required") : undefined;
+  }
+
+  const isStringField =
+    field.type === "text" ||
+    field.type === "textarea" ||
+    field.type === "email" ||
+    field.type === "password" ||
+    field.type === "date" ||
+    field.type === "datetime" ||
+    field.type === "select" ||
+    field.type === "relation" ||
+    field.type === "bytes" ||
+    field.type === "json" ||
+    field.type === "list";
+
+  if (field.type === "boolean") {
+    if (typeof value !== "boolean" && value !== "true" && value !== "false") {
+      return translate(locale, "validation.boolean");
+    }
+    return undefined;
+  }
+
+  if (field.type === "number") {
+    if (
+      typeof value !== "number" &&
+      typeof value !== "string"
+    ) {
+      return translate(locale, "validation.number");
+    }
+    const numeric =
+      typeof value === "number" ? value : Number(String(value).trim());
+    if (!Number.isFinite(numeric)) return translate(locale, "validation.number");
+    const factor = 10 ** fieldScale(field);
+    if (
+      field.rules?.min !== undefined &&
+      numeric < field.rules.min * factor
+    ) {
+      return translate(locale, "validation.min", { min: field.rules.min });
+    }
+    if (
+      field.rules?.max !== undefined &&
+      numeric > field.rules.max * factor
+    ) {
+      return translate(locale, "validation.max", { max: field.rules.max });
+    }
+    return undefined;
+  }
+
+  if (field.type === "list" || (field.type === "relation" && field.multiple)) {
+    if (!Array.isArray(value)) {
+      if (typeof value === "string") {
+        try {
+          const parsed = JSON.parse(value);
+          if (!Array.isArray(parsed)) return translate(locale, "validation.pattern");
+        } catch {
+          return translate(locale, "validation.json");
+        }
+      } else {
+        return translate(locale, "validation.pattern");
+      }
+    }
+    return undefined;
+  }
+
+  if (field.type === "json") {
+    if (typeof value === "string") {
+      try {
+        JSON.parse(value);
+      } catch {
+        return translate(locale, "validation.json");
+      }
+    }
+    return undefined;
+  }
+
+  if (isStringField) {
+    if (typeof value !== "string") {
+      // relations may submit numeric ids.
+      if (
+        field.type === "relation" &&
+        (typeof value === "number" || typeof value === "boolean")
+      ) {
+        return undefined;
+      }
+      return translate(locale, "validation.pattern");
+    }
+    if (
+      field.type === "email" &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
+    ) {
+      return translate(locale, "validation.email");
+    }
+    if (
+      field.type === "select" &&
+      field.options?.length &&
+      !field.options.some((option) =>
+        (typeof option === "string" ? option : option.value) === value,
+      )
+    ) {
+      return translate(locale, "validation.select");
+    }
+    if (field.rules?.min !== undefined && value.length < field.rules.min) {
+      return translate(locale, "validation.minLength", { min: field.rules.min });
+    }
+    if (field.rules?.max !== undefined && value.length > field.rules.max) {
+      return translate(locale, "validation.maxLength", { max: field.rules.max });
+    }
+    if (field.rules?.pattern) {
+      try {
+        if (!new RegExp(field.rules.pattern).test(value)) {
+          return translate(locale, "validation.pattern");
+        }
+      } catch {
+        return translate(locale, "validation.pattern");
+      }
+    }
+  }
+  return undefined;
+}
+
+export type ParsedActionInput =
+  | { ok: true; data: Record<string, unknown> }
+  | { ok: false; fieldErrors: WriteFieldErrors };
+
+/**
+ * Validates values submitted to an action against its declared `form`.
+ *
+ * Exported so custom server actions can reuse the exact validation `runAction`
+ * applies. Unknown fields and invalid values are rejected as field errors.
+ */
+export function parseActionInput(
+  action: ActionDefinition,
+  input: Record<string, unknown> | undefined,
+  locale: Locale = "en",
+): ParsedActionInput {
+  const fields = action.form ?? [];
+  if (fields.length === 0) {
+    return { ok: true, data: input ?? {} };
+  }
+  const values = input ?? {};
+  const byName = new Map(fields.map((field) => [field.field, field]));
+  const fieldErrors: WriteFieldErrors = {};
+  const data: Record<string, unknown> = {};
+
+  for (const key of Object.keys(values)) {
+    if (!byName.has(key)) {
+      fieldErrors[key] = [translate(locale, "validation.unknownField")];
+    }
+  }
+
+  for (const field of fields) {
+    const value = values[field.field];
+    if (value === undefined) {
+      if (field.rules?.required ?? field.required) {
+        fieldErrors[field.field] = [translate(locale, "validation.required")];
+      }
+      continue;
+    }
+    const error = actionFieldError(field, value, locale);
+    if (error) {
+      fieldErrors[field.field] = [error];
+      continue;
+    }
+    data[field.field] = value;
+  }
+
+  return Object.keys(fieldErrors).length > 0
+    ? { ok: false, fieldErrors }
+    : { ok: true, data };
+}
+
 export function createDashildRuntime<TUser extends CurrentUser>(
   options: DashboardRuntimeOptions<TUser>,
 ): DashboardRuntime<TUser> {
@@ -2622,6 +2819,15 @@ export function createDashildRuntime<TUser extends CurrentUser>(
       return denied();
     }
 
+    let actionValues = input.values;
+    if (action.form?.length) {
+      const parsedValues = parseActionInput(action, input.values, locale);
+      if (!parsedValues.ok) {
+        return { ok: false, fieldErrors: parsedValues.fieldErrors };
+      }
+      actionValues = parsedValues.data;
+    }
+
     const handler = options.actions?.[resource.model]?.[input.name];
     if (!handler) {
       return {
@@ -2637,7 +2843,7 @@ export function createDashildRuntime<TUser extends CurrentUser>(
         resource,
         user,
         id: input.id,
-        values: input.values,
+        values: actionValues,
         data: input.data ?? action.data,
         organizationId: resolved.policy.context.organizationId,
         roles: resolved.policy.context.roles,

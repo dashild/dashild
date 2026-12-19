@@ -14,6 +14,7 @@ import { FlashToast } from "./flash-toast.js";
 import type { NavGroup } from "./nav-main.js";
 import { PanelTheme } from "./panel-theme.js";
 import { SiteHeader } from "./site-header.js";
+import { TimezoneProvider } from "../timezone-context.js";
 import { maxWidthClass, type ThemeMode } from "../theme.js";
 
 export interface AdminShellProps {
@@ -34,6 +35,8 @@ export interface AdminShellProps {
   switchOrganization?: (formData: FormData) => Promise<void>;
   themeAction?: (formData: FormData) => Promise<void>;
   locale?: Locale;
+  /** IANA timezone used to format dates consistently on server and client. */
+  timezone?: string;
   accountHref?: string;
   brand?: PanelBrand;
   children: React.ReactNode;
@@ -64,11 +67,13 @@ export function AdminShell({
   switchOrganization,
   themeAction,
   locale,
+  timezone,
   accountHref,
   brand,
   children,
 }: AdminShellProps) {
   return (
+    <TimezoneProvider timezone={timezone}>
     <PanelTheme mode={theme} primary={primary}>
       <TooltipProvider>
         <SidebarProvider>
@@ -113,5 +118,6 @@ export function AdminShell({
       </Suspense>
       <Toaster theme={theme} />
     </PanelTheme>
+    </TimezoneProvider>
   );
 }

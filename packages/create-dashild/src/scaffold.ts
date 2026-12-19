@@ -12,6 +12,7 @@ import type {
   CreateOptions,
   DatabaseProvider,
   DeploymentTarget,
+  Locale,
   PackageManager,
 } from "./types.js";
 
@@ -501,6 +502,31 @@ function wranglerConfig(name: string): string {
 `;
 }
 
+function layoutFile(locale: Locale): string {
+  const lang = locale === "es" ? "es" : "en";
+  return `import type { Metadata } from "next";
+import { DEFAULT_THEME_MODE, ThemeScript } from "@dashild/admin";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "Dashild Admin",
+  description: "Dashild administration panel",
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang=${JSON.stringify(lang)} suppressHydrationWarning>
+      <head>
+        <meta name="color-scheme" content="light dark" />
+        <ThemeScript defaultMode={DEFAULT_THEME_MODE} />
+      </head>
+      <body>{children}</body>
+    </html>
+  );
+}
+`;
+}
+
 function homePage(panelPath: string): string {
   return `import { redirect } from "next/navigation";
 
@@ -682,6 +708,7 @@ export function writeScaffold(
     prismaClient(options.database, deployment),
   );
   write(resolve(options.dir, "src/app/globals.css"), globalsCss());
+  write(resolve(options.dir, "src/app/layout.tsx"), layoutFile(options.locale));
   write(
     resolve(options.dir, "next.config.ts"),
     nextConfig(options.database, deployment),

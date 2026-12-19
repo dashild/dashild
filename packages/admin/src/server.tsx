@@ -207,6 +207,7 @@ export async function AdminPage<TUser extends CurrentUser>({
         switchOrganization={switchOrganization}
         themeAction={themeAction}
         locale={locale}
+        timezone={panel.timezone}
         accountHref={accountHref}
         brand={panel.brand}
       >

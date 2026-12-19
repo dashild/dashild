@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { DEFAULT_THEME_MODE, ThemeScript } from "@dashild/admin";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -8,7 +9,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <meta name="color-scheme" content="light dark" />
+        <ThemeScript defaultMode={DEFAULT_THEME_MODE} />
+      </head>
       <body>{children}</body>
     </html>
   );

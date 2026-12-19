@@ -4,15 +4,16 @@ description: Add stats, charts, and tables to the dashboard, one file per widget
 ---
 
 The dashboard home combines **widgets** with the resource cards. A widget is one
-file that returns data; the panel renders it. The three types mirror Filament's
-stats overview, chart, and table widgets; custom widgets are not included in this
-alpha.
+file that returns data; the panel renders it. Built-in types mirror Filament's
+stats overview, chart, and table widgets, and `type: "custom"` adds app-specific
+server- or client-registered widgets.
 
 | Type | What it shows |
 | --- | --- |
 | `stats` | A row of stat cards: value, description, icon, color, optional sparkline |
 | `chart` | A line, area, bar, pie, or doughnut chart |
 | `table` | A small read-only table with resource-style columns |
+| `custom` | App-specific UI rendered on the server or via `registerWidget` |
 
 Widgets are server-rendered. Their `data()` function runs on the server with the
 same scoped Prisma client as an action handler, and only the resulting values are
@@ -256,7 +257,6 @@ security boundary.
 ## Limits in this alpha
 
 - Widgets load on every dashboard request; there is no polling or lazy loading.
-- Custom React widgets are not supported yet: use stats, charts, and tables.
 - Dashboard-wide filters are not available yet; query the range inside `data()`.
 - A widget error shows a generic “could not be loaded” card and logs the error on
   the server, so one broken widget does not take down the dashboard.

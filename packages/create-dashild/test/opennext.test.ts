@@ -68,6 +68,11 @@ test("cloudflare-opennext scaffold writes one schema, request-scoped clients and
     const nextConfig = readFileSync(join(dir, "next.config.ts"), "utf8");
     assert.match(nextConfig, /initOpenNextCloudflareForDev/);
 
+    const layout = readFileSync(join(dir, "src/app/layout.tsx"), "utf8");
+    assert.match(layout, /ThemeScript/);
+    assert.match(layout, /name="color-scheme"/);
+    assert.match(layout, /suppressHydrationWarning/);
+
     assert.ok(existsSync(join(dir, "open-next.config.ts")));
     assert.ok(existsSync(join(dir, "wrangler.jsonc")));
     assert.ok(existsSync(join(dir, "public/_headers")));

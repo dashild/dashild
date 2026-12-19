@@ -262,7 +262,9 @@ form: {
 ```
 
 `scale` is optional and defaults to `2` when `minorUnits: true`; without either
-the existing major-unit behavior is unchanged.
+the existing major-unit behavior is unchanged. Numeric `min`/`max` rules on a
+minor-unit field are expressed in major units on both client and server (the
+runtime compares stored minor units against `min`/`max * 10^scale`).
 
 ## Date and range filters
 
@@ -310,4 +312,8 @@ table: {
 }
 ```
 
-Existing `confirm`-only actions keep their confirmation dialog.
+Existing `confirm`-only actions keep their confirmation dialog. The server
+re-validates submitted values against the same declarations in `runAction`
+(unknown fields, wrong types, required, `pattern`, length and numeric bounds
+return `fieldErrors`), and `parseActionInput` from `@dashild/core/server` is
+exported for custom callers.

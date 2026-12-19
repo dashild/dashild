@@ -4,15 +4,16 @@ description: Añade estadísticas, gráficos y tablas al dashboard, un archivo p
 ---
 
 El dashboard combina **widgets** con las tarjetas de recursos. Un widget es un
-archivo que devuelve datos; el panel lo renderiza. Los tres tipos reflejan los
-widgets de stats, gráfico y tabla de Filament; los widgets personalizados no
-están incluidos en esta alpha.
+archivo que devuelve datos; el panel lo renderiza. Los tipos integrados reflejan
+los widgets de stats, gráfico y tabla de Filament, y `type: "custom"` añade
+widgets propios renderizados en servidor o registrados en cliente.
 
 | Tipo | Qué muestra |
 | --- | --- |
 | `stats` | Una fila de tarjetas: valor, descripción, icono, color y sparkline opcional |
 | `chart` | Un gráfico de línea, área, barras, tarta o dona |
 | `table` | Una tabla pequeña de solo lectura con columnas estilo recurso |
+| `custom` | UI propia renderizada en servidor o con `registerWidget` |
 
 Los widgets se renderizan en el servidor. Su función `data()` se ejecuta en el
 servidor con el mismo cliente Prisma scopeado que un handler de acciones, y al
@@ -260,8 +261,6 @@ frontera.
 
 - Los widgets cargan en cada petición del dashboard; no hay polling ni lazy
   loading.
-- Los widgets React personalizados todavía no están soportados: usa stats,
-  gráficos y tablas.
 - No hay filtros globales del dashboard todavía; consulta el rango dentro de
   `data()`.
 - Un error de un widget muestra una tarjeta genérica de “no se pudo cargar” y

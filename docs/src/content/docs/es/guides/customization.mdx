@@ -18,6 +18,7 @@ export const panel = definePanel({
   locale: "en",
   brand: { name: "Acme" },
   theme: { defaultMode: "dark", toggle: true, primary: "zinc" },
+  timezone: "Europe/Madrid",
   sidebar: { collapsible: "icon" },
   maxContentWidth: "xl",
   resources: [customerResource],
@@ -165,3 +166,44 @@ Elimina `panel.ts`, `policies.ts`, `actions/index.ts`, `icons.tsx`,
 las dependencias, y lista los que puede detectar. Algunos ficheros de auth
 (`email.ts`, las páginas y formularios de contraseña) se conservan pero no se
 listan. Sin `--yes` solo imprime el plan.
+
+
+## Tema inicial y zona horaria del panel
+
+`ThemeSync` actualiza `<html>` tras la hidratación; para evitar el destello
+claro en cargas duras y navegaciones de Server Actions, pon `ThemeScript` en
+bloqueo en el `<head>` del layout raíz con el mismo modo por defecto que el
+panel:
+
+```tsx title="src/app/layout.tsx"
+import type { Metadata } from "next";
+import { DEFAULT_THEME_MODE, ThemeScript } from "@dashild/admin";
+import "./globals.css";
+
+export const metadata: Metadata = { title: "Admin" };
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="es" suppressHydrationWarning>
+      <head>
+        <meta name="color-scheme" content="light dark" />
+        <ThemeScript defaultMode={DEFAULT_THEME_MODE} />
+      </head>
+      <body>{children}</body>
+    </html>
+  );
+}
+```
+
+`ThemeScript` lee la cookie `dashild_theme` (`light`, `dark` o `system`, con
+`prefers-color-scheme` como respaldo), alterna la clase `dark` y fija
+`color-scheme` antes del primer pintado. Pasa `"system"` o `"light"` a
+`defaultMode` si el panel usa otro modo por defecto. Mantén
+`suppressHydrationWarning` en `<html>` porque la clase se fija a propósito en
+cliente.
+
+`panel.timezone` es una zona IANA (UTC por defecto). Los filtros de fecha
+resuelven límites de día/presets en ella, y las celdas integradas
+`date`/`datetime` formatean con el mismo `timeZone` en servidor y cliente,
+evitando desajustes de hidratación cuando el servidor corre en UTC y el
+navegador en otra zona.

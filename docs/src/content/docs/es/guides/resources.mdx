@@ -270,7 +270,10 @@ form: {
 ```
 
 `scale` es opcional y vale `2` por defecto con `minorUnits: true`; sin ninguno se
-mantiene el comportamiento actual de unidades mayores.
+mantiene el comportamiento actual de unidades mayores. Las reglas numéricas
+`min`/`max` de un campo en unidades menores se expresan en unidades mayores en
+cliente y servidor (el runtime compara las unidades menores guardadas con
+`min`/`max * 10^scale`).
 
 ## Filtros de fecha y rango
 
@@ -319,4 +322,8 @@ table: {
 }
 ```
 
-Las acciones que solo usan `confirm` mantienen su diálogo de confirmación.
+Las acciones que solo usan `confirm` mantienen su diálogo de confirmación. El
+servidor vuelve a validar los valores enviados contra las mismas declaraciones
+en `runAction` (campos desconocidos, tipos incorrectos, obligatorios, `pattern`,
+longitud y límites numéricos devuelven `fieldErrors`), y `parseActionInput` de
+`@dashild/core/server` queda exportado para llamadas propias.
