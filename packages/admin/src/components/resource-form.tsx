@@ -40,8 +40,10 @@ import type { FormOption, RunAction, SaveAction } from "../types.js";
 import { useRegistry } from "../registry.js";
 import { ActionButton } from "./action-button.js";
 import { BytesField } from "./bytes-field.js";
+import { ColorField } from "./color-field.js";
 import { PhoneField } from "./phone-field.js";
 import { RelationMultiSelect } from "./relation-multi-select.js";
+import { UrlField } from "./url-field.js";
 
 interface ResourceFormProps {
   slug: string;
@@ -371,23 +373,11 @@ export function renderControl(
       }
       // Single relation uses the same select control.
       // falls through
-    case "phone":
-      return (
-        <PhoneField
-          id={id}
-          field={field}
-          value={control.value}
-          onChange={control.onChange}
-          onBlur={control.onBlur}
-          options={options}
-          locale={locale}
-        />
-      );
-
     case "select":
     case "locale":
     case "timezone":
-    case "country": {
+    case "country":
+    case "currency": {
       const none = "__none__";
       const required = field.rules?.required ?? field.required;
       return (
@@ -413,6 +403,55 @@ export function renderControl(
         </Select>
       );
     }
+
+    case "phone":
+      return (
+        <PhoneField
+          id={id}
+          field={field}
+          value={control.value}
+          onChange={control.onChange}
+          onBlur={control.onBlur}
+          options={options}
+          locale={locale}
+        />
+      );
+
+    case "color":
+      return (
+        <ColorField
+          id={id}
+          field={field}
+          value={control.value}
+          onChange={control.onChange}
+          onBlur={control.onBlur}
+          locale={locale}
+        />
+      );
+
+    case "url":
+      return (
+        <UrlField
+          id={id}
+          field={field}
+          value={control.value}
+          onChange={control.onChange}
+          onBlur={control.onBlur}
+          locale={locale}
+        />
+      );
+
+    case "time":
+      return (
+        <Input
+          id={id}
+          type="time"
+          step={field.withSeconds ? 1 : 60}
+          value={typeof control.value === "string" ? control.value : ""}
+          onChange={(event) => control.onChange(event.target.value)}
+          onBlur={control.onBlur}
+        />
+      );
 
     case "textarea":
       return (

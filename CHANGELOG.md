@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.1.0-alpha.21 — 2026-12-23
+
+- `color` field: native string field with uppercase hex normalization
+  (optional `#`, `#RGB` → `#RRGGBB`, `#RRGGBBAA` with `allowAlpha`), preset
+  swatches (`presets`), hex input and a modal color wheel with brightness and
+  optional alpha sliders. Table `format: "color"` renders a swatch plus hex.
+- `time` field: native time input storing strict `HH:mm` (or `HH:mm:ss` with
+  `withSeconds`), optional `allowEndOfDay` (`24:00` / `24:00:00`), and exported
+  `timeToMinutes` / `minutesToTime` helpers.
+- `url` field: validates `http(s)` URLs, optionally allows same-origin paths
+  with `allowRelative` (rejecting `//`, `javascript:` and control characters),
+  shows a safe preview link, and supports table `format: "url"`.
+- `currency` common field: ISO 4217 catalog (~178 codes) with localized names
+  and symbols, `only`/`exclude`, uppercase normalization, server-generated
+  options, CSV/action validation, and `dashild doctor` catalogue warnings.
+- All three dedicated fields and `currency` share server/client validation and
+  normalization across forms, action forms, `defineFormPage`, direct `save()`,
+  and CSV import; `dashild doctor` warns about invalid color presets.
+- Fix: single-value relation controls render as selects again (they no longer
+  fall through to the phone control).
+- Tests, EN/ES docs, agent skill and examples updated to alpha.21.
+
 ## 0.1.0-alpha.20 — 2026-12-23
 
 - Accessibility: the sidebar content is wrapped in a labeled `<nav>` landmark

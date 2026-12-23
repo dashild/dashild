@@ -24,6 +24,11 @@ import {
   type CommonFieldType,
 } from "./common-fields.js";
 import {
+  isSpecialFieldType,
+  normalizeSpecialField,
+  type SpecialFieldType,
+} from "./field-values.js";
+import {
   mappingContext,
   resolveFieldMapping,
   type MappingContext,
@@ -825,13 +830,12 @@ function applyPresence(
   );
 }
 
-function commonWriteSchema(
+function normalizedWriteSchema(
   definition: FieldDefinition,
   field: FieldMetadata,
   operation: WriteOperation,
   locale: Locale,
 ): z.ZodTypeAny {
-  const type = definition.type as CommonFieldType;
   const required = isRequired(field, definition);
 
   return z.any().optional().transform((value, ctx) => {
@@ -860,7 +864,19 @@ function commonWriteSchema(
       return null;
     }
 
-    const result = normalizeCommonField(type, value, definition, locale);
+    const result = isCommonFieldType(definition.type)
+      ? normalizeCommonField(
+          definition.type as CommonFieldType,
+          value,
+          definition,
+          locale,
+        )
+      : normalizeSpecialField(
+          definition.type as SpecialFieldType,
+          value,
+          definition,
+          locale,
+        );
     if (!result.ok) {
       ctx.addIssue({
         code: "custom",
@@ -895,11 +911,12 @@ export function buildWriteSchema(
     if (!mapping.editable) continue;
 
     if (
-      isCommonFieldType(definition.type) &&
+      (isCommonFieldType(definition.type) ||
+        isSpecialFieldType(definition.type)) &&
       field.kind === "scalar" &&
       field.type === "String"
     ) {
-      shape[field.name] = commonWriteSchema(
+      shape[field.name] = normalizedWriteSchema(
         definition,
         field,
         operation,
@@ -1651,6 +1668,13 @@ function actionFieldError(
       : (result.message ?? translate(locale, "validation.common"));
   }
 
+  if (isSpecialFieldType(field.type)) {
+    const result = normalizeSpecialField(field.type, value, field, locale);
+    return result.ok
+      ? undefined
+      : (result.message ?? translate(locale, "validation.common"));
+  }
+
   if (field.type === "boolean") {
     if (typeof value !== "boolean" && value !== "true" && value !== "false") {
       return translate(locale, "validation.boolean");
@@ -1799,13 +1823,10 @@ export function parseActionInput(
       fieldErrors[field.field] = [error];
       continue;
     }
-    if (isCommonFieldType(field.type)) {
-      const normalized = normalizeCommonField(
-        field.type,
-        value,
-        field,
-        locale,
-      );
+    if (isCommonFieldType(field.type) || isSpecialFieldType(field.type)) {
+      const normalized = isCommonFieldType(field.type)
+        ? normalizeCommonField(field.type, value, field, locale)
+        : normalizeSpecialField(field.type, value, field, locale);
       if (!normalized.ok) {
         fieldErrors[field.field] = [
           normalized.message ?? translate(locale, "validation.common"),

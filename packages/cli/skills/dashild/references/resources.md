@@ -96,6 +96,10 @@ Prisma 7.10, so the new models would be missing.
 | `timezone` | Grouped IANA timezone select (e.g. `Europe/Madrid`) |
 | `country` | Localized ISO 3166-1 alpha-2 select (e.g. `ES`) |
 | `phone` | Country-prefix select + national input; stores E.164 (`+34612345678`) |
+| `currency` | Localized ISO 4217 currency select (e.g. `EUR`) |
+| `color` | Hex input + swatch presets + color-wheel dialog; stores `#RRGGBB` (`#RRGGBBAA` with `allowAlpha`) |
+| `time` | Native time input; stores `HH:mm` (`HH:mm:ss` with `withSeconds`; `24:00` with `allowEndOfDay`) |
+| `url` | URL input + safe preview link; `allowRelative` accepts `/path` |
 
 `rules`: `required`, `min`, `max`, `pattern`. `default` sets an initial value.
 `component` points to a field registered with `registerField`.
@@ -109,12 +113,23 @@ Clearing an optional nonnumeric control in an edit form sends an explicit clear
 (`NULL`, or disconnect for a relation); omitting a field from a partial update
 leaves it unchanged. Required fields reject empty values and explicit `null`.
 
-Common fields (`locale`, `timezone`, `country`, `phone`) are stored in Prisma
-`String` columns. Options are generated on the server in `panel.locale`; limit
-them with `only`/`exclude` (and `defaultCountry` for `phone` without an
-international prefix). Forms, action forms, `defineFormPage`, direct `save()`
-and CSV import all normalize and validate them the same way; `dashild doctor`
-warns about catalog typos. Cities/regions are ordinary text fields.
+Common fields (`locale`, `timezone`, `country`, `phone`, `currency`) are stored
+in Prisma `String` columns. Options are generated on the server in
+`panel.locale`; limit them with `only`/`exclude` (and `defaultCountry` for
+`phone` without an international prefix). Forms, action forms,
+`defineFormPage`, direct `save()` and CSV import all normalize and validate them
+the same way; `dashild doctor` warns about catalog typos. Cities/regions are
+ordinary text fields.
+
+Special string fields (`color`, `time`, `url`) share the same form/action/page/
+CSV normalization:
+- `color`: uppercase hex, optional `#`, expands `#RGB` → `#RRGGBB`; `allowAlpha`
+  enables `#RRGGBBAA`/`#RGBA`; `presets: ["#315FAA", { value, label }]` adds
+  quick swatches. Table `format: "color"` renders swatch + hex.
+- `time`: strict `HH:mm` (`withSeconds` for `HH:mm:ss`), `allowEndOfDay` allows
+  `24:00`/`24:00:00`; helpers `timeToMinutes`/`minutesToTime` are exported.
+- `url`: `http`/`https` only; `allowRelative: true` accepts single-slash `/...`
+  paths and rejects `//`. Table `format: "url"` renders a safe link.
 
 ## Mobile cards
 
@@ -129,7 +144,7 @@ shown.
 
 `field`, `label`, `sortable`, `format`, `cell`, `display`, `tone`, `labels`, `currency`.
 
-- `format`: `text`, `badge`, `number`, `currency`, `date`, `datetime`, `json`.
+- `format`: `text`, `badge`, `number`, `currency`, `date`, `datetime`, `json`, `color`, `url`.
 - `tone`: semantic `info`, `success`, `warning`, `danger`, `neutral`; aliases `accent`, `green`, `muted`, `danger`.
 - `labels`: map raw badge values to text or `{ en, es }` (follows `panel.locale`).
 - `Decimal` values arrive as strings; `format: "currency"` converts them for

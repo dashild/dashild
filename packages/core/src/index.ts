@@ -157,12 +157,22 @@ export interface FieldDefinition {
   rules?: ValidationRules;
   /** Static options for simple select controls (action/page forms). */
   options?: Array<string | { value: string; label?: string }>;
-  /** Restrict a common field (locale/timezone/country/phone) to these values. */
+  /** Restrict a common field (locale/timezone/country/phone/currency) to these values. */
   only?: string[];
   /** Exclude values from a common field catalog. */
   exclude?: string[];
   /** Default country (ISO alpha-2) for phone fields without an international prefix. */
   defaultCountry?: string;
+  /** Color: accept `#RRGGBBAA` in addition to `#RRGGBB`. */
+  allowAlpha?: boolean;
+  /** Color: quick-pick swatches (`#RRGGBB` or labeled entries). */
+  presets?: Array<string | { value: string; label?: string }>;
+  /** URL: accept same-origin paths starting with a single `/`. */
+  allowRelative?: boolean;
+  /** Time: use `HH:mm:ss` instead of `HH:mm`. */
+  withSeconds?: boolean;
+  /** Time: accept `24:00` / `24:00:00` as end of day. */
+  allowEndOfDay?: boolean;
 }
 
 export type ActionPlacement = "header" | "row";
@@ -468,4 +478,5 @@ export { stripeDashboardUrl, type StripeObject } from "./stripe-url.js";
 
 export * from "./widgets.js";
 export * from "./common-fields.js";
+export * from "./field-values.js";
 export * from "./pages.js";

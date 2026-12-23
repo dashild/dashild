@@ -88,8 +88,8 @@ and follows `panel.locale`, so badges do not need a custom cell to translate:
 }
 ```
 
-`format` accepts `badge`, `number`, `currency`, `date`, `datetime`, `json`, or
-`text`. Booleans and enums use `badge` by default. `number` and `currency`
+`format` accepts `badge`, `number`, `currency`, `date`, `datetime`, `json`,
+`color`, `url`, or `text`. Booleans and enums use `badge` by default. `number` and `currency`
 format with the panel locale; for `Decimal` money use
 `format: "currency", currency: "EUR"`. Scalar lists (`String[]`, `Int[]`...)
 render and edit as a JSON array. `cell` points to a component registered with
@@ -161,8 +161,8 @@ form: {
 
 ### Common fields
 
-`locale`, `timezone`, `country`, and `phone` are native field types for
-international data stored in a Prisma `String` column. They render localized
+`locale`, `timezone`, `country`, `phone`, and `currency` are native field types
+for international data stored in a Prisma `String` column. They render localized
 selectors, generate their options on the server (respecting `panel.locale`),
 and reuse the same normalization and validation in forms, action forms, custom
 page forms, direct `save()` calls, and CSV import:
@@ -199,11 +199,14 @@ form: {
   `Europe/Madrid`; options are grouped by region with the current panel
   timezone first.
 - `country` accepts ISO 3166-1 alpha-2 codes and stores uppercase `ES`.
+- `currency` uses the ISO 4217 catalog (~178 active codes), labels each option
+  with its localized name and symbol (`Euro (EUR, €)`), and stores uppercase
+  `EUR`; `only`/`exclude` limit the offered currencies.
 - `phone` renders a country-prefix select plus national number input and stores
   E.164 (`+34612345678`). National-only values use `defaultCountry` (or the sole
   allowed country) as the prefix; validation uses `libphonenumber-js`.
-- `only` and `exclude` restrict languages, zones, countries, or phone countries;
-  `defaultCountry` applies to `phone`. Labels come from
+- `only` and `exclude` restrict languages, zones, countries, phone countries,
+  or currencies; `defaultCountry` applies to `phone`. Labels come from
   `Intl.DisplayNames`/the built-in catalogs in the panel locale.
 - Empty optional common fields clear to `null`; required fields reject blank or
   `null`. Unknown values return field errors on the server, and `dashild doctor`
@@ -213,6 +216,56 @@ form: {
 
 `ActionDefinition.form` and `defineFormPage` fields use the same types; options
 for custom actions are generated on the server automatically.
+
+### Color, time and URL fields
+
+`color`, `time`, and `url` are dedicated scalar field types for `String`
+columns. Like common fields they normalize and validate in forms, action forms,
+custom pages, direct `save()` calls, and CSV import (empty optional values clear
+to `NULL`; required fields reject empty/`null`):
+
+```ts
+form: {
+  fields: [
+    {
+      field: "color",
+      type: "color",
+      allowAlpha: true,
+      presets: ["#315FAA", { value: "#0F766E", label: "Teal" }],
+      rules: { required: true },
+    },
+    {
+      field: "opensAt",
+      type: "time",
+      withSeconds: true,
+      allowEndOfDay: true,
+      rules: { required: true },
+    },
+    { field: "logoUrl", type: "url", allowRelative: true },
+  ],
+}
+```
+
+- `color` normalizes uppercase hex: accepts an optional `#`, expands `#RGB` →
+  `#RRGGBB` (and `#RGBA` → `#RRGGBBAA`), and stores `#RRGGBB` by default.
+  `allowAlpha: true` also allows `#RRGGBBAA`. The control has an editable hex
+  input plus a preview swatch button that opens a modal color wheel (hue ring,
+  saturation, brightness, optional alpha); `presets` accepts hex strings or
+  `{ value, label }` quick swatches. In a table use `format: "color"` to show a
+  swatch plus hex, with the raw text as fallback.
+- `time` renders a native `input[type="time"]`, stores strict `HH:mm` by
+  default (`HH:mm:ss` with `withSeconds: true`), and `allowEndOfDay: true`
+  accepts `24:00` (or `24:00:00`) as end of day. Export helpers
+  `timeToMinutes(value)` and `minutesToTime(minutes, { withSeconds? })` from
+  `@dashild/core` for business-hour math (seconds contribute a fractional
+  minute). There are no time-specific min/max options in v1.
+- `url` accepts `http://` and `https://` URLs and rejects control characters,
+  `javascript:`, and missing hosts. With `allowRelative: true`, same-origin
+  paths starting with a single `/` (e.g. `/media/logo.png`) are also accepted;
+  protocol-relative `//` and relative paths without `/` are rejected. The input
+  shows a safe preview link once valid, and table `format: "url"` renders an
+  external link with `rel="noopener noreferrer"` (or plain text if legacy data
+  is not a valid URL). URLs keep their original casing/path after trimming.
 
 Numeric fields (`Int`, `Float`, `Decimal`, `BigInt`) accept the string a number
 input submits and convert it to the mapped type on the server; direct API
@@ -299,7 +352,7 @@ pnpm dashild doctor
 It parses resources with Babel (without importing Next) and checks models,
 columns, filters, form fields, relations, `policy`, the `policies.ts` entry,
 action handlers, `requires` predicates, common-field catalog restrictions
-(`only`/`exclude`/`defaultCountry`), and duplicate slugs. It always reports
+(`only`/`exclude`/`defaultCountry`), color presets, and duplicate slugs. It always reports
 the file; the line is included when the issue comes from a resource node. Some
 findings are warnings and do not affect the exit code. It exits with code 1 on
 errors, and also when no resource is found. It does not validate presentation

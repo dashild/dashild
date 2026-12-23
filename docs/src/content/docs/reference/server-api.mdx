@@ -37,7 +37,7 @@ export const runtime = createDashildRuntime({
 | --- | --- |
 | `list(resource, raw, user)` | Applies the whitelist, the scope, and the DTO. Returns `{ rows, total, params }`. |
 | `record(resource, id, user)` | One row, scoped and converted, or `null`. |
-| `formOptions(resource, user, recordId?)` | Enum, relation, and localized common-field options (`locale`, `timezone`, `country`, `phone`) for the form. |
+| `formOptions(resource, user, recordId?)` | Enum, relation, and localized common-field options (`locale`, `timezone`, `country`, `phone`, `currency`) for the form. |
 | `filterOptions(resource, user)` | Enum values and relation labels for the filter bar. |
 | `exportCsv(resource, raw, user)` | CSV of the current view (5,000-row cap). |
 | `importCsv(resource, csv, user)` | Creates rows from CSV (1,000-row cap). |
@@ -113,8 +113,13 @@ the same entry point.
 Common-field helpers (`commonFieldOptions`, `commonFieldOptionsFor`,
 `actionFormOptions`, `resolveFormFieldOptions`, `normalizeCommonField`,
 `isCommonFieldType`, `isCommonCatalogValue`, `isCommonFieldAllowed`,
-`splitPhoneNumber`, and `formatPhoneNumber`) are exported from
-`@dashild/core` for server-side callers and custom actions.
+`splitPhoneNumber`, and `formatPhoneNumber`) and special fields
+(`normalizeColor`, `normalizeTime`, `normalizeUrl`, `normalizeSpecialField`,
+`isSpecialFieldType`, `isLinkableUrl`, `timeToMinutes`, and `minutesToTime`) are
+exported from `@dashild/core` for server-side callers and custom actions.
+`normalizeColor`, `normalizeTime`, and `normalizeUrl` return `{ ok, value }` or
+`{ ok: false, message }` and are the same helpers used by `save()`, CSV import,
+`parseActionInput`, and the client form schema.
 
 ## Write hooks
 

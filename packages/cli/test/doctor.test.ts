@@ -436,3 +436,32 @@ test("doctor: warns about common field catalog values and restrictions", () => {
       .every((issue) => issue.severity === "warning"),
   );
 });
+
+test("doctor: warns about color presets and currency catalog values", () => {
+  const source = valid.replace(
+    'form: { fields: [{ field: "name", type: "text" }] },',
+    `form: {
+    fields: [
+      { field: "name", type: "color", presets: ["#12345", { value: "#abc" }] },
+      { field: "name", type: "currency", only: ["eur", "EURO"] },
+    ],
+  },`,
+  );
+
+  const report = analyzeResourceSource(source, "user.ts", metadata);
+  const messages = report.issues.map((issue) => issue.message);
+  assert.ok(
+    messages.some((message) => message.includes('Color preset "#12345"')),
+  );
+  assert.ok(
+    messages.some((message) => message.includes('"EURO" is not a known currency value')),
+  );
+  assert.ok(
+    !messages.some((message) => message.includes('"eur" is not a known currency value')),
+  );
+  assert.ok(
+    report.issues
+      .filter((issue) => issue.message.includes("Color preset") || issue.message.includes("known currency"))
+      .every((issue) => issue.severity === "warning"),
+  );
+});

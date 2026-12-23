@@ -3,7 +3,12 @@ import { parsePhoneNumberFromString, getCountries, getCountryCallingCode, isSupp
 import { translate, type Locale } from "./messages.js";
 import type { ActionDefinition, FieldDefinition } from "./index.js";
 
-export type CommonFieldType = "locale" | "timezone" | "country" | "phone";
+export type CommonFieldType =
+  | "locale"
+  | "timezone"
+  | "country"
+  | "phone"
+  | "currency";
 
 export interface CommonFieldOption {
   value: string;
@@ -356,6 +361,187 @@ export const COMMON_COUNTRIES: readonly string[] = [
   "ZW",
 ];
 
+export const COMMON_CURRENCIES: readonly string[] = [
+  "AED",
+  "AFN",
+  "ALL",
+  "AMD",
+  "AOA",
+  "ARS",
+  "AUD",
+  "AWG",
+  "AZN",
+  "BAM",
+  "BBD",
+  "BDT",
+  "BHD",
+  "BIF",
+  "BMD",
+  "BND",
+  "BOB",
+  "BOV",
+  "BRL",
+  "BSD",
+  "BTN",
+  "BWP",
+  "BYN",
+  "BZD",
+  "CAD",
+  "CDF",
+  "CHE",
+  "CHF",
+  "CHW",
+  "CLF",
+  "CLP",
+  "CNY",
+  "COP",
+  "COU",
+  "CRC",
+  "CUP",
+  "CVE",
+  "CZK",
+  "DJF",
+  "DKK",
+  "DOP",
+  "DZD",
+  "EGP",
+  "ERN",
+  "ETB",
+  "EUR",
+  "FJD",
+  "FKP",
+  "GBP",
+  "GEL",
+  "GHS",
+  "GIP",
+  "GMD",
+  "GNF",
+  "GTQ",
+  "GYD",
+  "HKD",
+  "HNL",
+  "HTG",
+  "HUF",
+  "IDR",
+  "ILS",
+  "INR",
+  "IQD",
+  "IRR",
+  "ISK",
+  "JMD",
+  "JOD",
+  "JPY",
+  "KES",
+  "KGS",
+  "KHR",
+  "KMF",
+  "KPW",
+  "KRW",
+  "KWD",
+  "KYD",
+  "KZT",
+  "LAK",
+  "LBP",
+  "LKR",
+  "LRD",
+  "LSL",
+  "LYD",
+  "MAD",
+  "MDL",
+  "MGA",
+  "MKD",
+  "MMK",
+  "MNT",
+  "MOP",
+  "MRU",
+  "MUR",
+  "MVR",
+  "MWK",
+  "MXN",
+  "MXV",
+  "MYR",
+  "MZN",
+  "NAD",
+  "NGN",
+  "NIO",
+  "NOK",
+  "NPR",
+  "NZD",
+  "OMR",
+  "PAB",
+  "PEN",
+  "PGK",
+  "PHP",
+  "PKR",
+  "PLN",
+  "PYG",
+  "QAR",
+  "RON",
+  "RSD",
+  "RUB",
+  "RWF",
+  "SAR",
+  "SBD",
+  "SCR",
+  "SDG",
+  "SEK",
+  "SGD",
+  "SHP",
+  "SLE",
+  "SOS",
+  "SRD",
+  "SSP",
+  "STN",
+  "SVC",
+  "SYP",
+  "SZL",
+  "THB",
+  "TJS",
+  "TMT",
+  "TND",
+  "TOP",
+  "TRY",
+  "TTD",
+  "TWD",
+  "TZS",
+  "UAH",
+  "UGX",
+  "USD",
+  "USN",
+  "UYI",
+  "UYU",
+  "UYW",
+  "UZS",
+  "VED",
+  "VES",
+  "VND",
+  "VUV",
+  "WST",
+  "XAD",
+  "XAF",
+  "XAG",
+  "XAU",
+  "XBA",
+  "XBB",
+  "XBC",
+  "XBD",
+  "XCD",
+  "XCG",
+  "XDR",
+  "XOF",
+  "XPD",
+  "XPF",
+  "XPT",
+  "XSU",
+  "XTS",
+  "XUA",
+  "XXX",
+  "YER",
+  "ZAR",
+  "ZMW",
+  "ZWG",
+];
+
 const TIMEZONE_FALLBACKS = ["UTC"];
 
 export function supportedTimezones(): string[] {
@@ -377,7 +563,8 @@ export function isCommonFieldType(type: string): type is CommonFieldType {
     type === "locale" ||
     type === "timezone" ||
     type === "country" ||
-    type === "phone"
+    type === "phone" ||
+    type === "currency"
   );
 }
 
@@ -437,7 +624,7 @@ export function resolveFormFieldOptions(
 
 function displayName(
   locale: Locale,
-  type: "language" | "region",
+  type: "language" | "region" | "currency",
   value: string,
 ): string {
   try {
@@ -490,6 +677,12 @@ export function canonicalCountry(input: string): string | undefined {
   return COMMON_COUNTRIES.includes(upper) ? upper : undefined;
 }
 
+export function canonicalCurrency(input: string): string | undefined {
+  const upper = input.trim().toUpperCase();
+  if (!upper) return undefined;
+  return COMMON_CURRENCIES.includes(upper) ? upper : undefined;
+}
+
 function phoneCountries(): string[] {
   return [...getCountries()].filter((code) => isSupportedCountry(code)).sort();
 }
@@ -513,6 +706,8 @@ export function canonicalCommonFieldValue(
       return canonicalCountry(value);
     case "phone":
       return canonicalPhoneCountry(value);
+    case "currency":
+      return canonicalCurrency(value);
   }
 }
 
@@ -526,6 +721,8 @@ function fullCatalog(type: CommonFieldType): string[] {
       return [...COMMON_COUNTRIES];
     case "phone":
       return phoneCountries();
+    case "currency":
+      return [...COMMON_CURRENCIES];
   }
 }
 
@@ -574,6 +771,29 @@ function timezoneOffsetLabel(timezone: string, locale: Locale): string {
   }
 }
 
+function capitalize(value: string): string {
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+function currencyLabel(code: string, locale: Locale): string {
+  const intlLocale = locale === "es" ? "es-ES" : "en-US";
+  const name = capitalize(displayName(locale, "currency", code));
+  let symbol = "";
+  try {
+    symbol =
+      new Intl.NumberFormat(intlLocale, {
+        style: "currency",
+        currency: code,
+      })
+        .formatToParts(0)
+        .find((part) => part.type === "currency")?.value ?? "";
+  } catch {
+    symbol = "";
+  }
+  const details = symbol && symbol.toUpperCase() !== code ? `${code}, ${symbol}` : code;
+  return `${name} (${details})`;
+}
+
 export function commonFieldOptions(
   type: CommonFieldType,
   field: Pick<FieldDefinition, "only" | "exclude">,
@@ -596,6 +816,10 @@ export function commonFieldOptions(
           value,
           label: `${displayName(locale, "region", value)} (+${getCountryCallingCode(value as Parameters<typeof getCountryCallingCode>[0])})`,
         }))
+        .sort((a, b) => a.label.localeCompare(b.label, locale));
+    case "currency":
+      return catalog
+        .map((value) => ({ value, label: currencyLabel(value, locale) }))
         .sort((a, b) => a.label.localeCompare(b.label, locale));
     case "timezone": {
       const current = currentTimezone
@@ -650,6 +874,13 @@ export function normalizeCommonField(
     const canonical = canonicalCountry(raw);
     if (!canonical || !allowed.includes(canonical)) {
       return { ok: false, message: translate(locale, "validation.country") };
+    }
+    return { ok: true, value: canonical };
+  }
+  if (type === "currency") {
+    const canonical = canonicalCurrency(raw);
+    if (!canonical || !allowed.includes(canonical)) {
+      return { ok: false, message: translate(locale, "validation.currency") };
     }
     return { ok: true, value: canonical };
   }

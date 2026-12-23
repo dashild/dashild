@@ -35,8 +35,27 @@ const en = {
   "validation.timezone": "Must be a valid IANA timezone.",
   "validation.country": "Must be a valid ISO country code.",
   "validation.phone": "Must be a valid phone number (E.164).",
+  "validation.currency": "Must be a valid ISO 4217 currency code.",
+  "validation.color": "Must be a valid hex color (#RRGGBB).",
+  "validation.colorAlpha":
+    "Must be a valid hex color (#RRGGBB or #RRGGBBAA).",
+  "validation.time": "Must be a valid time (HH:mm).",
+  "validation.timeSeconds": "Must be a valid time (HH:mm:ss).",
+  "validation.url": "Must be a valid http(s) URL.",
+  "validation.urlRelative":
+    "Must be a valid http(s) URL or a path starting with /.",
   "field.phoneCountry": "Country code",
   "field.phoneNumber": "Phone number",
+  "field.chooseColor": "Choose color",
+  "field.colorTitle": "Pick a color",
+  "field.colorDescription":
+    "Choose a hue on the wheel and adjust brightness and alpha.",
+  "field.colorWheel": "Color wheel",
+  "field.colorHex": "Hex color",
+  "field.colorBrightness": "Brightness",
+  "field.colorOpacity": "Alpha",
+  "field.colorPresets": "Color presets",
+  "field.openUrl": "Open URL",
 
   "error.unique": "This value is already in use.",
   "error.uniqueGeneric": "A record with this data already exists.",
@@ -165,8 +184,27 @@ const es: Record<MessageKey, string> = {
   "validation.timezone": "Debe ser una zona horaria IANA válida.",
   "validation.country": "Debe ser un código de país ISO válido.",
   "validation.phone": "Debe ser un teléfono válido (E.164).",
+  "validation.currency": "Debe ser un código de moneda ISO 4217 válido.",
+  "validation.color": "Debe ser un color hexadecimal válido (#RRGGBB).",
+  "validation.colorAlpha":
+    "Debe ser un color hexadecimal válido (#RRGGBB o #RRGGBBAA).",
+  "validation.time": "Debe ser una hora válida (HH:mm).",
+  "validation.timeSeconds": "Debe ser una hora válida (HH:mm:ss).",
+  "validation.url": "Debe ser una URL http(s) válida.",
+  "validation.urlRelative":
+    "Debe ser una URL http(s) válida o una ruta que empiece por /.",
   "field.phoneCountry": "Prefijo telefónico",
   "field.phoneNumber": "Teléfono",
+  "field.chooseColor": "Elegir color",
+  "field.colorTitle": "Elige un color",
+  "field.colorDescription":
+    "Elige un tono en la rueda y ajusta el brillo y el alfa.",
+  "field.colorWheel": "Rueda cromática",
+  "field.colorHex": "Color hexadecimal",
+  "field.colorBrightness": "Brillo",
+  "field.colorOpacity": "Alfa",
+  "field.colorPresets": "Colores predefinidos",
+  "field.openUrl": "Abrir URL",
 
 
   "error.unique": "Este valor ya está en uso.",

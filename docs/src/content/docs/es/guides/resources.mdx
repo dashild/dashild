@@ -90,8 +90,8 @@ celda propia para traducirse:
 }
 ```
 
-`format` acepta `badge`, `number`, `currency`, `date`, `datetime`, `json` o
-`text`. Los booleanos y enums usan `badge` por defecto. `number` y `currency`
+`format` acepta `badge`, `number`, `currency`, `date`, `datetime`, `json`,
+`color`, `url` o `text`. Los booleanos y enums usan `badge` por defecto. `number` y `currency`
 formatean con el locale del panel; para dinero `Decimal` usa
 `format: "currency", currency: "EUR"`. Las listas escalares (`String[]`,
 `Int[]`...) se muestran y editan como un array JSON. `cell` apunta a un
@@ -166,8 +166,8 @@ Los campos `Bytes` muestran un selector de fichero y se envían en base64.
 
 ### Campos comunes
 
-`locale`, `timezone`, `country` y `phone` son tipos de campo nativos para datos
-internacionales guardados en una columna `String` de Prisma. Renderizan
+`locale`, `timezone`, `country`, `phone` y `currency` son tipos de campo nativos
+para datos internacionales guardados en una columna `String` de Prisma. Renderizan
 selectores localizados, generan sus opciones en el servidor (respetando
 `panel.locale`) y reutilizan la misma normalización y validación en
 formularios, acciones, páginas con formulario, llamadas directas a `save()` e
@@ -205,12 +205,15 @@ form: {
   `Europe/Madrid`; las opciones se agrupan por región con la zona actual del
   panel primero.
 - `country` acepta códigos ISO 3166-1 alpha-2 y guarda `ES` en mayúsculas.
+- `currency` usa el catálogo ISO 4217 (~178 códigos activos), etiqueta cada
+  opción con su nombre y símbolo localizados (`Euro (EUR, €)`) y guarda `EUR`
+  en mayúsculas; `only`/`exclude` limitan las monedas ofrecidas.
 - `phone` muestra un selector de prefijo de país y un campo de número nacional,
   y guarda E.164 (`+34612345678`). Los valores solo nacionales usan
   `defaultCountry` (o el único país permitido) como prefijo; la validación usa
   `libphonenumber-js`.
-- `only` y `exclude` limitan idiomas, zonas, países o países telefónicos;
-  `defaultCountry` aplica a `phone`. Las etiquetas salen de
+- `only` y `exclude` limitan idiomas, zonas, países, países telefónicos o
+  monedas; `defaultCountry` aplica a `phone`. Las etiquetas salen de
   `Intl.DisplayNames`/los catálogos integrados en el locale del panel.
 - Un campo común opcional vacío se limpia a `null`; los obligatorios rechazan
   vacío o `null`. Los valores desconocidos devuelven errores de campo en el
@@ -221,6 +224,57 @@ form: {
 Los campos de `ActionDefinition.form` y `defineFormPage` usan los mismos tipos;
 las opciones de las acciones personalizadas se generan automáticamente en el
 servidor.
+
+### Campos color, time y url
+
+`color`, `time` y `url` son tipos de campo escalares para columnas `String`.
+Igual que los campos comunes, normalizan y validan en formularios, acciones,
+páginas con formulario, llamadas directas a `save()` e importación CSV (un
+opcional vacío se limpia a `NULL`; los obligatorios rechazan vacío/`null`):
+
+```ts
+form: {
+  fields: [
+    {
+      field: "color",
+      type: "color",
+      allowAlpha: true,
+      presets: ["#315FAA", { value: "#0F766E", label: "Verde azulado" }],
+      rules: { required: true },
+    },
+    {
+      field: "opensAt",
+      type: "time",
+      withSeconds: true,
+      allowEndOfDay: true,
+      rules: { required: true },
+    },
+    { field: "logoUrl", type: "url", allowRelative: true },
+  ],
+}
+```
+
+- `color` normaliza hexadecimal en mayúsculas: acepta `#` opcional, expande
+  `#RGB` → `#RRGGBB` (y `#RGBA` → `#RRGGBBAA`) y guarda `#RRGGBB` por defecto.
+  `allowAlpha: true` permite también `#RRGGBBAA`. El control tiene un campo hex
+  editable y un botón de vista previa que abre un modal con rueda cromática
+  (matiz, saturación, brillo y alfa opcional); `presets` acepta cadenas hex o
+  `{ value, label }`. En la tabla usa `format: "color"` para mostrar swatch y
+  hex, con el texto original como respaldo.
+- `time` muestra un `input[type="time"]` nativo, guarda `HH:mm` estricto por
+  defecto (`HH:mm:ss` con `withSeconds: true`), y `allowEndOfDay: true` acepta
+  `24:00` (o `24:00:00`) como fin del día. Exporta `timeToMinutes(value)` y
+  `minutesToTime(minutes, { withSeconds? })` desde `@dashild/core` para calcular
+  horarios (los segundos aportan un minuto fraccionario). No hay `min`/`max`
+  específicos de hora en v1.
+- `url` acepta URLs `http://` y `https://` y rechaza caracteres de control,
+  `javascript:` y hosts ausentes. Con `allowRelative: true` también acepta rutas
+  del mismo origen que empiezan por una sola `/` (por ejemplo
+  `/media/logo.png`); se rechazan `//` protocol-relative y rutas relativas sin
+  `/`. El input muestra un enlace de vista previa cuando es válido, y
+  `format: "url"` en la tabla renderiza un enlace externo con
+  `rel="noopener noreferrer"` (o texto plano si datos antiguos no son URLs
+  válidas). La URL conserva mayúsculas y ruta originales tras recortar espacios.
 
 Los campos numéricos (`Int`, `Float`, `Decimal`, `BigInt`) aceptan la cadena que
 envía un input numérico y la convierten al tipo mapeado en el servidor; una
@@ -311,8 +365,8 @@ pnpm dashild doctor
 Parsea los recursos con Babel (sin importar Next) y comprueba modelos, columnas,
 filtros, campos de formulario, relaciones, `policy`, la entrada de
 `policies.ts`, handlers de acciones, predicados `requires`, restricciones de
-catálogo de campos comunes (`only`/`exclude`/`defaultCountry`) y slugs
-duplicados.
+catálogo de campos comunes (`only`/`exclude`/`defaultCountry`), presets de color
+y slugs duplicados.
 Siempre indica el fichero; la línea se incluye cuando el problema viene de un
 nodo del recurso. Algunos hallazgos son avisos y no afectan al código de salida.
 Sale con código 1 ante errores, y también cuando no encuentra ningún recurso. No

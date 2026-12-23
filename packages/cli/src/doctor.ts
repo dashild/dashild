@@ -22,6 +22,8 @@ import {
   isCommonCatalogValue,
   isCommonFieldAllowed,
   isCommonFieldType,
+  isSpecialFieldType,
+  normalizeColor,
   type DashildMetadata,
   type FieldMetadata,
   type Locale,
@@ -157,6 +159,38 @@ function readStringList(
   return { values, valid };
 }
 
+function colorPresetValues(value: Expression | undefined): {
+  values: string[];
+  valid: boolean;
+} | undefined {
+  if (!value) return undefined;
+  const expression = unwrapExpression(value);
+  if (!expression || expression.type !== "ArrayExpression") {
+    return { values: [], valid: false };
+  }
+  const values: string[] = [];
+  let valid = true;
+  for (const element of expression.elements) {
+    if (element === null || element.type === "SpreadElement") {
+      valid = false;
+      continue;
+    }
+    const item = unwrapExpression(element);
+    if (item?.type === "StringLiteral") {
+      values.push(item.value);
+      continue;
+    }
+    const object = asObject(item);
+    const presetValue = stringField(object, "value");
+    if (presetValue !== undefined) {
+      values.push(presetValue);
+    } else {
+      valid = false;
+    }
+  }
+  return { values, valid };
+}
+
 function commonFieldIssues(
   file: string,
   entry: ObjectExpression,
@@ -167,8 +201,10 @@ function commonFieldIssues(
   const onlyNode = objectProperty(entry, "only");
   const excludeNode = objectProperty(entry, "exclude");
   const defaultCountryNode = objectProperty(entry, "defaultCountry");
+  const common = Boolean(type && isCommonFieldType(type));
+  const special = Boolean(type && isSpecialFieldType(type));
 
-  if (!type || !isCommonFieldType(type)) {
+  if (!type || (!common && !special)) {
     if (defaultCountryNode) {
       issues.push({
         severity: "warning",
@@ -188,9 +224,52 @@ function commonFieldIssues(
       severity: "warning",
       file,
       line: lineOf(entry),
-      message: `Common field type "${type}" expects a String scalar column (${field.name} is ${field.type}).`,
+      message: `Field type "${type}" expects a String scalar column (${field.name} is ${field.type}).`,
     });
   }
+
+  if (special) {
+    if (defaultCountryNode) {
+      issues.push({
+        severity: "warning",
+        file,
+        line: lineOf(defaultCountryNode),
+        message: '"defaultCountry" is only used on phone fields.',
+      });
+    }
+    if (type === "color") {
+      const presetsNode = objectProperty(entry, "presets");
+      const allowAlphaNode = unwrapExpression(objectProperty(entry, "allowAlpha"));
+      const allowAlpha =
+        allowAlphaNode?.type === "BooleanLiteral" && allowAlphaNode.value;
+      const presets = colorPresetValues(presetsNode);
+      if (presets) {
+        if (!presets.valid) {
+          issues.push({
+            severity: "warning",
+            file,
+            line: lineOf(presetsNode),
+            message: '"presets" should be an array of hex colors or { value, label } entries.',
+          });
+        }
+        for (const value of presets.values) {
+          if (!normalizeColor(value, { allowAlpha }, "en").ok) {
+            issues.push({
+              severity: "warning",
+              file,
+              line: lineOf(presetsNode),
+              message: `Color preset "${value}" is not a valid ${
+                allowAlpha ? "hex color (#RRGGBB or #RRGGBBAA)" : "hex color (#RRGGBB)"
+              }.`,
+            });
+          }
+        }
+      }
+    }
+    return;
+  }
+
+  if (!isCommonFieldType(type)) return;
 
   const only = readStringList(onlyNode);
   const exclude = readStringList(excludeNode);
@@ -222,7 +301,9 @@ function commonFieldIssues(
                 ? "Use an IANA timezone such as Europe/Madrid or UTC."
                 : type === "country"
                   ? "Use an ISO 3166-1 alpha-2 code such as ES or US."
-                  : "Use an ISO 3166-1 alpha-2 country code such as ES or US.",
+                  : type === "currency"
+                    ? "Use an ISO 4217 code such as EUR or USD."
+                    : "Use an ISO 3166-1 alpha-2 country code such as ES or US.",
         });
       }
     }

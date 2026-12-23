@@ -2,11 +2,15 @@ import { z } from "zod";
 
 import {
   isCommonFieldType,
+  isSpecialFieldType,
   normalizeCommonField,
+  normalizeSpecialField,
   translate,
+  type CommonFieldType,
   type FieldDefinition,
   type Locale,
   type ResourceDefinition,
+  type SpecialFieldType,
 } from "@dashild/core";
 
 import { toMinorUnits, unitScale } from "../units.js";
@@ -71,8 +75,8 @@ function buildFieldSchema(
   const messages = MESSAGES[locale];
   let schema: z.ZodTypeAny;
 
-  if (isCommonFieldType(field.type)) {
-    const commonType = field.type;
+  if (isCommonFieldType(field.type) || isSpecialFieldType(field.type)) {
+    const fieldType = field.type;
     const required = field.rules?.required ?? field.required;
     return z.any().optional().transform((value, ctx) => {
       const blank =
@@ -89,7 +93,19 @@ function buildFieldSchema(
         }
         return "";
       }
-      const result = normalizeCommonField(commonType, value, field, locale);
+      const result = isCommonFieldType(fieldType)
+        ? normalizeCommonField(
+            fieldType as CommonFieldType,
+            value,
+            field,
+            locale,
+          )
+        : normalizeSpecialField(
+            fieldType as SpecialFieldType,
+            value,
+            field,
+            locale,
+          );
       if (!result.ok) {
         ctx.addIssue({
           code: "custom",

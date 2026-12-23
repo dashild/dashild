@@ -1,4 +1,9 @@
-import type { ColumnDefinition, Locale } from "@dashild/core";
+import {
+  isLinkableUrl,
+  normalizeColor,
+  type ColumnDefinition,
+  type Locale,
+} from "@dashild/core";
 
 import { Badge } from "../ui/badge.js";
 import { unitScale } from "../units.js";
@@ -103,6 +108,35 @@ export function formatCell(
         dateStyle: "medium",
         timeZone: dateTimeZone,
       }).format(new Date(String(value)));
+    case "color": {
+      const raw = String(value);
+      const normalized = normalizeColor(raw, { allowAlpha: true }, locale);
+      if (!normalized.ok || !normalized.value) return raw;
+      return (
+        <span className="inline-flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="inline-block size-4 shrink-0 rounded-sm border border-border"
+            style={{ backgroundColor: normalized.value }}
+          />
+          <code className="font-mono text-xs">{normalized.value}</code>
+        </span>
+      );
+    }
+    case "url": {
+      const raw = String(value);
+      if (!isLinkableUrl(raw)) return raw;
+      const external = /^https?:\/\//i.test(raw);
+      return (
+        <a
+          href={raw}
+          className="break-all text-primary underline underline-offset-4 hover:text-primary/80"
+          {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+        >
+          {raw}
+        </a>
+      );
+    }
     case "json":
       return (
         <code className="text-xs text-muted-foreground">

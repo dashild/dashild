@@ -40,7 +40,9 @@ export type FieldFormat =
   | "currency"
   | "date"
   | "datetime"
-  | "json";
+  | "json"
+  | "color"
+  | "url";
 
 /** Control de entrada por defecto. */
 export type FieldType =
@@ -60,7 +62,11 @@ export type FieldType =
   | "locale"
   | "timezone"
   | "country"
-  | "phone";
+  | "phone"
+  | "currency"
+  | "color"
+  | "time"
+  | "url";
 
 /** Operation that determines schema presence. */
 export type Operation = "create" | "update";
