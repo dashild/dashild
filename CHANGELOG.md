@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.0-alpha.22 — 2026-12-23
+
+- Header theme menu: `SiteHeader` now renders an accessible dropdown with
+  System, Light and Dark options (current mode marked) instead of a single
+  toggling button. Choosing an option submits `mode` and `next` to the same
+  `themeAction`, so apps can select a mode directly.
+- New i18n keys `shell.theme`, `shell.themeSystem`, `shell.themeLight` and
+  `shell.themeDark` (EN/ES); `shell.changeTheme` remains the trigger label.
+- `dashild init`, examples and EN/ES docs persist the submitted `mode` while
+  keeping the old cycling fallback for existing apps.
+
 ## 0.1.0-alpha.21 — 2026-12-23
 
 - `color` field: native string field with uppercase hex normalization

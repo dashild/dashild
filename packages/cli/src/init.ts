@@ -1316,8 +1316,15 @@ const THEME_COOKIE = "dashild_theme";
 export async function toggleTheme(formData: FormData): Promise<void> {
   const store = await cookies();
   const current = store.get(THEME_COOKIE)?.value;
+  const requested = formData.get("mode");
   const next =
-    current === "dark" ? "system" : current === "system" ? "light" : "dark";
+    requested === "light" || requested === "dark" || requested === "system"
+      ? requested
+      : current === "dark"
+        ? "system"
+        : current === "system"
+          ? "light"
+          : "dark";
 
   store.set(THEME_COOKIE, next, {
     httpOnly: false,

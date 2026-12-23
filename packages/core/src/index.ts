@@ -303,7 +303,7 @@ export interface PanelBrand {
 export interface PanelTheme {
   /** Initial mode. The user can switch it when `toggle` is true. */
   defaultMode?: "light" | "dark" | "system";
-  /** Show the light/dark toggle in the header. */
+  /** Show the theme menu (system, light, dark) in the header. */
   toggle?: boolean;
   /** Paleta primaria de shadcn. */
   primary?: PanelColor;

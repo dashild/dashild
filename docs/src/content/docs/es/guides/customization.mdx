@@ -97,12 +97,15 @@ etiqueta localizada «Panel».
 
 ### Conmutador de tema
 
-`theme.toggle: true` muestra el conmutador solo si la ruta pasa también una
-server action `themeAction`. La ruta que genera `dashild init` ya la cablea: lee
-la cookie `dashild_theme` para el modo inicial y pasa `toggleTheme`, que alterna
-`light` → `dark` → `system` y escribe la cookie.
+`theme.toggle: true` muestra en el header un menú de tema (Sistema, Claro,
+Oscuro) solo si la ruta pasa también una server action `themeAction`. Al
+elegir una opción se envían `mode` (`system` | `light` | `dark`) y `next` a la
+acción. La ruta que genera `dashild init` ya la cablea: lee la cookie
+`dashild_theme` para el modo inicial y su `toggleTheme` escribe en la cookie el
+modo elegido. Las acciones antiguas que ignoran `mode` y alternan el valor
+actual siguen funcionando.
 
-En una instalación manual sin ese cableado, el conmutador se oculta. Añade una
+En una instalación manual sin ese cableado, el menú se oculta. Añade una
 acción como la generada y pásala a `AdminPage`:
 
 ```tsx
