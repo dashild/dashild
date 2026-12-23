@@ -50,6 +50,8 @@ interface ResourceTableProps {
   allowedActions?: string[];
   /** Options for enum and relation filters, resolved on the server. */
   filterOptions?: Record<string, FormOption[]>;
+  /** Common-field options for custom action forms, keyed by action name. */
+  actionOptions?: Record<string, Record<string, FormOption[]>>;
   exportAction?: ExportAction;
   importAction?: ImportAction;
   deleteAction: DeleteAction;
@@ -69,6 +71,7 @@ export function ResourceTable({
   canDelete = true,
   allowedActions,
   filterOptions,
+  actionOptions,
   exportAction,
   importAction,
   deleteAction,
@@ -193,6 +196,7 @@ export function ResourceTable({
                 slug={resource.navigation.slug}
                 runAction={runAction}
                 locale={locale}
+                options={actionOptions?.[action.name]}
               />
             ),
           )}
@@ -301,6 +305,7 @@ export function ResourceTable({
             actions={rowActions}
             deleteAction={deleteAction}
             runAction={runAction}
+            actionOptions={actionOptions}
             layout={cardLayout}
           />
           <div className="hidden md:block">
@@ -313,6 +318,7 @@ export function ResourceTable({
               actions={rowActions}
               deleteAction={deleteAction}
               runAction={runAction}
+              actionOptions={actionOptions}
             />
           </div>
         </>
@@ -326,6 +332,7 @@ export function ResourceTable({
           actions={rowActions}
           deleteAction={deleteAction}
           runAction={runAction}
+          actionOptions={actionOptions}
         />
       )}
 

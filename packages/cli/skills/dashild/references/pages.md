@@ -29,7 +29,8 @@ Register it in `panel.ts` under `pages: [calendarPage]` (separate from
 ## Contract
 
 - `slug` is one URL segment under `panel.path` (`/admin/<slug>`).
-- `label`, `icon`, `group` feed the sidebar; pages share resource groups.
+- `label`, `icon`, `group`, `order` feed the sidebar; pages share resource
+  groups and merge with Dashboard/resources in the same group.
 - `canView({ user, locale })` runs on the server every request. Returning false
   hides the nav item and makes a direct visit 404. It defaults to allowing any
   signed-in user.
@@ -65,5 +66,7 @@ export async function updateClinicSettings(formData: FormData) {
 Use `defineFormPage` / `PageForm` from `@dashild/admin` for settings and
 singleton forms instead of hand-writing markup. The action receives `FormData`
 and must authorize on the server; it may return `void`, redirect, or
-`SaveResult` for field/root errors and success feedback. `render` remains
-available for custom layouts.
+`SaveResult` for field/root errors and success feedback. `defineFormPage`
+resolves options for common fields (`locale`, `timezone`, `country`, `phone`)
+from `context.locale`/`context.timezone`, including inside action forms and CSV
+imports. `render` remains available for custom layouts.

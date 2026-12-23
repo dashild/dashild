@@ -28,6 +28,7 @@ export const runtime = createDashildRuntime({
   resources: panel.resources,
   policies,
   locale: panel.locale,
+  timezone: panel.timezone,
   actions: resourceActions,
 });
 ```
@@ -36,7 +37,7 @@ export const runtime = createDashildRuntime({
 | --- | --- |
 | `list(resource, raw, user)` | Applies the whitelist, the scope, and the DTO. Returns `{ rows, total, params }`. |
 | `record(resource, id, user)` | One row, scoped and converted, or `null`. |
-| `formOptions(resource, user, recordId?)` | Enum values and relation options for the form. |
+| `formOptions(resource, user, recordId?)` | Enum, relation, and localized common-field options (`locale`, `timezone`, `country`, `phone`) for the form. |
 | `filterOptions(resource, user)` | Enum values and relation labels for the filter bar. |
 | `exportCsv(resource, raw, user)` | CSV of the current view (5,000-row cap). |
 | `importCsv(resource, csv, user)` | Creates rows from CSV (1,000-row cap). |
@@ -96,16 +97,24 @@ server code so the policy is applied once per request.
 | `flattenZodError(error)` | Field-indexed messages for the form. |
 | `coerceRecordId(field, value)` | Casts a route id to the model's id type. |
 | `formatPrismaError(error, locale)` | Maps P2002 unique conflicts, P2003 relation conflicts, and P2025 missing records to field errors or a message; other codes use the generic write error. |
-| `parseActionInput(action, values, locale?)` | Validates action form declarations (required, types, options, pattern/length/numeric bounds with minor-unit scaling, unknown fields) before handlers run; returns `{ ok, data }` or `{ fieldErrors }`. |
+| `parseActionInput(action, values, locale?)` | Validates and normalizes action form declarations (required, types, options, pattern/length/numeric bounds with minor-unit scaling, common fields, unknown fields) before handlers run; returns `{ ok, data }` or `{ fieldErrors }`. |
 
 ## Types
 
-`DashboardRuntimeOptions` accepts `timezone` (IANA, default UTC) for date
-filters; `runAction` validates declared action forms with `parseActionInput`
-before invoking handlers. `DashboardRuntimeOptions`, `DashboardRuntime`, `ResolvedPolicy`,
-`PolicyResolution`, `NormalizedListParams`, `ListQuery`, `FormOption`,
-`RelationManagerData`, `RelationActionInput`, `RuntimeSaveResult`, and
-`WriteError` are exported from the same entry point.
+`DashboardRuntimeOptions` accepts `locale` and `timezone` (IANA, default UTC)
+for localized form options and date filters; `runAction` validates and
+normalizes declared action forms with `parseActionInput` before invoking
+handlers. `DashboardRuntimeOptions`, `DashboardRuntime`, `ResolvedPolicy`,
+`PolicyResolution`, `NormalizedListParams`, `ListQuery`, `FormOption` (with an
+optional `group` for grouping long lists), `RelationManagerData`,
+`RelationActionInput`, `RuntimeSaveResult`, and `WriteError` are exported from
+the same entry point.
+
+Common-field helpers (`commonFieldOptions`, `commonFieldOptionsFor`,
+`actionFormOptions`, `resolveFormFieldOptions`, `normalizeCommonField`,
+`isCommonFieldType`, `isCommonCatalogValue`, `isCommonFieldAllowed`,
+`splitPhoneNumber`, and `formatPhoneNumber`) are exported from
+`@dashild/core` for server-side callers and custom actions.
 
 ## Write hooks
 

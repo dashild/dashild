@@ -11,7 +11,7 @@ import {
   SidebarRail,
 } from "../ui/sidebar.js";
 
-import type { Locale, PanelBrand } from "@dashild/core";
+import { translate, type Locale, type PanelBrand } from "@dashild/core";
 
 import { BrandMark } from "./brand-mark.js";
 import { NavMain, type NavGroup } from "./nav-main.js";
@@ -65,7 +65,11 @@ export function AppSidebar({
 
   return (
     <Sidebar collapsible={collapsible}>
-      <SidebarHeader>
+      <nav
+        aria-label={translate(locale, "shell.navigation")}
+        className="flex size-full min-h-0 flex-1 flex-col"
+      >
+        <SidebarHeader>
         {switchOrganization && organizations ? (
           <OrganizationSwitcher
             organizations={organizations}
@@ -102,7 +106,8 @@ export function AppSidebar({
           locale={locale}
           accountHref={accountHref}
         />
-      </SidebarFooter>
+        </SidebarFooter>
+      </nav>
       <SidebarRail />
     </Sidebar>
   );

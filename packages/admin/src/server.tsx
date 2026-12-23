@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import type { ComponentType, ReactNode } from "react";
 
 import {
+  actionFormOptions,
   assertUniquePanelSlugs,
   isBuiltInAction,
   resolveFormActions,
@@ -151,34 +152,106 @@ export async function AdminPage<TUser extends CurrentUser>({
       ? `${panel.path}/${resource.navigation.slug}`
       : panel.path;
 
-  const groupsMap = new Map<string, NavGroup>();
+  const navigation = panel.navigation?.dashboard ?? {};
+  const groupsMap = new Map<
+    string,
+    {
+      label: string;
+      entries: Array<{
+        label: string;
+        url: string;
+        icon?: string;
+        kind: "resource" | "page" | "dashboard";
+        order: number;
+        sequence: number;
+      }>;
+    }
+  >();
+  let entrySequence = 0;
+  const addNavigationEntry = (
+    groupLabel: string,
+    entry: {
+      label: string;
+      url: string;
+      icon?: string;
+      kind: "resource" | "page" | "dashboard";
+      order: number;
+    },
+  ) => {
+    const group = groupsMap.get(groupLabel) ?? {
+      label: groupLabel,
+      entries: [],
+    };
+    group.entries.push({ ...entry, sequence: entrySequence++ });
+    groupsMap.set(groupLabel, group);
+  };
+
+  if (navigation.show !== false) {
+    addNavigationEntry(navigation.group ?? translate(locale, "shell.panel"), {
+      label: navigation.label ?? translate(locale, "shell.dashboard"),
+      url: panel.path,
+      icon: navigation.icon ?? "layout-dashboard",
+      kind: "dashboard",
+      order: navigation.order ?? 0,
+    });
+  }
   for (const entry of panel.resources) {
-    const label = entry.navigation.group ?? "General";
-    const group = groupsMap.get(label) ?? { label, resources: [] };
-    group.resources.push({
+    addNavigationEntry(entry.navigation.group ?? "General", {
       label: entry.navigation.label,
       url: `${panel.path}/${entry.navigation.slug}`,
-      icon: entry.navigation.icon,
+      ...(entry.navigation.icon ? { icon: entry.navigation.icon } : {}),
+      kind: "resource",
+      order: entry.navigation.order ?? 0,
     });
-    groupsMap.set(label, group);
   }
   for (const entry of pageEntries) {
     if (!entry.visible) continue;
-    const label = entry.definition.group ?? "General";
-    const group = groupsMap.get(label) ?? { label, resources: [] };
-    group.resources.push({
+    addNavigationEntry(entry.definition.group ?? "General", {
       label: entry.definition.label,
       url: `${panel.path}/${entry.definition.slug}`,
-      icon: entry.definition.icon,
+      ...(entry.definition.icon ? { icon: entry.definition.icon } : {}),
       kind: "page",
+      order: entry.definition.order ?? 0,
     });
-    groupsMap.set(label, group);
   }
-  const groups = [...groupsMap.values()];
+
+  const groups: NavGroup[] = [...groupsMap.values()].map((group) => ({
+    label: group.label,
+    resources: [...group.entries]
+      .sort(
+        (left, right) =>
+          left.order - right.order || left.sequence - right.sequence,
+      )
+      .map((entry) => ({
+        label: entry.label,
+        url: entry.url,
+        ...(entry.icon ? { icon: entry.icon } : {}),
+        kind: entry.kind,
+      })),
+  }));
+  const preferredGroups = panel.navigation?.groups ?? [];
+  if (preferredGroups.length > 0) {
+    const groupOrder = new Map<string, number>();
+    preferredGroups.forEach((label, index) => {
+      if (!groupOrder.has(label)) groupOrder.set(label, index);
+    });
+    groups.sort((left, right) => {
+      const leftOrder = groupOrder.get(left.label);
+      const rightOrder = groupOrder.get(right.label);
+      if (leftOrder !== undefined && rightOrder !== undefined) {
+        return leftOrder - rightOrder;
+      }
+      if (leftOrder !== undefined) return -1;
+      if (rightOrder !== undefined) return 1;
+      return 0;
+    });
+  }
+
   const pageContent = page
     ? await page.render({
         user,
         locale,
+        timezone: panel.timezone,
         path: panel.path,
         searchParams: raw,
       })
@@ -219,12 +292,14 @@ export async function AdminPage<TUser extends CurrentUser>({
             widgets={widgets}
             path={panel.path}
             locale={locale}
+            home={panel.home}
           />
         ) : second === "create" ? (
           <ResourceFormPage
             runtime={runtime}
             resource={resource}
             locale={locale}
+            timezone={panel.timezone}
             user={user}
             policies={policies}
             saveAction={saveAction}
@@ -238,6 +313,7 @@ export async function AdminPage<TUser extends CurrentUser>({
             resource={resource}
             id={second}
             locale={locale}
+            timezone={panel.timezone}
             user={user}
             policies={policies}
             saveAction={saveAction}
@@ -262,6 +338,7 @@ export async function AdminPage<TUser extends CurrentUser>({
             resource={resource}
             raw={raw}
             locale={locale}
+            timezone={panel.timezone}
             user={user}
             policies={policies}
             deleteAction={deleteAction}
@@ -438,6 +515,7 @@ async function ResourceContent<TUser extends CurrentUser>({
   resource,
   raw,
   locale,
+  timezone,
   user,
   policies,
   deleteAction,
@@ -450,6 +528,7 @@ async function ResourceContent<TUser extends CurrentUser>({
   resource: ResourceDefinition;
   raw: SearchParams;
   locale: Locale;
+  timezone?: string;
   user: TUser;
   policies: PoliciesDefinition<TUser>;
   deleteAction: DeleteAction;
@@ -476,10 +555,16 @@ async function ResourceContent<TUser extends CurrentUser>({
   const filterOptions = resource.table.filters?.length
     ? await runtime.filterOptions(resource, user)
     : {};
+  const actionOptions = actionFormOptions(
+    resolveTableActions(resource, locale),
+    locale,
+    timezone,
+  );
 
   return (
     <ResourceTable
       resource={resource}
+      actionOptions={actionOptions}
       rows={data.rows}
       total={data.total}
       params={data.params}
@@ -504,6 +589,7 @@ async function ResourceFormPage<TUser extends CurrentUser>({
   resource,
   id,
   locale,
+  timezone,
   user,
   policies,
   saveAction,
@@ -515,6 +601,7 @@ async function ResourceFormPage<TUser extends CurrentUser>({
   resource: ResourceDefinition;
   id?: string;
   locale: Locale;
+  timezone?: string;
   user: TUser;
   policies: PoliciesDefinition<TUser>;
   saveAction: SaveAction;
@@ -553,6 +640,8 @@ async function ResourceFormPage<TUser extends CurrentUser>({
       : translate(locale, "shell.editTitle", {
           label: resource.navigation.label,
         });
+  const formActions = resolveFormActions(resource, locale);
+  const actionOptions = actionFormOptions(formActions, locale, timezone);
 
   return (
     <div className="flex flex-col gap-6">
@@ -569,7 +658,8 @@ async function ResourceFormPage<TUser extends CurrentUser>({
         id={id}
         values={values}
         options={options}
-        actions={resolveFormActions(resource, locale)}
+        actions={formActions}
+        actionOptions={actionOptions}
         saveAction={saveAction}
         runAction={runAction}
         locale={locale}

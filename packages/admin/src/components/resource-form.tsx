@@ -24,7 +24,9 @@ import { Input } from "../ui/input.js";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "../ui/select.js";
@@ -38,6 +40,7 @@ import type { FormOption, RunAction, SaveAction } from "../types.js";
 import { useRegistry } from "../registry.js";
 import { ActionButton } from "./action-button.js";
 import { BytesField } from "./bytes-field.js";
+import { PhoneField } from "./phone-field.js";
 import { RelationMultiSelect } from "./relation-multi-select.js";
 
 interface ResourceFormProps {
@@ -48,6 +51,7 @@ interface ResourceFormProps {
   values?: Record<string, unknown> | null;
   options: Record<string, FormOption[]>;
   actions: ActionDefinition[];
+  actionOptions?: Record<string, Record<string, FormOption[]>>;
   saveAction: SaveAction;
   runAction: RunAction;
   locale?: Locale;
@@ -154,6 +158,7 @@ export function ResourceForm({
   values,
   options,
   actions,
+  actionOptions,
   saveAction,
   runAction,
   locale,
@@ -287,12 +292,44 @@ export function ResourceForm({
                 getValues={() => form.getValues()}
                 runAction={runAction}
                 locale={locale}
+                options={actionOptions?.[action.name]}
               />
             );
           })}
         </div>
       </FieldGroup>
     </form>
+  );
+}
+
+function SelectOptions({ options }: { options: FormOption[] }) {
+  const groups = new Map<string, FormOption[]>();
+  for (const option of options) {
+    const key = option.group ?? "";
+    const list = groups.get(key) ?? [];
+    list.push(option);
+    groups.set(key, list);
+  }
+
+  const renderItem = (option: FormOption) => (
+    <SelectItem key={option.value} value={option.value}>
+      {option.label}
+    </SelectItem>
+  );
+
+  if (groups.size === 1 && groups.has("")) {
+    return <>{options.map(renderItem)}</>;
+  }
+
+  return (
+    <>
+      {[...groups.entries()].map(([group, items]) => (
+        <SelectGroup key={group}>
+          {group ? <SelectLabel>{group}</SelectLabel> : null}
+          {items.map(renderItem)}
+        </SelectGroup>
+      ))}
+    </>
   );
 }
 
@@ -334,8 +371,25 @@ export function renderControl(
       }
       // Single relation uses the same select control.
       // falls through
-    case "select": {
+    case "phone":
+      return (
+        <PhoneField
+          id={id}
+          field={field}
+          value={control.value}
+          onChange={control.onChange}
+          onBlur={control.onBlur}
+          options={options}
+          locale={locale}
+        />
+      );
+
+    case "select":
+    case "locale":
+    case "timezone":
+    case "country": {
       const none = "__none__";
+      const required = field.rules?.required ?? field.required;
       return (
         <Select
           value={
@@ -351,14 +405,10 @@ export function renderControl(
             <SelectValue placeholder={translate(locale, "shell.selectOption")} />
           </SelectTrigger>
           <SelectContent>
-            {field.rules?.required ? null : (
+            {required ? null : (
               <SelectItem value={none}>{translate(locale, "shell.noValue")}</SelectItem>
             )}
-            {options.map((option) => (
-              <SelectItem key={option.value} value={option.value}>
-                {option.label}
-              </SelectItem>
-            ))}
+            <SelectOptions options={options} />
           </SelectContent>
         </Select>
       );

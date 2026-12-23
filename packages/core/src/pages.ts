@@ -5,6 +5,8 @@ import type { CurrentUser, PanelDefinition } from "./index.js";
 export interface PageRenderContext {
   user: CurrentUser;
   locale: Locale;
+  /** Panel timezone (IANA), for server-side defaults. */
+  timezone?: string;
   /** Panel route prefix, for example `/admin`. */
   path: string;
   /** The request's search parameters, already resolved by Next.js. */
@@ -32,6 +34,8 @@ export interface PageDefinition {
   label: string;
   icon?: string;
   group?: string;
+  /** Order inside its sidebar group; lower first, defaults to 0. */
+  order?: number;
   /**
    * Server-side authorization. Return false to hide the page from navigation
    * and to reject direct requests to its URL. Defaults to allowing any signed-in

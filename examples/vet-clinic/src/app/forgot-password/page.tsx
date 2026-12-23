@@ -13,7 +13,9 @@ export default function ForgotPasswordPage() {
     <main className="flex min-h-svh items-center justify-center p-6">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle>Forgot password</CardTitle>
+          <CardTitle asChild>
+            <h1>Forgot password</h1>
+          </CardTitle>
           <CardDescription>
             Enter your email and we will send you a reset link.
           </CardDescription>

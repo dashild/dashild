@@ -30,6 +30,13 @@ const en = {
   "validation.boolean": "Must be true or false.",
   "validation.json": "Invalid JSON.",
   "validation.unknownField": "Unexpected field.",
+  "validation.common": "Must be a text value.",
+  "validation.locale": "Must be a supported locale.",
+  "validation.timezone": "Must be a valid IANA timezone.",
+  "validation.country": "Must be a valid ISO country code.",
+  "validation.phone": "Must be a valid phone number (E.164).",
+  "field.phoneCountry": "Country code",
+  "field.phoneNumber": "Phone number",
 
   "error.unique": "This value is already in use.",
   "error.uniqueGeneric": "A record with this data already exists.",
@@ -48,6 +55,7 @@ const en = {
 
   "shell.dashboard": "Dashboard",
   "shell.panel": "Panel",
+  "shell.navigation": "Panel navigation",
   "shell.list": "List",
   "shell.administration": "Administration",
   "shell.account": "My account",
@@ -152,6 +160,14 @@ const es: Record<MessageKey, string> = {
   "validation.boolean": "Debe ser verdadero o falso.",
   "validation.json": "JSON no válido.",
   "validation.unknownField": "Campo no permitido.",
+  "validation.common": "Debe ser un valor de texto.",
+  "validation.locale": "Debe ser un locale admitido.",
+  "validation.timezone": "Debe ser una zona horaria IANA válida.",
+  "validation.country": "Debe ser un código de país ISO válido.",
+  "validation.phone": "Debe ser un teléfono válido (E.164).",
+  "field.phoneCountry": "Prefijo telefónico",
+  "field.phoneNumber": "Teléfono",
+
 
   "error.unique": "Este valor ya está en uso.",
   "error.uniqueGeneric": "Ya existe un registro con esos datos.",
@@ -170,6 +186,7 @@ const es: Record<MessageKey, string> = {
 
   "shell.dashboard": "Dashboard",
   "shell.panel": "Panel",
+  "shell.navigation": "Navegación del panel",
   "shell.list": "Listado",
   "shell.administration": "Administración",
   "shell.account": "Mi cuenta",

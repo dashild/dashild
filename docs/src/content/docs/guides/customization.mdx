@@ -38,6 +38,62 @@ is accepted in panel metadata but is not currently rendered by the generated
 sign-in pages. `domain` is declared metadata only: Next routes by host, so
 Dashild does not use it to route requests.
 
+### Dashboard home
+
+Customize the dashboard without replacing `AdminPage`:
+
+```ts
+export const panel = definePanel({
+  // ...
+  home: {
+    title: "Overview",
+    subtitle: false, // or a custom string
+    resources: {
+      title: "Manage",
+      showModel: false,
+    },
+  },
+});
+```
+
+`title` overrides the default Dashboard heading, `subtitle` accepts a string or
+`false` to hide the default description, and `resources: false` hides the
+resource-card section. The object form configures the section heading
+(`title`) and the Prisma model label (`showModel`, default `true`). Widgets are
+unaffected.
+
+`DashboardHome` is exported and accepts the same `home` prop when you compose
+it directly.
+
+### Sidebar navigation
+
+Control the Dashboard entry, grouping, and order through
+`panel.navigation` and the `order` property on resources/pages:
+
+```ts
+export const panel = definePanel({
+  // ...
+  navigation: {
+    dashboard: {
+      label: "Overview",
+      icon: "chart",
+      group: "Panel",
+      order: 0,
+      show: true,
+    },
+    groups: ["Panel", "CRM", "General"],
+  },
+  // resource: { navigation: { group: "Panel", order: 10, ... } }
+  // page: { group: "Panel", order: 20, ... }
+});
+```
+
+Entries in the same group are merged into one sidebar section and sorted by
+`order` (ties keep declaration order). `dashboard.show: false` removes the
+Dashboard link from the sidebar without disabling the route. `groups` puts the
+listed group labels first; other groups follow in encounter order. The default
+Dashboard group is the localized "Panel" label.
+
 ### Theme switch
 
 `theme.toggle: true` shows the switch only when the route also passes a
@@ -145,9 +201,45 @@ The shell already resolves 19 icon names: `users`, `user`, `building`,
 `briefcase`, `credit-card`, `truck`, and `layers`.
 
 `src/dashild/icons.tsx` mounts an `IconProvider` that adds **your** extra icons;
-it does not replace the built-in set. For an unknown resource icon the shell
-always falls back to a generic table icon, and logs a warning only in
-development. Action icons have no fallback: an unknown name renders no icon.
+it does not replace the built-in set. Set `icon` on any action
+(`ActionDefinition.icon`) to show it on header, row, and action-form buttons;
+built-in `view`, `edit`, and `delete` actions already include their icons.
+Custom action icons resolve from the same map, so add missing icons in
+`src/dashild/icons.tsx`. For an unknown resource icon the shell always falls
+back to a generic table icon, and logs a warning only in development. Action
+icons have no fallback: an unknown name renders no icon.
+
+## Badges and tokens
+
+Badge cells use `format: "badge"` plus `tone` and optional `labels` on the
+column. Semantic tones are `info`, `success`, `warning`, `danger`, and
+`neutral`; `accent`, `green`, `muted`, and `danger` remain accepted aliases
+(`accent` → primary, `green` → success, `muted` → neutral). `labels` accepts
+plain strings or `{ en, es }` objects and follows `panel.locale`:
+
+```ts
+{
+  field: "status",
+  format: "badge",
+  tone: { PENDING: "warning", PAID: "success", CANCELLED: "danger" },
+  labels: { PENDING: { en: "Pending", es: "Pendiente" } },
+}
+```
+
+Existing custom cell overrides keep working and take precedence.
+
+## Accessibility, overrides and direct composition
+
+The sidebar navigation is wrapped in a landmark `<nav>` with a localized
+`aria-label`, and `CardTitle` supports `asChild` so generated sign-in pages can
+render a semantic `<h1>` (for example `<CardTitle asChild><h1>Sign in</h1></CardTitle>`).
+Prefer these declarative APIs before copying the shell: `panel.home`,
+`panel.navigation`, `labels`/`tone`, and custom cells/fields. If you need a
+fully custom layout, `@dashild/admin` exports `AdminShell`, `DashboardHome`,
+`AppSidebar`, `NavMain`, `ResourceTable`, `ResourceForm`, `ActionForm`, and
+`PageForm`, so you can compose them directly; keep the server-side
+`AdminPage` boundary (or copy just the server data loading you need) rather than
+forking the whole panel.
 
 ## Eject
 

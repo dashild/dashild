@@ -1,8 +1,9 @@
-import type {
-  CurrentUser,
-  FieldDefinition,
-  PageDefinition,
-  PageRenderContext,
+import {
+  resolveFormFieldOptions,
+  type CurrentUser,
+  type FieldDefinition,
+  type PageDefinition,
+  type PageRenderContext,
 } from "@dashild/core";
 
 import { PageForm } from "./components/page-form.js";
@@ -50,6 +51,12 @@ export function defineFormPage<TUser extends CurrentUser = CurrentUser>(
       const values = options.load
         ? ((await options.load(context)) ?? options.defaultValues)
         : options.defaultValues;
+      const fieldOptions = resolveFormFieldOptions(
+        options.fields,
+        context.locale,
+        context.timezone,
+        options.options,
+      );
       return (
         <div className="flex max-w-2xl flex-col gap-4">
           <div>
@@ -65,7 +72,7 @@ export function defineFormPage<TUser extends CurrentUser = CurrentUser>(
           <PageForm
             fields={options.fields}
             action={options.action}
-            options={options.options}
+            options={fieldOptions}
             defaultValues={values}
             submitLabel={options.submitLabel}
             cancelHref={options.cancelHref}

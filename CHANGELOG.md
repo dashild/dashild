@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.1.0-alpha.20 — 2026-12-23
+
+- Accessibility: the sidebar content is wrapped in a labeled `<nav>` landmark
+  (`shell.navigation`, localized) so navigation and active items are contained
+  in a landmark; `CardTitle` accepts `asChild` and generated sign-in/sign-up/
+  password pages render an `<h1>` heading.
+- Common fields (`locale`, `timezone`, `country`, `phone`): native `FieldType`s
+  for Prisma `String` columns with server-generated localized options
+  (`Intl.DisplayNames`, IANA zones grouped by region, phone calling codes),
+  `only`/`exclude` restrictions, `defaultCountry` for phones, and a composite
+  phone control that stores E.164. Forms, action forms, `defineFormPage`,
+  direct `save()` and CSV import share the same normalization and validation
+  (BCP 47 locales, uppercase ISO alpha-2 countries, IANA timezones, E.164
+  phones via `libphonenumber-js`); `dashild doctor` warns about catalog values
+  outside the restrictions. Custom action/page forms receive generated common
+  options automatically.
+- Dashboard home and sidebar configuration without copying the shell:
+  `panel.home` (`title`, `subtitle`, `resources` boolean or
+  `{ title, showModel }`), `panel.navigation` (`dashboard` show/label/icon/
+  group/order and `groups` order), `order` on resources/pages, and merged
+  groups by label. `DashboardHome` accepts the same `home` prop and
+  `PageRenderContext` includes `timezone`.
+- Badges: `ColumnDefinition.labels` maps values to text or `{ en, es }`
+  translations following `panel.locale`; `tone` adds semantic `info`,
+  `success`, `warning`, `danger`, `neutral` while keeping `accent`/`green`/
+  `muted`/`danger` aliases. Custom action `icon` resolution and built-in action
+  icons are documented.
+- Tests, CI type checks, EN/ES docs, the agent skill, and examples updated to
+  alpha.20.
+
 ## 0.1.0-alpha.19 — 2026-12-19
 
 - Date formatting respects `panel.timezone`: `formatCell`/`CellValue` accept a

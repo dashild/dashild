@@ -9,7 +9,7 @@ import type {
   ResourceDefinition,
 } from "@dashild/core";
 
-import type { DeleteAction, RunAction } from "../types.js";
+import type { DeleteAction, FormOption, RunAction } from "../types.js";
 import type { ResolvedCardLayout } from "./card-layout.js";
 import { CellValue } from "./cell-value.js";
 import { RowActions } from "./row-actions.js";
@@ -22,6 +22,7 @@ interface ResourceCardsProps {
   actions: ActionDefinition[];
   deleteAction: DeleteAction;
   runAction: RunAction;
+  actionOptions?: Record<string, Record<string, FormOption[]>>;
   layout: ResolvedCardLayout;
 }
 
@@ -37,6 +38,7 @@ export function ResourceCards({
   actions,
   deleteAction,
   runAction,
+  actionOptions,
   layout,
 }: ResourceCardsProps) {
   const canView = actions.some((action) => action.name === "view");
@@ -119,6 +121,7 @@ export function ResourceCards({
                   deleteAction={deleteAction}
                   runAction={runAction}
                   locale={locale}
+                  actionOptions={actionOptions}
                   touch
                 />
               ) : null}

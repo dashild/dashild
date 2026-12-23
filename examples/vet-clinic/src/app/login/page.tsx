@@ -19,7 +19,9 @@ export default async function LoginPage({
     <main className="flex min-h-svh items-center justify-center p-6">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle>Sign in</CardTitle>
+          <CardTitle asChild>
+            <h1>Sign in</h1>
+          </CardTitle>
           <CardDescription>
             Use your email and password to open the panel.
           </CardDescription>

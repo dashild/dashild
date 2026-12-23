@@ -56,7 +56,11 @@ export type FieldType =
   | "relation"
   | "json"
   | "list"
-  | "bytes";
+  | "bytes"
+  | "locale"
+  | "timezone"
+  | "country"
+  | "phone";
 
 /** Operation that determines schema presence. */
 export type Operation = "create" | "update";

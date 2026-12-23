@@ -38,6 +38,63 @@ shell dibuja la marca de Dashild, que hereda el color de texto del tema.
 generadas todavía no lo muestran. `domain` es metadata declarada y nada más:
 Next enruta por host, así que Dashild no lo usa para enrutar peticiones.
 
+### Inicio del dashboard
+
+Personaliza el dashboard sin reemplazar `AdminPage`:
+
+```ts
+export const panel = definePanel({
+  // ...
+  home: {
+    title: "Resumen",
+    subtitle: false, // o una cadena propia
+    resources: {
+      title: "Gestionar",
+      showModel: false,
+    },
+  },
+});
+```
+
+`title` sustituye el encabezado Dashboard por defecto, `subtitle` acepta una
+cadena o `false` para ocultar la descripción por defecto, y `resources: false`
+oculta la sección de tarjetas de recursos. La forma de objeto configura el
+título de la sección (`title`) y la etiqueta del modelo Prisma (`showModel`,
+`true` por defecto). Los widgets no cambian.
+
+`DashboardHome` queda exportado y acepta la misma prop `home` si lo compones
+directamente.
+
+### Navegación lateral
+
+Controla la entrada Dashboard, los grupos y el orden mediante
+`panel.navigation` y la propiedad `order` de recursos/páginas:
+
+```ts
+export const panel = definePanel({
+  // ...
+  navigation: {
+    dashboard: {
+      label: "Resumen",
+      icon: "chart",
+      group: "Panel",
+      order: 0,
+      show: true,
+    },
+    groups: ["Panel", "CRM", "General"],
+  },
+  // resource: { navigation: { group: "Panel", order: 10, ... } }
+  // page: { group: "Panel", order: 20, ... }
+});
+```
+
+Las entradas del mismo grupo se fusionan en una sola sección lateral y se
+ordenan por `order` (los empates conservan el orden de declaración).
+`dashboard.show: false` quita el enlace Dashboard de la barra sin desactivar la
+ruta. `groups` coloca primero las etiquetas indicadas; el resto de grupos
+siguen en orden de aparición. El grupo por defecto del Dashboard es la
+etiqueta localizada «Panel».
+
 ### Conmutador de tema
 
 `theme.toggle: true` muestra el conmutador solo si la ruta pasa también una
@@ -147,9 +204,47 @@ El shell ya resuelve 19 nombres: `users`, `user`, `building`, `organization`,
 `credit-card`, `truck` y `layers`.
 
 `src/dashild/icons.tsx` monta un `IconProvider` que añade **tus** iconos extra;
-no sustituye el conjunto integrado. Para un icono de recurso desconocido el
-shell cae siempre en un icono genérico de tabla, y avisa solo en desarrollo. Los
-iconos de acción no tienen fallback: un nombre desconocido no renderiza icono.
+no sustituye el conjunto integrado. Define `icon` en cualquier acción
+(`ActionDefinition.icon`) para mostrarlo en botones de cabecera, fila y
+formulario de acción; las acciones integradas `view`, `edit` y `delete` ya
+incluyen sus iconos. Los iconos de acciones personalizadas se resuelven desde
+el mismo mapa, así que añade los que falten en `src/dashild/icons.tsx`. Para un
+icono de recurso desconocido el shell cae siempre en un icono genérico de tabla,
+y avisa solo en desarrollo. Los iconos de acción no tienen fallback: un nombre
+desconocido no renderiza icono.
+
+## Badges y tonos
+
+Las celdas tipo badge usan `format: "badge"` más `tone` y `labels` opcionales en
+la columna. Los tonos semánticos son `info`, `success`, `warning`, `danger` y
+`neutral`; `accent`, `green`, `muted` y `danger` siguen aceptándose como alias
+(`accent` → primario, `green` → éxito, `muted` → neutral). `labels` acepta
+cadenas o pares `{ en, es }` y respeta `panel.locale`:
+
+```ts
+{
+  field: "status",
+  format: "badge",
+  tone: { PENDING: "warning", PAID: "success", CANCELLED: "danger" },
+  labels: { PENDING: { en: "Pending", es: "Pendiente" } },
+}
+```
+
+Las celdas personalizadas existentes siguen funcionando y tienen prioridad.
+
+## Accesibilidad, overrides y composición directa
+
+La navegación lateral queda envuelta en un landmark `<nav>` con
+`aria-label` localizado, y `CardTitle` acepta `asChild` para que las páginas de
+acceso generadas rendericen un `<h1>` semántico (por ejemplo
+`<CardTitle asChild><h1>Sign in</h1></CardTitle>`). Prefiere estas APIs
+declarativas antes de copiar el shell: `panel.home`, `panel.navigation`,
+`labels`/`tone`, y celdas/campos propios. Si necesitas un layout totalmente
+propio, `@dashild/admin` exporta `AdminShell`, `DashboardHome`, `AppSidebar`,
+`NavMain`, `ResourceTable`, `ResourceForm`, `ActionForm` y `PageForm`, así que
+puedes componerlos directamente; conserva el límite servidor de `AdminPage` (o
+copia solo la carga de datos de servidor que necesites) en lugar de bifurcar el
+panel completo.
 
 ## Eject
 

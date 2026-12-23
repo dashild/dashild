@@ -398,3 +398,41 @@ resourceActions.User = {
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test("doctor: warns about common field catalog values and restrictions", () => {
+  const source = valid
+    .replace(
+      'form: { fields: [{ field: "name", type: "text" }] },',
+      `form: {
+    fields: [
+      { field: "name", type: "country", only: ["ES", "Narnia"], exclude: ["XX"], defaultCountry: "ES" },
+      { field: "name", type: "phone", defaultCountry: "ZZ" },
+    ],
+  },`,
+    )
+    .replace(
+      'table: {\n    columns: [{ field: "name" }, { field: "organization", display: "name" }],\n  },',
+      `table: {
+    columns: [{ field: "name" }, { field: "organization", display: "name" }],
+    actions: [
+      {
+        name: "export",
+        form: [{ field: "locale", type: "locale", only: ["not-a-locale"] }],
+      },
+    ],
+  },`,
+    );
+
+  const report = analyzeResourceSource(source, "user.ts", metadata);
+  const messages = report.issues.map((issue) => issue.message);
+  assert.ok(messages.some((message) => message.includes('"Narnia" is not a known country value')));
+  assert.ok(messages.some((message) => message.includes('"XX" is not a known country value')));
+  assert.ok(messages.some((message) => message.includes("defaultCountry") && message.includes("phone")));
+  assert.ok(messages.some((message) => message.includes('"ZZ" is not a known phone country code')));
+  assert.ok(messages.some((message) => message.includes('"not-a-locale" is not a known locale value')));
+  assert.ok(
+    report.issues
+      .filter((issue) => issue.message.includes("known") || issue.message.includes("defaultCountry"))
+      .every((issue) => issue.severity === "warning"),
+  );
+});

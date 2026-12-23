@@ -3,15 +3,45 @@ import type { ColumnDefinition, Locale } from "@dashild/core";
 import { Badge } from "../ui/badge.js";
 import { unitScale } from "../units.js";
 
-const TONE_VARIANT: Record<
-  string,
-  "default" | "secondary" | "destructive" | "outline"
-> = {
+type BadgeVariant =
+  | "default"
+  | "secondary"
+  | "destructive"
+  | "outline"
+  | "info"
+  | "success"
+  | "warning"
+  | "danger"
+  | "neutral";
+
+const TONE_VARIANT: Record<string, BadgeVariant> = {
   accent: "default",
-  green: "secondary",
-  muted: "outline",
-  danger: "destructive",
+  default: "default",
+  green: "success",
+  success: "success",
+  info: "info",
+  warning: "warning",
+  danger: "danger",
+  destructive: "danger",
+  muted: "neutral",
+  neutral: "neutral",
+  secondary: "neutral",
+  outline: "outline",
 };
+
+function badgeLabel(
+  value: unknown,
+  labels: ColumnDefinition["labels"],
+  locale: Locale,
+): string {
+  const raw = String(value);
+  const entry = labels?.[raw];
+  if (typeof entry === "string") return entry;
+  if (entry) {
+    return entry[locale] ?? entry.en ?? entry.es ?? raw;
+  }
+  return raw;
+}
 
 /**
  * Formats a value according to the resource column.
@@ -41,10 +71,11 @@ export function formatCell(
 
   switch (column.format) {
     case "badge": {
-      const tone = column.tone?.[String(value)] ?? "muted";
+      const raw = String(value);
+      const tone = column.tone?.[raw] ?? "neutral";
       return (
         <Badge variant={TONE_VARIANT[tone] ?? "outline"}>
-          {String(value)}
+          {badgeLabel(value, column.labels, locale)}
         </Badge>
       );
     }

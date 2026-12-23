@@ -28,6 +28,7 @@ export const runtime = createDashildRuntime({
   resources: panel.resources,
   policies,
   locale: panel.locale,
+  timezone: panel.timezone,
   actions: resourceActions,
 });
 ```
@@ -36,7 +37,7 @@ export const runtime = createDashildRuntime({
 | --- | --- |
 | `list(resource, raw, user)` | Aplica whitelist, scope y DTO. Devuelve `{ rows, total, params }`. |
 | `record(resource, id, user)` | Una fila, scopeada y convertida, o `null`. |
-| `formOptions(resource, user, recordId?)` | Valores de enum y opciones de relación para el formulario. |
+| `formOptions(resource, user, recordId?)` | Valores de enum, opciones de relación y campos comunes localizados (`locale`, `timezone`, `country`, `phone`) para el formulario. |
 | `filterOptions(resource, user)` | Valores de enum y etiquetas de relación para la barra de filtros. |
 | `exportCsv(resource, raw, user)` | CSV de la vista actual (límite 5.000 filas). |
 | `importCsv(resource, csv, user)` | Crea filas desde CSV (límite 1.000 filas). |
@@ -98,14 +99,22 @@ vez por petición.
 | `coerceRecordId(field, value)` | Convierte el id de la ruta al tipo del modelo. |
 | `formatPrismaError(error, locale)` | Convierte conflictos de unicidad P2002, conflictos de relación P2003 y registros ausentes P2025 en errores de campo o mensajes; los demás códigos usan el error genérico de escritura. |
 
-## Tipos
+## Tipos y campos comunes
 
-`DashboardRuntimeOptions` acepta `timezone` (IANA, UTC por defecto) para
-filtros de fecha; `runAction` valida los formularios de acción declarados con
-`parseActionInput` antes de llamar al handler. `DashboardRuntimeOptions`, `DashboardRuntime`, `ResolvedPolicy`,
-`PolicyResolution`, `NormalizedListParams`, `ListQuery`, `FormOption`,
+`DashboardRuntimeOptions` acepta `locale` y `timezone` (IANA, UTC por defecto)
+para opciones de formulario localizadas y filtros de fecha; `runAction` valida y
+normaliza los formularios de acción declarados con `parseActionInput` antes de
+llamar al handler. `DashboardRuntimeOptions`, `DashboardRuntime`,
+`ResolvedPolicy`, `PolicyResolution`, `NormalizedListParams`, `ListQuery`,
+`FormOption` (con `group` opcional para agrupar listas largas),
 `RelationManagerData`, `RelationActionInput`, `RuntimeSaveResult` y `WriteError`
 se exportan desde el mismo entry point.
+
+`@dashild/core` exporta helpers de campos comunes (`commonFieldOptions`,
+`commonFieldOptionsFor`, `actionFormOptions`, `resolveFormFieldOptions`,
+`normalizeCommonField`, `isCommonFieldType`, `isCommonCatalogValue`,
+`isCommonFieldAllowed`, `splitPhoneNumber` y `formatPhoneNumber`) para llamadas
+de servidor y acciones propias.
 
 ## Hooks de escritura
 

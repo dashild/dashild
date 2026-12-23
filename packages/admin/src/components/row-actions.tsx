@@ -27,7 +27,7 @@ import {
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu.js";
 import { Spinner } from "../ui/spinner.js";
-import type { DeleteAction, RunAction } from "../types.js";
+import type { DeleteAction, FormOption, RunAction } from "../types.js";
 
 import { useIcons } from "../icon-context.js";
 import { ActionForm } from "./action-form.js";
@@ -42,6 +42,7 @@ interface RowActionsProps {
   deleteAction: DeleteAction;
   runAction: RunAction;
   locale?: Locale;
+  actionOptions?: Record<string, Record<string, FormOption[]>>;
   /** Larger targets and menu rows for mobile card lists. */
   touch?: boolean;
 }
@@ -69,6 +70,7 @@ export function RowActions({
   deleteAction,
   runAction,
   locale,
+  actionOptions,
   touch = false,
 }: RowActionsProps) {
   const router = useRouter();
@@ -248,6 +250,7 @@ export function RowActions({
               action={pendingAction}
               locale={locale}
               pending={pending}
+              options={actionOptions?.[pendingAction.name]}
               onSubmit={(values) =>
                 pendingConfirm && execute(pendingConfirm, values)
               }

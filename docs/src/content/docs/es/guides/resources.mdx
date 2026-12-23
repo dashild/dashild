@@ -50,7 +50,9 @@ el comando nunca sobrescribe tus ediciones.
 ## Navegación
 
 `label` es la etiqueta de la barra lateral, `slug` es el segmento de URL bajo la
-ruta del panel y `group` agrupa recursos en la barra. `icon` lo resuelve el shell
+ruta del panel y `group` agrupa recursos en la barra. `order` ordena las
+entradas dentro de su grupo (menor primero; `panel.navigation` controla el
+Dashboard y el orden de grupos). `icon` lo resuelve el shell
 (`users`, `user`, `building`, `organization`, `file-text`, `settings`,
 `database`, `folder`, `chart`, `layout-dashboard`, `package`, `shopping-cart`,
 `tag`, `calendar`, `mail`, `briefcase`, `credit-card`, `truck`, `layers`), y la
@@ -58,8 +60,8 @@ app puede añadir los suyos en `src/dashild/icons.tsx`.
 
 ## Tabla
 
-- `columns`: field, label opcional, `sortable`, `format`, `cell`, `display` y
-  `tone`.
+- `columns`: field, label opcional, `sortable`, `format`, `cell`, `display`,
+  `tone` y `labels`.
 - `searchable`: campos que usa el buscador. La paginación, el orden y los
   filtros se ejecutan en el servidor.
 - `filters`: `boolean`, `enum`, `relation`, `text`, `number` o `date`.
@@ -68,8 +70,25 @@ app puede añadir los suyos en `src/dashild/icons.tsx`.
 - `mobileCards`: activa una lista de tarjetas por debajo de `md` y mantiene la
   tabla ordenable en escritorio (ver abajo).
 
-`tone` acepta `accent`, `green`, `muted` o `danger`; cualquier otro valor
-renderiza el badge outline por defecto.
+`tone` acepta los badges semánticos `info`, `success`, `warning`, `danger` y
+`neutral`, además de los alias retrocompatibles `accent` (primario), `green`
+(éxito), `muted` (neutral) y `danger`; cualquier otro valor renderiza el badge
+outline por defecto. `labels` asocia valores crudos con texto visible o copias
+`{ en, es }` y respeta `panel.locale`, así que los badges no necesitan una
+celda propia para traducirse:
+
+```ts
+{
+  field: "status",
+  format: "badge",
+  tone: { PENDING: "warning", PAID: "success", CANCELLED: "danger" },
+  labels: {
+    PENDING: { en: "Pending", es: "Pendiente" },
+    PAID: { en: "Paid", es: "Pagado" },
+    CANCELLED: { en: "Cancelled", es: "Cancelado" },
+  },
+}
+```
 
 `format` acepta `badge`, `number`, `currency`, `date`, `datetime`, `json` o
 `text`. Los booleanos y enums usan `badge` por defecto. `number` y `currency`
@@ -145,6 +164,64 @@ form: {
 
 Los campos `Bytes` muestran un selector de fichero y se envían en base64.
 
+### Campos comunes
+
+`locale`, `timezone`, `country` y `phone` son tipos de campo nativos para datos
+internacionales guardados en una columna `String` de Prisma. Renderizan
+selectores localizados, generan sus opciones en el servidor (respetando
+`panel.locale`) y reutilizan la misma normalización y validación en
+formularios, acciones, páginas con formulario, llamadas directas a `save()` e
+importación CSV:
+
+```ts
+form: {
+  fields: [
+    {
+      field: "locale",
+      type: "locale",
+      only: ["es-ES", "en-US"],
+      rules: { required: true },
+    },
+    {
+      field: "timezone",
+      type: "timezone",
+      exclude: ["Asia/Tokyo"],
+      rules: { required: true },
+    },
+    { field: "country", type: "country", only: ["ES", "US", "FR"] },
+    {
+      field: "phone",
+      type: "phone",
+      defaultCountry: "ES",
+      only: ["ES", "PT", "FR"],
+    },
+  ],
+}
+```
+
+- `locale` acepta BCP 47 y guarda un locale admitido canónico como `es-ES`
+  (`es` selecciona `es-ES`).
+- `timezone` acepta una zona IANA y guarda su forma canónica como
+  `Europe/Madrid`; las opciones se agrupan por región con la zona actual del
+  panel primero.
+- `country` acepta códigos ISO 3166-1 alpha-2 y guarda `ES` en mayúsculas.
+- `phone` muestra un selector de prefijo de país y un campo de número nacional,
+  y guarda E.164 (`+34612345678`). Los valores solo nacionales usan
+  `defaultCountry` (o el único país permitido) como prefijo; la validación usa
+  `libphonenumber-js`.
+- `only` y `exclude` limitan idiomas, zonas, países o países telefónicos;
+  `defaultCountry` aplica a `phone`. Las etiquetas salen de
+  `Intl.DisplayNames`/los catálogos integrados en el locale del panel.
+- Un campo común opcional vacío se limpia a `null`; los obligatorios rechazan
+  vacío o `null`. Los valores desconocidos devuelven errores de campo en el
+  servidor, y `dashild doctor` avisa de entradas fuera del catálogo o de un
+  `defaultCountry` excluido por la restricción. Ciudades y regiones quedan
+  deliberadamente para un campo de texto normal o tu propio dataset.
+
+Los campos de `ActionDefinition.form` y `defineFormPage` usan los mismos tipos;
+las opciones de las acciones personalizadas se generan automáticamente en el
+servidor.
+
 Los campos numéricos (`Int`, `Float`, `Decimal`, `BigInt`) aceptan la cadena que
 envía un input numérico y la convierten al tipo mapeado en el servidor; una
 llamada directa a la API puede enviar el mismo valor como número o cadena. `min`
@@ -218,9 +295,12 @@ editar y borrar; inclúyelas tú si las sigues queriendo. Las acciones de
 formulario funcionan igual.
 
 Una acción puede declarar `requires` (validado contra las políticas), `confirm`,
-`variant`, `placement` (`header` o `row`) y `href` para acciones de enlace.
-`variant` estiliza el botón y la confirmación, no el ítem del desplegable de
-fila.
+`variant`, `placement` (`header` o `row`), `icon` y `href` para acciones de
+enlace. `variant` estiliza el botón y la confirmación, no el ítem del
+desplegable de fila. Las acciones integradas `view`, `edit` y `delete` ya
+incluyen icono; las personalizadas resuelven `icon` desde los nombres
+integrados del shell o tu registro `src/dashild/icons.tsx` (un nombre
+desconocido no renderiza icono).
 
 ## Doctor
 
@@ -230,7 +310,9 @@ pnpm dashild doctor
 
 Parsea los recursos con Babel (sin importar Next) y comprueba modelos, columnas,
 filtros, campos de formulario, relaciones, `policy`, la entrada de
-`policies.ts`, handlers de acciones, predicados `requires` y slugs duplicados.
+`policies.ts`, handlers de acciones, predicados `requires`, restricciones de
+catálogo de campos comunes (`only`/`exclude`/`defaultCountry`) y slugs
+duplicados.
 Siempre indica el fichero; la línea se incluye cuando el problema viene de un
 nodo del recurso. Algunos hallazgos son avisos y no afectan al código de salida.
 Sale con código 1 ante errores, y también cuando no encuentra ningún recurso. No

@@ -16,6 +16,7 @@ export const customerResource = defineResource({
     slug: "customers",
     group: "Sales",
     icon: "users",
+    order: 10,
   },
   table: {
     searchable: ["name", "email"],
@@ -91,6 +92,10 @@ Prisma 7.10, so the new models would be missing.
 | `json` | Textarea with JSON validation |
 | `list` | JSON array (scalar lists) |
 | `bytes` | File picker; base64 on the wire |
+| `locale` | Localized locale select (normalizes BCP 47, e.g. `es-ES`) |
+| `timezone` | Grouped IANA timezone select (e.g. `Europe/Madrid`) |
+| `country` | Localized ISO 3166-1 alpha-2 select (e.g. `ES`) |
+| `phone` | Country-prefix select + national input; stores E.164 (`+34612345678`) |
 
 `rules`: `required`, `min`, `max`, `pattern`. `default` sets an initial value.
 `component` points to a field registered with `registerField`.
@@ -104,6 +109,13 @@ Clearing an optional nonnumeric control in an edit form sends an explicit clear
 (`NULL`, or disconnect for a relation); omitting a field from a partial update
 leaves it unchanged. Required fields reject empty values and explicit `null`.
 
+Common fields (`locale`, `timezone`, `country`, `phone`) are stored in Prisma
+`String` columns. Options are generated on the server in `panel.locale`; limit
+them with `only`/`exclude` (and `defaultCountry` for `phone` without an
+international prefix). Forms, action forms, `defineFormPage`, direct `save()`
+and CSV import all normalize and validate them the same way; `dashild doctor`
+warns about catalog typos. Cities/regions are ordinary text fields.
+
 ## Mobile cards
 
 Add `table.mobileCards: { primary: "name", secondary: ["email", "status"] }` to
@@ -115,10 +127,11 @@ shown.
 
 ## Columns
 
-`field`, `label`, `sortable`, `format`, `cell`, `display`, `tone`, `currency`.
+`field`, `label`, `sortable`, `format`, `cell`, `display`, `tone`, `labels`, `currency`.
 
 - `format`: `text`, `badge`, `number`, `currency`, `date`, `datetime`, `json`.
-- `tone`: `accent`, `green`, `muted`, `danger` (badges).
+- `tone`: semantic `info`, `success`, `warning`, `danger`, `neutral`; aliases `accent`, `green`, `muted`, `danger`.
+- `labels`: map raw badge values to text or `{ en, es }` (follows `panel.locale`).
 - `Decimal` values arrive as strings; `format: "currency"` converts them for
   display. Custom cells must parse them.
 - `display`: the related field shown for a relation (`name`, `title`...).
@@ -185,7 +198,8 @@ depend on React.
 Built-in names: `users`, `user`, `building`, `organization`, `file-text`,
 `settings`, `database`, `folder`, `chart`, `layout-dashboard`, `package`,
 `shopping-cart`, `tag`, `calendar`, `mail`, `briefcase`, `credit-card`, `truck`,
-`layers`. Add more in `src/dashild/icons.tsx` with an icon library.
+`layers`. Add more in `src/dashild/icons.tsx` with an icon library. Set `icon` on
+any action; built-in `view`/`edit`/`delete` already include theirs.
 
 ## Minor-unit currency, date filters and action forms
 

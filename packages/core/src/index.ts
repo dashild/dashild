@@ -31,6 +31,41 @@ export interface NavigationDefinition {
    */
   icon?: string;
   group?: string;
+  /** Order inside its sidebar group; lower first, defaults to 0. */
+  order?: number;
+}
+
+export interface PanelHomeResources {
+  /** Section heading; defaults to the translated "Resources". */
+  title?: string;
+  /** Show the Prisma model under each resource card (defaults to true). */
+  showModel?: boolean;
+}
+
+export interface PanelHomeDefinition {
+  /** Dashboard heading; defaults to the translated "Dashboard". */
+  title?: string;
+  /** Custom subtitle, or `false` to hide it. */
+  subtitle?: string | false;
+  /** Resource cards on the dashboard. `false` hides the section. */
+  resources?: boolean | PanelHomeResources;
+}
+
+export interface PanelDashboardNavigation {
+  /** Set false to hide the Dashboard entry from the sidebar. */
+  show?: boolean;
+  label?: string;
+  icon?: string;
+  /** Sidebar group label; defaults to the translated "Panel". */
+  group?: string;
+  /** Order inside its group; lower first, defaults to 0. */
+  order?: number;
+}
+
+export interface PanelNavigationDefinition {
+  dashboard?: PanelDashboardNavigation;
+  /** Preferred sidebar group order; unlisted groups follow in encounter order. */
+  groups?: string[];
 }
 
 export interface PolicyReference {
@@ -60,6 +95,8 @@ export interface ColumnDefinition {
   display?: string;
   /** Mapa valor -> tono, para celdas de tipo badge. */
   tone?: Record<string, string>;
+  /** Display labels for badge/enum values, optionally localized by panel locale. */
+  labels?: Record<string, string | Partial<Record<Locale, string>>>;
   /** ISO 4217 code for `format: "currency"` (defaults to USD). */
   currency?: string;
   /** Treat the stored value as minor units (default scale 2, e.g. cents). */
@@ -120,6 +157,12 @@ export interface FieldDefinition {
   rules?: ValidationRules;
   /** Static options for simple select controls (action/page forms). */
   options?: Array<string | { value: string; label?: string }>;
+  /** Restrict a common field (locale/timezone/country/phone) to these values. */
+  only?: string[];
+  /** Exclude values from a common field catalog. */
+  exclude?: string[];
+  /** Default country (ISO alpha-2) for phone fields without an international prefix. */
+  defaultCountry?: string;
 }
 
 export type ActionPlacement = "header" | "row";
@@ -283,6 +326,10 @@ export interface PanelDefinition<TUser extends CurrentUser = CurrentUser> {
   brand?: PanelBrand;
   theme?: PanelTheme;
   sidebar?: PanelSidebar;
+  /** Dashboard home customization (heading, subtitle, resource cards). */
+  home?: PanelHomeDefinition;
+  /** Sidebar customization (dashboard entry and group order). */
+  navigation?: PanelNavigationDefinition;
   /** Maximum content width, like Filament. */
   maxContentWidth?: "sm" | "md" | "lg" | "xl" | "full";
   resources: ResourceDefinition[];
@@ -420,4 +467,5 @@ export * from "./actions.js";
 export { stripeDashboardUrl, type StripeObject } from "./stripe-url.js";
 
 export * from "./widgets.js";
+export * from "./common-fields.js";
 export * from "./pages.js";

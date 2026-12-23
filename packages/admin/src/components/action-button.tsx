@@ -18,7 +18,7 @@ import {
 } from "../ui/alert-dialog.js";
 import { Button } from "../ui/button.js";
 import { Spinner } from "../ui/spinner.js";
-import type { RunAction } from "../types.js";
+import type { FormOption, RunAction } from "../types.js";
 
 import { useIcons } from "../icon-context.js";
 import { ActionForm } from "./action-form.js";
@@ -31,6 +31,7 @@ interface ActionButtonProps {
   getValues?: () => Record<string, unknown>;
   runAction: RunAction;
   locale?: Locale;
+  options?: Record<string, FormOption[]>;
   size?: "sm" | "default";
 }
 
@@ -48,6 +49,7 @@ export function ActionButton({
   getValues,
   runAction,
   locale,
+  options,
   size = "sm",
 }: ActionButtonProps) {
   const router = useRouter();
@@ -133,6 +135,7 @@ export function ActionButton({
               action={action}
               locale={locale}
               pending={pending}
+              options={options}
               onSubmit={execute}
             />
           ) : (

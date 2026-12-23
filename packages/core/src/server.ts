@@ -18,6 +18,12 @@ import {
   type ActionHandler,
 } from "./actions.js";
 import {
+  commonFieldOptions,
+  isCommonFieldType,
+  normalizeCommonField,
+  type CommonFieldType,
+} from "./common-fields.js";
+import {
   mappingContext,
   resolveFieldMapping,
   type MappingContext,
@@ -819,6 +825,53 @@ function applyPresence(
   );
 }
 
+function commonWriteSchema(
+  definition: FieldDefinition,
+  field: FieldMetadata,
+  operation: WriteOperation,
+  locale: Locale,
+): z.ZodTypeAny {
+  const type = definition.type as CommonFieldType;
+  const required = isRequired(field, definition);
+
+  return z.any().optional().transform((value, ctx) => {
+    if (value === undefined) {
+      if (operation === "create" && required) {
+        ctx.addIssue({
+          code: "custom",
+          message: translate(locale, "validation.required"),
+        });
+        return z.NEVER;
+      }
+      return undefined;
+    }
+
+    if (
+      value === null ||
+      (typeof value === "string" && value.trim() === "")
+    ) {
+      if (required) {
+        ctx.addIssue({
+          code: "custom",
+          message: translate(locale, "validation.required"),
+        });
+        return z.NEVER;
+      }
+      return null;
+    }
+
+    const result = normalizeCommonField(type, value, definition, locale);
+    if (!result.ok) {
+      ctx.addIssue({
+        code: "custom",
+        message: result.message ?? translate(locale, "validation.common"),
+      });
+      return z.NEVER;
+    }
+    return result.value ?? "";
+  });
+}
+
 /**
  * Esquema autoritativo de escritura.
  *
@@ -840,6 +893,20 @@ export function buildWriteSchema(
 
     const mapping = resolveFieldMapping(field, context);
     if (!mapping.editable) continue;
+
+    if (
+      isCommonFieldType(definition.type) &&
+      field.kind === "scalar" &&
+      field.type === "String"
+    ) {
+      shape[field.name] = commonWriteSchema(
+        definition,
+        field,
+        operation,
+        context.locale,
+      );
+      continue;
+    }
 
     const numeric = mapping.field === "number";
     const baseSchema =
@@ -1297,6 +1364,8 @@ export interface RuntimeImportResult {
 export interface FormOption {
   value: string;
   label: string;
+  /** Optional group label (for example a timezone region). */
+  group?: string;
 }
 
 export interface RelationManagerData {
@@ -1575,6 +1644,13 @@ function actionFieldError(
     field.type === "json" ||
     field.type === "list";
 
+  if (isCommonFieldType(field.type)) {
+    const result = normalizeCommonField(field.type, value, field, locale);
+    return result.ok
+      ? undefined
+      : (result.message ?? translate(locale, "validation.common"));
+  }
+
   if (field.type === "boolean") {
     if (typeof value !== "boolean" && value !== "true" && value !== "false") {
       return translate(locale, "validation.boolean");
@@ -1721,6 +1797,22 @@ export function parseActionInput(
     const error = actionFieldError(field, value, locale);
     if (error) {
       fieldErrors[field.field] = [error];
+      continue;
+    }
+    if (isCommonFieldType(field.type)) {
+      const normalized = normalizeCommonField(
+        field.type,
+        value,
+        field,
+        locale,
+      );
+      if (!normalized.ok) {
+        fieldErrors[field.field] = [
+          normalized.message ?? translate(locale, "validation.common"),
+        ];
+        continue;
+      }
+      data[field.field] = normalized.value ?? "";
       continue;
     }
     data[field.field] = value;
@@ -1991,6 +2083,16 @@ export function createDashildRuntime<TUser extends CurrentUser>(
         (entry) => entry.name === definition.field,
       );
       if (!field) continue;
+
+      if (isCommonFieldType(definition.type)) {
+        result[definition.field] = commonFieldOptions(
+          definition.type,
+          definition,
+          locale,
+          options.timezone,
+        );
+        continue;
+      }
 
       if (definition.type === "relation" && field.kind === "object") {
         const related = modelFor(options.metadata, field.type);

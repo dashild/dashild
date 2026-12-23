@@ -236,6 +236,19 @@ test("init: better-auth plans the auth files, schema and env", () => {
         path.endsWith("src/components/dashild/reset-password-form.tsx"),
       ),
     );
+    for (const page of [
+      "login",
+      "signup",
+      "forgot-password",
+      "reset-password",
+    ]) {
+      const file = plan.files.find((entry) =>
+        entry.path.endsWith(`src/app/${page}/page.tsx`),
+      );
+      assert.ok(file);
+      assert.match(file.content, /<CardTitle asChild>/);
+      assert.match(file.content, /<h1/);
+    }
 
     assert.ok(
       paths.some((path) =>

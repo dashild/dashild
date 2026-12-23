@@ -92,6 +92,13 @@ models).
   Action again. See `references/resources.md`.
 - **Mobile lists can use cards.** `table.mobileCards` opts into native cards
   below `md`; the sortable table remains on desktop.
+- **International fields are native.** Use `type: "locale" | "timezone" |
+  "country" | "phone"` on String columns instead of free text; restrict options
+  with `only`/`exclude` (and `defaultCountry` on phones), and let forms,
+  actions, pages and CSV share the server validation/normalization.
+- **Dashboard/sidebar are configurable.** Prefer `panel.home` and
+  `panel.navigation` plus `order`, badge `labels`/semantic `tone`, and action
+  `icon` over copying `AdminPage` or the shell.
 - **The resource is data.** Logic belongs in policies, actions, or registered
   components.
 - **Use the scoped client** (`db` in action handlers and widget `data()`,

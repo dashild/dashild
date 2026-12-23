@@ -9,6 +9,8 @@
 export interface FormOption {
   value: string;
   label: string;
+  /** Optional group heading for long option lists (for example timezone regions). */
+  group?: string;
 }
 
 export interface FieldErrors {

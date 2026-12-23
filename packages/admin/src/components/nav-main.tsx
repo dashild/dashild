@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { ChevronRight, LayoutDashboard } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 
 import { translate, type Locale } from "@dashild/core";
 
@@ -31,8 +31,11 @@ export interface NavResource {
   label: string;
   url: string;
   icon?: string;
-  /** A direct custom page link instead of a resource with a List submenu. */
-  kind?: "resource" | "page";
+  /**
+   * A direct custom page link, the Dashboard link, or a resource with a List
+   * submenu (the default).
+   */
+  kind?: "resource" | "page" | "dashboard";
 }
 
 export interface NavGroup {
@@ -41,7 +44,8 @@ export interface NavGroup {
 }
 
 interface NavMainProps {
-  path: string;
+  /** Kept for backwards compatibility; the Dashboard path is in `groups`. */
+  path?: string;
   groups: NavGroup[];
   locale?: Locale;
 }
@@ -52,44 +56,44 @@ interface NavMainProps {
  * Un recurso se abre para enseñar sus páginas (hoy solo el listado; creación y
  * edición llegan con el CRUD). El grupo es una etiqueta, como en Filament.
  */
-export function NavMain({ path, groups, locale }: NavMainProps) {
+export function NavMain({ groups, locale }: NavMainProps) {
   const icons = useIcons();
   const pathname = usePathname();
 
   return (
     <>
-      <SidebarGroup>
-        <SidebarGroupLabel>{translate(locale, "shell.panel")}</SidebarGroupLabel>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              asChild
-              isActive={pathname === path}
-              tooltip={translate(locale, "shell.dashboard")}
-              className="data-[active=true]:bg-sidebar-primary! data-[active=true]:text-sidebar-primary-foreground! data-[active=true]:hover:bg-sidebar-primary/90! data-[active=true]:hover:text-sidebar-primary-foreground!"
-            >
-              <Link href={path}>
-                <LayoutDashboard />
-                <span>{translate(locale, "shell.dashboard")}</span>
-              </Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarGroup>
-
       {groups.map((group) => (
         <SidebarGroup key={group.label}>
           <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
           <SidebarMenu>
             {group.resources.map((resource) => {
               const Icon = resourceIcon(resource.icon, icons);
+              if (resource.kind === "dashboard") {
+                const isActive = pathname === resource.url;
+                return (
+                  <SidebarMenuItem key={`dashboard:${resource.url}`}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={isActive}
+                      tooltip={resource.label}
+                      className="data-[active=true]:bg-sidebar-primary! data-[active=true]:text-sidebar-primary-foreground! data-[active=true]:hover:bg-sidebar-primary/90! data-[active=true]:hover:text-sidebar-primary-foreground!"
+                    >
+                      <Link href={resource.url}>
+                        <Icon />
+                        <span>{resource.label}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              }
+
               const isActive =
                 pathname === resource.url ||
                 pathname.startsWith(`${resource.url}/`);
 
               if (resource.kind === "page") {
                 return (
-                  <SidebarMenuItem key={resource.url}>
+                  <SidebarMenuItem key={`page:${resource.url}`}>
                     <SidebarMenuButton
                       asChild
                       isActive={isActive}

@@ -13,6 +13,7 @@ import { Button } from "../ui/button.js";
 import { Field, FieldError, FieldGroup, FieldLabel } from "../ui/field.js";
 import { Spinner } from "../ui/spinner.js";
 import { useRegistry } from "../registry.js";
+import type { FormOption } from "../types.js";
 
 import { renderControl } from "./resource-form.js";
 
@@ -31,11 +32,13 @@ export function ActionForm({
   action,
   locale,
   pending,
+  options = {},
   onSubmit,
 }: {
   action: ActionDefinition;
   locale?: Locale;
   pending: boolean;
+  options?: Record<string, FormOption[]>;
   onSubmit: (values: Record<string, unknown>) => void;
 }) {
   const fields = action.form ?? [];
@@ -98,7 +101,7 @@ export function ActionForm({
                     onBlur={() => {}}
                     id={controlId}
                     name={field.field}
-                    options={[]}
+                    options={options[field.field] ?? []}
                     locale={locale}
                   />
                 );
@@ -143,7 +146,7 @@ export function ActionForm({
                   ref: () => {},
                   name: field.field,
                 },
-                [],
+                options[field.field] ?? [],
                 locale,
               )
             )}

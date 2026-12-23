@@ -25,7 +25,7 @@ import {
   TableHeader,
   TableRow,
 } from "../ui/table.js";
-import type { DeleteAction, RunAction } from "../types.js";
+import type { DeleteAction, FormOption, RunAction } from "../types.js";
 
 import { CellValue } from "./cell-value.js";
 import { RowActions } from "./row-actions.js";
@@ -39,6 +39,7 @@ interface DataTableProps {
   actions: ActionDefinition[];
   deleteAction: DeleteAction;
   runAction: RunAction;
+  actionOptions?: Record<string, Record<string, FormOption[]>>;
 }
 
 function hrefFor(
@@ -77,6 +78,7 @@ export function DataTable({
   actions,
   deleteAction,
   runAction,
+  actionOptions,
 }: DataTableProps) {
   const columns: ColumnDef<Record<string, unknown>>[] =
     resource.table.columns.map((column) => ({
@@ -134,6 +136,7 @@ export function DataTable({
           deleteAction={deleteAction}
           runAction={runAction}
           locale={locale}
+          actionOptions={actionOptions}
         />
       ),
     });

@@ -31,7 +31,13 @@ table: {
 ```
 
 Fields: `name`, `label`, `icon`, `variant`, `placement` (`header`/`row`),
-`confirm`, `requires`, `href`, `data`.
+`confirm`, `requires`, `href`, `data`, `form`.
+
+Built-in `view`/`edit`/`delete` actions get their icons automatically. Set
+`icon` on custom actions using a built-in name or one registered in
+`src/dashild/icons.tsx`; an unknown name renders no icon. Action `form` fields
+accept the common types `locale`, `timezone`, `country`, and `phone`, whose
+server-generated options and input normalization are wired by the admin page.
 
 **Built-in names** are `create`, `view`, `edit`, `delete`, `save`, `cancel`.
 Never reuse them for custom actions: the panel treats them as built-ins and your

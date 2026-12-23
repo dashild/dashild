@@ -949,7 +949,9 @@ export default function ForgotPasswordPage() {
     <main className="flex min-h-svh items-center justify-center p-6">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle>Forgot password</CardTitle>
+          <CardTitle asChild>
+            <h1>Forgot password</h1>
+          </CardTitle>
           <CardDescription>
             Enter your email and we will send you a reset link.
           </CardDescription>
@@ -989,7 +991,9 @@ export default async function ResetPasswordPage({
     <main className="flex min-h-svh items-center justify-center p-6">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle>Reset password</CardTitle>
+          <CardTitle asChild>
+            <h1>Reset password</h1>
+          </CardTitle>
           <CardDescription>Choose a new password for your account.</CardDescription>
         </CardHeader>
         <CardContent>
@@ -1031,7 +1035,9 @@ export default async function LoginPage({
     <main className="flex min-h-svh items-center justify-center p-6">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle>Sign in</CardTitle>
+          <CardTitle asChild>
+            <h1>Sign in</h1>
+          </CardTitle>
           <CardDescription>
             Use your email and password to open the panel.
           </CardDescription>
@@ -1067,8 +1073,8 @@ export default function SignupPage() {
     <main className="flex min-h-svh items-center justify-center p-6">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle>
-            {disabled ? "Sign-up disabled" : "Create account"}
+          <CardTitle asChild>
+            <h1>{disabled ? "Sign-up disabled" : "Create account"}</h1>
           </CardTitle>
           <CardDescription>
             {disabled

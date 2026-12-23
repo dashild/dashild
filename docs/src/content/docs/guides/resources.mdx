@@ -50,7 +50,8 @@ command never overwrites your edits.
 ## Navigation
 
 `label` is the sidebar label, `slug` is the URL segment under the panel route,
-and `group` groups resources in the sidebar. `icon` is resolved by the shell
+and `group` groups resources in the sidebar. `order` sorts entries inside their
+group (lower first; `panel.navigation` controls Dashboard and group order). `icon` is resolved by the shell
 (`users`, `user`, `building`, `organization`, `file-text`, `settings`,
 `database`, `folder`, `chart`, `layout-dashboard`, `package`, `shopping-cart`,
 `tag`, `calendar`, `mail`, `briefcase`, `credit-card`, `truck`, `layers`), and
@@ -59,7 +60,7 @@ the app can add its own in `src/dashild/icons.tsx`.
 ## Table
 
 - `columns`: field, optional label, `sortable`, `format`, `cell`, `display`,
-  and `tone`.
+  `tone`, and `labels`.
 - `searchable`: fields used by the search box. Pagination, sorting, and filters
   run on the server.
 - `filters`: `boolean`, `enum`, `relation`, `text`, `number`, or `date`.
@@ -68,8 +69,24 @@ the app can add its own in `src/dashild/icons.tsx`.
 - `mobileCards`: opt into a card list below the `md` breakpoint while keeping
   the sortable table on desktop (see below).
 
-`tone` accepts `accent`, `green`, `muted`, or `danger`; any other value renders
-the default outline badge.
+`tone` accepts the semantic badges `info`, `success`, `warning`, `danger`, and
+`neutral`, plus the backwards-compatible aliases `accent` (primary), `green`
+(success), `muted` (neutral), and `danger`; any other value renders the default
+outline badge. `labels` maps raw values to display text or `{ en, es }` copies
+and follows `panel.locale`, so badges do not need a custom cell to translate:
+
+```ts
+{
+  field: "status",
+  format: "badge",
+  tone: { PENDING: "warning", PAID: "success", CANCELLED: "danger" },
+  labels: {
+    PENDING: { en: "Pending", es: "Pendiente" },
+    PAID: { en: "Paid", es: "Pagado" },
+    CANCELLED: { en: "Cancelled", es: "Cancelado" },
+  },
+}
+```
 
 `format` accepts `badge`, `number`, `currency`, `date`, `datetime`, `json`, or
 `text`. Booleans and enums use `badge` by default. `number` and `currency`
@@ -142,6 +159,61 @@ form: {
 
 `Bytes` fields render a file picker and are sent as base64.
 
+### Common fields
+
+`locale`, `timezone`, `country`, and `phone` are native field types for
+international data stored in a Prisma `String` column. They render localized
+selectors, generate their options on the server (respecting `panel.locale`),
+and reuse the same normalization and validation in forms, action forms, custom
+page forms, direct `save()` calls, and CSV import:
+
+```ts
+form: {
+  fields: [
+    {
+      field: "locale",
+      type: "locale",
+      only: ["es-ES", "en-US"],
+      rules: { required: true },
+    },
+    {
+      field: "timezone",
+      type: "timezone",
+      exclude: ["Asia/Tokyo"],
+      rules: { required: true },
+    },
+    { field: "country", type: "country", only: ["ES", "US", "FR"] },
+    {
+      field: "phone",
+      type: "phone",
+      defaultCountry: "ES",
+      only: ["ES", "PT", "FR"],
+    },
+  ],
+}
+```
+
+- `locale` accepts BCP 47 input and stores a canonical supported locale such as
+  `es-ES` (`es` selects `es-ES`).
+- `timezone` accepts an IANA zone and stores its canonical spelling such as
+  `Europe/Madrid`; options are grouped by region with the current panel
+  timezone first.
+- `country` accepts ISO 3166-1 alpha-2 codes and stores uppercase `ES`.
+- `phone` renders a country-prefix select plus national number input and stores
+  E.164 (`+34612345678`). National-only values use `defaultCountry` (or the sole
+  allowed country) as the prefix; validation uses `libphonenumber-js`.
+- `only` and `exclude` restrict languages, zones, countries, or phone countries;
+  `defaultCountry` applies to `phone`. Labels come from
+  `Intl.DisplayNames`/the built-in catalogs in the panel locale.
+- Empty optional common fields clear to `null`; required fields reject blank or
+  `null`. Unknown values return field errors on the server, and `dashild doctor`
+  warns about entries outside the catalog or a `defaultCountry` excluded by the
+  restriction. Cities/regions are intentionally left to a regular text field
+  or your own dataset.
+
+`ActionDefinition.form` and `defineFormPage` fields use the same types; options
+for custom actions are generated on the server automatically.
+
 Numeric fields (`Int`, `Float`, `Decimal`, `BigInt`) accept the string a number
 input submits and convert it to the mapped type on the server; direct API
 submissions may send the same value as a number or string. `min` and `max` on a
@@ -212,8 +284,11 @@ delete actions; include them yourself if you still want them. Form actions
 behave the same way.
 
 An action can declare `requires` (checked against policies), `confirm`,
-`variant`, `placement` (`header` or `row`), and `href` for link actions.
+`variant`, `placement` (`header` or `row`), `icon`, and `href` for link actions.
 `variant` styles the button and the confirmation, not the row dropdown item.
+Built-in `view`, `edit`, and `delete` actions already get icons; custom actions
+resolve `icon` from the shell's built-in names or your `src/dashild/icons.tsx`
+registry (an unknown name renders no icon).
 
 ## Doctor
 
@@ -223,7 +298,8 @@ pnpm dashild doctor
 
 It parses resources with Babel (without importing Next) and checks models,
 columns, filters, form fields, relations, `policy`, the `policies.ts` entry,
-action handlers, `requires` predicates, and duplicate slugs. It always reports
+action handlers, `requires` predicates, common-field catalog restrictions
+(`only`/`exclude`/`defaultCountry`), and duplicate slugs. It always reports
 the file; the line is included when the issue comes from a resource node. Some
 findings are warnings and do not affect the exit code. It exits with code 1 on
 errors, and also when no resource is found. It does not validate presentation

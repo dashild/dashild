@@ -19,6 +19,9 @@ import type {
 } from "@babel/types";
 import {
   isBuiltInAction,
+  isCommonCatalogValue,
+  isCommonFieldAllowed,
+  isCommonFieldType,
   type DashildMetadata,
   type FieldMetadata,
   type Locale,
@@ -122,6 +125,142 @@ function stringField(
 ): string | undefined {
   if (!object) return undefined;
   return stringValue(objectProperty(object, name));
+}
+
+interface StringListResult {
+  values: string[];
+  valid: boolean;
+}
+
+function readStringList(
+  value: Expression | undefined,
+): StringListResult | undefined {
+  if (!value) return undefined;
+  const expression = unwrapExpression(value);
+  if (!expression || expression.type !== "ArrayExpression") {
+    return { values: [], valid: false };
+  }
+  const values: string[] = [];
+  let valid = true;
+  for (const element of expression.elements) {
+    if (element === null || element.type === "SpreadElement") {
+      valid = false;
+      continue;
+    }
+    const literal = unwrapExpression(element);
+    if (literal?.type === "StringLiteral") {
+      values.push(literal.value);
+    } else {
+      valid = false;
+    }
+  }
+  return { values, valid };
+}
+
+function commonFieldIssues(
+  file: string,
+  entry: ObjectExpression,
+  field: FieldMetadata | undefined,
+  issues: DoctorIssue[],
+): void {
+  const type = stringField(entry, "type");
+  const onlyNode = objectProperty(entry, "only");
+  const excludeNode = objectProperty(entry, "exclude");
+  const defaultCountryNode = objectProperty(entry, "defaultCountry");
+
+  if (!type || !isCommonFieldType(type)) {
+    if (defaultCountryNode) {
+      issues.push({
+        severity: "warning",
+        file,
+        line: lineOf(defaultCountryNode),
+        message: '"defaultCountry" is only used on phone fields.',
+      });
+    }
+    return;
+  }
+
+  if (
+    field &&
+    !(field.kind === "scalar" && field.type === "String")
+  ) {
+    issues.push({
+      severity: "warning",
+      file,
+      line: lineOf(entry),
+      message: `Common field type "${type}" expects a String scalar column (${field.name} is ${field.type}).`,
+    });
+  }
+
+  const only = readStringList(onlyNode);
+  const exclude = readStringList(excludeNode);
+
+  for (const [name, node, list] of [
+    ["only", onlyNode, only],
+    ["exclude", excludeNode, exclude],
+  ] as const) {
+    if (!node || !list) continue;
+    if (!list.valid) {
+      issues.push({
+        severity: "warning",
+        file,
+        line: lineOf(node),
+        message: `"${name}" should be an array of string literals.`,
+      });
+    }
+    for (const value of list.values) {
+      if (!isCommonCatalogValue(type, value)) {
+        issues.push({
+          severity: "warning",
+          file,
+          line: lineOf(node),
+          message: `"${value}" is not a known ${type} value.`,
+          suggestion:
+            type === "locale"
+              ? "Use a supported BCP 47 locale such as es-ES or en-US."
+              : type === "timezone"
+                ? "Use an IANA timezone such as Europe/Madrid or UTC."
+                : type === "country"
+                  ? "Use an ISO 3166-1 alpha-2 code such as ES or US."
+                  : "Use an ISO 3166-1 alpha-2 country code such as ES or US.",
+        });
+      }
+    }
+  }
+
+  if (defaultCountryNode) {
+    if (type !== "phone") {
+      issues.push({
+        severity: "warning",
+        file,
+        line: lineOf(defaultCountryNode),
+        message: '"defaultCountry" is only used on phone fields.',
+      });
+    } else {
+      const value = stringValue(defaultCountryNode);
+      if (!value || !isCommonCatalogValue("phone", value)) {
+        issues.push({
+          severity: "warning",
+          file,
+          line: lineOf(defaultCountryNode),
+          message: `"${value ?? ""}" is not a known phone country code.`,
+          suggestion: "Use an ISO 3166-1 alpha-2 code such as ES or US.",
+        });
+      } else if (
+        isCommonFieldAllowed("phone", value, {
+          ...(only ? { only: only.values } : {}),
+          ...(exclude ? { exclude: exclude.values } : {}),
+        }) === false
+      ) {
+        issues.push({
+          severity: "warning",
+          file,
+          line: lineOf(defaultCountryNode),
+          message: 'defaultCountry is outside the field\'s only/exclude restriction.',
+        });
+      }
+    }
+  }
 }
 
 function isDefineResourceCall(call: CallExpression): boolean {
@@ -508,6 +647,17 @@ export function analyzeResourceSource(
             `Form field "${fieldName}" is a select but is not an enum.`,
           ),
         );
+      }
+      commonFieldIssues(file, entry, field, issues);
+    }
+
+    for (const actionContainer of [table, form]) {
+      for (const action of arrayObjects(
+        actionContainer ? objectProperty(actionContainer, "actions") : undefined,
+      )) {
+        for (const entry of arrayObjects(objectProperty(action, "form"))) {
+          commonFieldIssues(file, entry, undefined, issues);
+        }
       }
     }
 
