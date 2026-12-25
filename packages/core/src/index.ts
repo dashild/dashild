@@ -249,8 +249,45 @@ export interface FormDefinition {
   actions?: ActionDefinition[];
 }
 
+export type RelationEditorOperation =
+  | "create"
+  | "update"
+  | "reorder"
+  | "delete"
+  | "attach"
+  | "detach";
+
+/**
+ * Native editor for explicit relation entities (or relations with attributes).
+ * `relation` is the parent's list relation field; its target model is the
+ * pivot entity unless `pivotModel` says otherwise. `childRelation` is the
+ * m2o relation on the pivot pointing to the associated child model.
+ */
+export interface RelationEditorDefinition {
+  relation: string;
+  /** Explicit intermediate model; defaults to the parent relation target. */
+  pivotModel?: string;
+  /** Pivot m2o field pointing to the associated child model. */
+  childRelation?: string;
+  label?: LocalizedText;
+  /** Extra editable fields of the pivot entity (nullable/tristate supported). */
+  fields?: FieldDefinition[];
+  /** Scalar field storing manual order. */
+  orderBy?: string;
+  /** Scalar fields used by the editor search box. */
+  searchable?: string[];
+  /** Page size for the editor rows; defaults to 25, max 100. */
+  pageSize?: number;
+  /** Policy predicate keys per operation; default `relation.<operation>`. */
+  permissions?: Partial<Record<RelationEditorOperation, string>>;
+  /** Key in runtime `relationMutations`; omit for the default safe handler. */
+  handler?: string;
+}
+
 export interface ResourceDefinition {
   model: string;
+  /** Native relation editors for explicit intermediate entities. */
+  relations?: RelationEditorDefinition[];
   navigation: NavigationDefinition;
   policy?: PolicyReference;
   table: TableDefinition;

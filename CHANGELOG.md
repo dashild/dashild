@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-alpha.26 — 2026-12-25
+
+- Native relation editor for explicit intermediate entities: `ResourceDefinition.relations` declares pivot model, child relation, editable fields (nullable/tri-state), ordering, search/pagination, per-operation permissions and domain handler key. Supports create/update/reorder/delete and attach/detach semantics.
+- Transactional mutation contract: `runtime.relationMutation` opens one Prisma interactive transaction, runs a configurable domain handler with shared `tx` and a validated/authorized transactional `writer`, revalidates final touched rows before commit, and forces rollback on `ok:false`, exceptions or authorization failure via a sentinel.
+- `runtime.relationEditor` loads paginated/searchable rows, child candidates, localized field options and per-operation capabilities; parent, pivot and child policies are enforced; cross-tenant targets are rejected.
+- `runtime.relationImportCsv` routes pivot CSV creation through the same mutation plan (all-or-nothing) instead of writing the pivot table directly.
+- New admin `RelationEditor` with i18n, mobile-friendly layout, search, pagination, reorder and edit controls; wired through `relationMutationAction` in generated server actions/routes. Existing `RelationManager` remains for resources without native editors.
+- Added core transactional/authorization/rollback/CSV tests and EN/ES relation editor guide + server API updates.
+
 ## 0.1.0-alpha.25 — 2026-12-25
 
 - Per-request language: `CurrentUser.locale`, optional `AdminPage` `locale`/`formatLocale` props, precedence user preference → request locale → `panel.locale` → `en`, and `runtime.withLocale(locale, formatLocale?)` returning an isolated lightweight runtime view. Shared runtimes are never mutated; concurrent requests stay independent.

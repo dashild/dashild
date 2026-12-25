@@ -1298,6 +1298,8 @@ import type {
   RuntimeActionResult,
   RuntimeExportResult,
   RuntimeImportResult,
+  RuntimeRelationMutationInput,
+  RuntimeRelationMutationResult,
   RuntimeSaveResult,
 } from "@dashild/core/server";
 
@@ -1448,6 +1450,17 @@ export async function runResourceAction(
   const { runtime: requestRuntime } = scopedRuntime(user);
 
   return requestRuntime.runAction(input, user);
+}
+
+export async function mutateRelation(
+  input: RuntimeRelationMutationInput,
+): Promise<RuntimeRelationMutationResult> {
+  const user = await panel.auth.getCurrentUser();
+  if (!user) {
+    return { ok: false, message: translate(panel.locale, "error.session") };
+  }
+  const { runtime: requestRuntime } = scopedRuntime(user);
+  return requestRuntime.relationMutation(input, user);
 }
 
 export async function runRelationAction(
@@ -1642,6 +1655,7 @@ import {
   deleteResource,
   exportResource,
   importResource,
+  mutateRelation,
   runRelationAction,
   runResourceAction,
   saveResource,
@@ -1685,6 +1699,7 @@ ${organizationBody}
         deleteAction={deleteResource}
         runAction={runResourceAction}
         relationAction={runRelationAction}
+        relationMutationAction={mutateRelation}
         IconProvider={AppIconProvider}
         params={params}
         searchParams={searchParams}

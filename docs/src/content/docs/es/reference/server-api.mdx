@@ -47,6 +47,9 @@ export const runtime = createDashildRuntime({
 | `runAction({ slug, name, id?, values?, data? }, user)` | Ejecuta un handler declarado. |
 | `relationManagers(parent, id, user)` | Carga las tablas hijas del detalle. |
 | `relationAction(input, user)` | Asociar, desasociar, attach, detach, borrar. |
+| `relationEditor(parent, id, relation, user, params?)` | Carga filas del editor nativo de relaciones, candidatos, opciones, búsqueda/página y capacidades. |
+| `relationMutation(input, user)` | Ejecuta un plan de mutación de relación en una transacción con handlers de dominio, autorización del writer y rollback efectivo. |
+| `relationImportCsv(parent, id, relation, csv, user)` | Importa filas del pivote por el contrato de mutación de relaciones (todo o nada). |
 | `client(user)` | Cliente Prisma fail-closed con scope de políticas y predicados por operación; tipado `unknown`. |
 | `withLocale(locale, formatLocale?)` | Vista ligera del runtime ligada a una petición; comparte Prisma, metadatos, recursos, políticas, acciones y hooks. |
 
@@ -113,9 +116,10 @@ modelo relacionado explícitamente cuando su política sea más estrecha.
 ## Tipos y campos comunes
 
 `DashboardRuntimeOptions` acepta `locale`, `formatLocale` (formato regional
-Intl; por defecto sale de `locale`), `timezone` (IANA, UTC por defecto) y
-`allowUnmanagedModels` (`false` por defecto) para opciones de formulario
-localizadas y filtros de fecha; `runAction` valida y normaliza los formularios
+Intl; por defecto sale de `locale`), `timezone` (IANA, UTC por defecto),
+`relationMutations` (handlers de dominio por `${Model}.${relation}` o
+`editor.handler`) y `allowUnmanagedModels` (`false` por defecto) para opciones
+de formulario localizadas y filtros de fecha; `runAction` valida y normaliza los formularios
 de acción declarados con `parseActionInput` antes de llamar al handler. `DashboardRuntimeOptions`, `DashboardRuntime`,
 `ResolvedPolicy`, `PolicyResolution`, `NormalizedListParams`, `ListQuery`,
 `FormOption` (con `group` opcional para agrupar listas largas),

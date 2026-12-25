@@ -326,6 +326,11 @@ de auditoría (`createdAt`, `updatedAt`, `deletedAt`) en el formulario.
 
 ## Relaciones
 
+Para entidades intermedias explícitas con atributos propios (modelos pivot) usa
+el [editor de relaciones](/es/guides/relation-editor/) nativo, declarado con
+`resource.relations`; mantiene el `RelationManager` existente para relaciones
+simples.
+
 - **o2m** (uno a muchos): la página de detalle del padre muestra un
   `RelationManager` con los hijos. Crear y editar están disponibles; borrar solo
   cuando el recurso hijo lo permite, y desasociar solo si la clave foránea es

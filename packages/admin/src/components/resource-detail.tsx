@@ -7,7 +7,10 @@ import {
   type Locale,
   type ResourceDefinition,
 } from "@dashild/core";
-import type { RelationManagerData } from "@dashild/core/server";
+import type {
+  RelationEditorData,
+  RelationManagerData,
+} from "@dashild/core/server";
 
 import { Button } from "../ui/button.js";
 import {
@@ -18,8 +21,9 @@ import {
 } from "../ui/card.js";
 
 import { CellValue } from "./cell-value.js";
+import { RelationEditor } from "./relation-editor.js";
 import { RelationManager } from "./relation-manager.js";
-import type { RelationAction } from "../types.js";
+import type { RelationAction, RelationMutationAction } from "../types.js";
 
 interface ResourceDetailProps {
   resource: ResourceDefinition;
@@ -29,6 +33,8 @@ interface ResourceDetailProps {
   canUpdate?: boolean;
   relations?: RelationManagerData[];
   relationAction?: RelationAction;
+  relationEditors?: RelationEditorData[];
+  relationMutationAction?: RelationMutationAction;
 }
 
 export function ResourceDetail({
@@ -39,6 +45,8 @@ export function ResourceDetail({
   canUpdate = true,
   relations = [],
   relationAction,
+  relationEditors = [],
+  relationMutationAction,
 }: ResourceDetailProps) {
   const basePath = `${path}/${resource.navigation.slug}`;
 
@@ -95,6 +103,20 @@ export function ResourceDetail({
           </dl>
         </CardContent>
       </Card>
+
+      {relationMutationAction && relationEditors.length > 0
+        ? relationEditors.map((editor) => (
+            <RelationEditor
+              key={editor.relation}
+              data={editor}
+              parentSlug={resource.navigation.slug}
+              parentId={String(row.id)}
+              basePath={path}
+              locale={locale}
+              runMutation={relationMutationAction}
+            />
+          ))
+        : null}
 
       {relationAction && relations.length > 0 ? (
         <RelationManager

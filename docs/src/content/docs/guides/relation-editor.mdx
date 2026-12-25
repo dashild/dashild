@@ -1,0 +1,109 @@
+---
+title: Relation editor
+description: Edit explicit intermediate entities with attributes, ordering, permissions and transactional domain hooks.
+---
+
+A relation with attributes uses an explicit intermediate Prisma model (a pivot
+entity). Declare a native editor on the parent resource with `relations`:
+
+```ts
+import { defineResource } from "@dashild/core";
+
+export const staffResource = defineResource({
+  model: "Staff",
+  navigation: { label: "Staff", slug: "staff" },
+  table: { columns: [{ field: "name" }] },
+  form: { fields: [{ field: "name", type: "text" }] },
+  relations: [
+    {
+      relation: "services",           // parent list relation -> StaffService[]
+      pivotModel: "StaffService",
+      childRelation: "service",       // StaffService.service -> Service
+      label: { en: "Services", es: "Servicios" },
+      fields: [
+        { field: "price", type: "number", rules: { required: true } },
+        { field: "duration", type: "number" },
+        { field: "order", type: "number", rules: { required: true } },
+        { field: "active", type: "boolean", tristate: true },
+        { field: "note", type: "textarea" },
+      ],
+      orderBy: "order",
+      searchable: ["note"],
+      pageSize: 25,
+      permissions: {
+        create: "manageStaffServices",
+        update: "manageStaffServices",
+        reorder: "manageStaffServices",
+        delete: "manageStaffServices",
+      },
+    },
+  ],
+  policy: { scope: "organization" },
+});
+```
+
+The pivot and child models must also have their own resources and policy
+entries. Defaults permissions to `relation.create`, `relation.update`,
+`relation.reorder` and `relation.delete` (falling back to the parent's
+`can.update` when no specific predicate exists). `attach`/`detach` share the
+`create`/`delete` permissions unless `editor.permissions` overrides them.
+
+`dashild init` connects `relationMutationAction={mutateRelation}` in the panel
+route. The editor supports create, update, reorder, delete, attach/detach
+through the same contract, search and pagination, i18n and a touch-friendly
+mobile layout. Without a `relations` entry the existing `RelationManager`
+remains unchanged.
+
+## Domain mutation handlers
+
+Register handlers on the runtime when the default write path is not enough:
+
+```ts
+export const runtime = createDashildRuntime({
+  prisma,
+  metadata,
+  resources: panel.resources,
+  policies,
+  relationMutations: {
+    "Staff.services": async ({ parent, plan, existing, context, writer }) => {
+      // Runs inside the runtime's interactive transaction. Use `context.tx`
+      // for domain reads/locks and `writer` for pivot writes.
+      // Acquire locks in BookingCore's documented order.
+      for (const change of plan) {
+        if (change.op === "create") {
+          await writer.create({
+            childId: change.childId!,
+            values: {
+              ...change.values,
+              // domain calculations are allowed; writer authorizes the
+              // final values against the pivot policy before writing
+            },
+          });
+        }
+      }
+      if (!domainRulePasses) {
+        return { ok: false, fieldErrors: { price: ["Invalid margin."] } };
+      }
+      return { ok: true };
+    },
+  },
+});
+```
+
+The runtime opens one Prisma interactive transaction and invokes the handler
+inside it. If the handler returns `{ ok: false }` (even after partial writes),
+throws, or any writer authorization/validation fails, a sentinel aborts the
+transaction and Prisma rolls back every write; the caller receives the
+localized error or `fieldErrors`/`rowErrors`. The runtime itself does not
+acquire business locks: do domain locking inside `context.tx` in the order
+required by the application. Dashild-managed pivot writes must go through
+`writer`, which validates editor fields, checks relationships on both ends and
+authorizes final values.
+
+Pivot rows are checked against the parent, pivot and child policies; cross-
+tenant targets are rejected. `runtime.relationEditor(parent, id, relation,
+user, params)` loads rows, search/page data, candidates and per-operation
+capabilities. `runtime.relationImportCsv(parent, id, relation, csv, user)`
+creates pivot rows through the same mutation plan (all-or-nothing) using a
+`childId` column plus editor field headers; it never writes the pivot table
+directly.

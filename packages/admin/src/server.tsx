@@ -40,6 +40,7 @@ import type {
   ExportAction,
   ImportAction,
   RelationAction,
+  RelationMutationAction,
   RunAction,
   SaveAction,
 } from "./types.js";
@@ -55,6 +56,7 @@ export interface AdminPageProps<TUser extends CurrentUser> {
   deleteAction: DeleteAction;
   runAction: RunAction;
   relationAction?: RelationAction;
+  relationMutationAction?: RelationMutationAction;
   exportAction?: ExportAction;
   importAction?: ImportAction;
   /** A client component that mounts the app's icon registry. */
@@ -92,6 +94,7 @@ export async function AdminPage<TUser extends CurrentUser>({
   exportAction,
   importAction,
   relationAction,
+  relationMutationAction,
   IconProvider,
   params,
   searchParams,
@@ -381,7 +384,9 @@ export async function AdminPage<TUser extends CurrentUser>({
             locale={locale}
             user={user}
             policies={policies}
+            raw={raw}
             {...(relationAction ? { relationAction } : {})}
+            {...(relationMutationAction ? { relationMutationAction } : {})}
             basePath={panel.path}
           />
         ) : (
@@ -741,7 +746,9 @@ async function ResourceViewPage<TUser extends CurrentUser>({
   locale,
   user,
   policies,
+  raw,
   relationAction,
+  relationMutationAction,
   basePath,
 }: {
   runtime: DashboardRuntime<TUser>;
@@ -750,7 +757,9 @@ async function ResourceViewPage<TUser extends CurrentUser>({
   locale: Locale;
   user: TUser;
   policies: PoliciesDefinition<TUser>;
+  raw: SearchParams;
   relationAction?: RelationAction;
+  relationMutationAction?: RelationMutationAction;
   exportAction?: ExportAction;
   importAction?: ImportAction;
   basePath: string;
@@ -782,6 +791,26 @@ async function ResourceViewPage<TUser extends CurrentUser>({
     }
   }
 
+  const relationEditors: Awaited<
+    ReturnType<DashboardRuntime<TUser>["relationEditor"]>
+  >[] = [];
+  if (relationMutationAction && resource.relations?.length) {
+    const param = (value: string | string[] | undefined) =>
+      Array.isArray(value) ? value[0] : value;
+    for (const editor of resource.relations) {
+      try {
+        relationEditors.push(
+          await runtime.relationEditor(resource, id, editor.relation, user, {
+            search: param(raw[`re_${editor.relation}_q`]),
+            page: param(raw[`re_${editor.relation}_page`]),
+          }),
+        );
+      } catch (error) {
+        if (!(error instanceof PolicyDeniedError)) throw error;
+      }
+    }
+  }
+
   return (
     <ResourceDetail
       resource={resource}
@@ -791,6 +820,8 @@ async function ResourceViewPage<TUser extends CurrentUser>({
       canUpdate={capabilities.canUpdate}
       relations={relations}
       relationAction={relationAction}
+      relationEditors={relationEditors}
+      relationMutationAction={relationMutationAction}
     />
   );
 }

@@ -202,6 +202,21 @@ const en = {
 
   "widget.empty": "No data yet.",
   "widget.error": "This widget could not be loaded.",
+
+  "relation.title": "Related records",
+  "relation.searchPlaceholder": "Search related records…",
+  "relation.child": "Related",
+  "relation.create": "Add relation",
+  "relation.save": "Save relation",
+  "relation.cancel": "Cancel",
+  "relation.delete": "Remove",
+  "relation.deleteConfirm": "Remove this relation?",
+  "relation.empty": "No related records.",
+  "relation.reorderUp": "Move up",
+  "relation.reorderDown": "Move down",
+  "relation.previous": "Previous",
+  "relation.next": "Next",
+  "relation.page": "Page {page} of {total}",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -357,6 +372,21 @@ const es: Record<MessageKey, string> = {
 
   "widget.empty": "Todavía no hay datos.",
   "widget.error": "No se pudo cargar este widget.",
+
+  "relation.title": "Registros relacionados",
+  "relation.searchPlaceholder": "Buscar registros relacionados…",
+  "relation.child": "Relacionado",
+  "relation.create": "Añadir relación",
+  "relation.save": "Guardar relación",
+  "relation.cancel": "Cancelar",
+  "relation.delete": "Quitar",
+  "relation.deleteConfirm": "¿Quitar esta relación?",
+  "relation.empty": "No hay registros relacionados.",
+  "relation.reorderUp": "Subir",
+  "relation.reorderDown": "Bajar",
+  "relation.previous": "Anterior",
+  "relation.next": "Siguiente",
+  "relation.page": "Página {page} de {total}",
 };
 
 export const messages: Record<Locale, Record<MessageKey, string>> = {

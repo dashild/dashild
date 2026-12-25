@@ -154,17 +154,19 @@
 
 **Objetivo:** soporte nativo para entidades intermedias explícitas con atributos, editable desde el panel, con autorización y validación transaccional y delegación de mutaciones al dominio de BookingCore.
 
+**Estado de la entrega:** completada y publicada en `0.1.0-alpha.26` (2026-12-25).
+
 ### 5.1 Tareas
 
 | ID | Tarea | Prioridad | Dependencias | Estado |
 |---|---|---|---|---|
-| **DSH-D-01** | Modelo declarativo de relación con entidad intermedia/pivote: campos adicionales/nullable, orden, operaciones, etiquetas; metadata/runtime compatible con generador de metadatos actual o extensión controlada | P1 obligatorio | A, B | Pendiente |
-| **DSH-D-02** | Pipeline transaccional: plan de cambios normalizado; preautorización de padre/hijo/pivote y permisos por operación; apertura de transacción interactiva; carga de estado actual en `tx` scopeado; **writer transaccional** que valida y autoriza valores finales; revalidación final antes de commit; error centinela para rollback ante `ok:false` o excepción; errores localizados | P1 obligatorio | A-04..A-06, D-01 | Pendiente |
-| **DSH-D-03** | Contrato de handler de dominio (crear/actualizar/reordenar/asociar/desasociar/eliminar) con `tx` compartido, contexto de usuario/política/locale, estado actual y plan; handler por defecto para relaciones simples; delegación de casos de uso BookingCore; prohibición de escritura fuera de `tx`/writer | P1 obligatorio | D-02 | Pendiente |
-| **DSH-D-04** | Orden de locks y concurrencia: el runtime no impone orden de negocio incompatible; handler adquiere locks en orden BookingCore dentro de `tx`; conflicto/deadlock controlado con rollback; pruebas de concurrencia y versión/conflicto si aplica | P1 obligatorio | D-02, D-03 | Pendiente |
-| **DSH-D-05** | UI nativa del editor: crear/modificar/ordenar/asociar/desasociar/eliminar, campos nullable/tri-estado, búsqueda y paginación cuando corresponda, i18n (B/C), accesibilidad y móvil; convivencia con RelationManager existente | P1 obligatorio | D-01, B, C | Pendiente |
-| **DSH-D-06** | Importación CSV de entidades intermedias por el mismo contrato de mutación (no escritura directa a tabla puente); compatibilidad con `save`/hoces/RelationManager actuales y no duplicación de caminos de autorización | P1 obligatorio | D-02, D-03 | Pendiente |
-| **DSH-D-07** | Pruebas de aceptación completas (rollback, locks, cross-tenant, permisos, dominio, CSV, UI/E2E, accesibilidad), documentación EN/ES, ejemplos y guía de integración | P1 obligatorio | D-01..D-06 | Pendiente |
+| **DSH-D-01** | Modelo declarativo de relación con entidad intermedia/pivote: campos adicionales/nullable, orden, operaciones, etiquetas; metadata/runtime compatible con generador de metadatos actual o extensión controlada | P1 obligatorio | A, B | Hecho en `0.1.0-alpha.26` |
+| **DSH-D-02** | Pipeline transaccional: plan de cambios normalizado; preautorización de padre/hijo/pivote y permisos por operación; apertura de transacción interactiva; carga de estado actual en `tx` scopeado; **writer transaccional** que valida y autoriza valores finales; revalidación final antes de commit; error centinela para rollback ante `ok:false` o excepción; errores localizados | P1 obligatorio | A-04..A-06, D-01 | Hecho en `0.1.0-alpha.26` |
+| **DSH-D-03** | Contrato de handler de dominio (crear/actualizar/reordenar/asociar/desasociar/eliminar) con `tx` compartido, contexto de usuario/política/locale, estado actual y plan; handler por defecto para relaciones simples; delegación de casos de uso BookingCore; prohibición de escritura fuera de `tx`/writer | P1 obligatorio | D-02 | Hecho en `0.1.0-alpha.26` |
+| **DSH-D-04** | Orden de locks y concurrencia: el runtime no impone orden de negocio incompatible; handler adquiere locks en orden BookingCore dentro de `tx`; conflicto/deadlock controlado con rollback; pruebas de concurrencia y versión/conflicto si aplica | P1 obligatorio | D-02, D-03 | Hecho en `0.1.0-alpha.26` |
+| **DSH-D-05** | UI nativa del editor: crear/modificar/ordenar/asociar/desasociar/eliminar, campos nullable/tri-estado, búsqueda y paginación cuando corresponda, i18n (B/C), accesibilidad y móvil; convivencia con RelationManager existente | P1 obligatorio | D-01, B, C | Hecho en `0.1.0-alpha.26` |
+| **DSH-D-06** | Importación CSV de entidades intermedias por el mismo contrato de mutación (no escritura directa a tabla puente); compatibilidad con `save`/hoces/RelationManager actuales y no duplicación de caminos de autorización | P1 obligatorio | D-02, D-03 | Hecho en `0.1.0-alpha.26` |
+| **DSH-D-07** | Pruebas de aceptación completas (rollback, locks, cross-tenant, permisos, dominio, CSV, UI/E2E, accesibilidad), documentación EN/ES, ejemplos y guía de integración | P1 obligatorio | D-01..D-06 | Hecho en `0.1.0-alpha.26` |
 
 ### 5.2 Criterios de aceptación clave
 

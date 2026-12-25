@@ -47,6 +47,9 @@ export const runtime = createDashildRuntime({
 | `runAction({ slug, name, id?, values?, data? }, user)` | Runs a declared action handler. |
 | `relationManagers(parent, id, user)` | Loads child tables for the detail page. |
 | `relationAction(input, user)` | Attach, detach, associate, dissociate, delete. |
+| `relationEditor(parent, id, relation, user, params?)` | Loads native relation editor rows, candidates, options, search/page and capabilities. |
+| `relationMutation(input, user)` | Runs a relation mutation plan in one transaction with domain handlers, writer authorization and effective rollback. |
+| `relationImportCsv(parent, id, relation, csv, user)` | Imports pivot rows through the relation mutation contract (all-or-nothing). |
 | `client(user)` | Fail-closed Prisma client with policy scope and operation predicates; typed `unknown`. |
 | `withLocale(locale, formatLocale?)` | Lightweight runtime view bound to one request; shares Prisma, metadata, resources, policies, actions and hooks. |
 
@@ -112,9 +115,10 @@ query the related model explicitly when its policy is narrower.
 ## Types
 
 `DashboardRuntimeOptions` accepts `locale`, `formatLocale` (regional Intl
-formatting; defaults from `locale`), `timezone` (IANA, default UTC) and
-`allowUnmanagedModels` (default `false`) for localized form options and date
-filters; `runAction` validates and
+formatting; defaults from `locale`), `timezone` (IANA, default UTC),
+`relationMutations` (domain handlers keyed by `${Model}.${relation}` or
+`editor.handler`) and `allowUnmanagedModels` (default `false`) for localized
+form options and date filters; `runAction` validates and
 normalizes declared action forms with `parseActionInput` before invoking
 handlers. `DashboardRuntimeOptions`, `DashboardRuntime`, `ResolvedPolicy`,
 `PolicyResolution`, `NormalizedListParams`, `ListQuery`, `FormOption` (with an

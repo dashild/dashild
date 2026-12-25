@@ -137,6 +137,11 @@ export default defineConfig({
               slug: "guides/multi-tenancy",
             },
             {
+              label: "Relation editor",
+              translations: { es: "Editor de relaciones" },
+              slug: "guides/relation-editor",
+            },
+            {
               label: "Import and export",
               translations: { es: "Importar y exportar" },
               slug: "guides/import-export",

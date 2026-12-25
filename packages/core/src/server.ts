@@ -53,6 +53,8 @@ import type {
   PoliciesDefinition,
   PolicyContext,
   PolicyPredicate,
+  RelationEditorDefinition,
+  RelationEditorOperation,
   ResourceDefinition,
 } from "./index.js";
 
@@ -1569,6 +1571,113 @@ export interface RuntimeActionInput {
   values?: Record<string, unknown>;
   data?: Record<string, unknown>;
 }
+export interface RelationPlanChange {
+  op: RelationEditorOperation;
+  /** Pivot row id for update/delete/detach. */
+  id?: string;
+  /** Target child id for create/attach. */
+  childId?: string;
+  /** Editable pivot field values for create/update. */
+  values?: Record<string, unknown>;
+  /** Ordered pivot row ids for reorder. */
+  ids?: string[];
+}
+
+export interface RuntimeRelationMutationInput {
+  parentSlug: string;
+  parentId: string;
+  relation: string;
+  changes: RelationPlanChange[];
+}
+
+export interface RelationEditorParams {
+  page?: string | number;
+  perPage?: string | number;
+  search?: string;
+  childSearch?: string;
+}
+
+export interface RelationEditorRow {
+  id: string;
+  childId: string | null;
+  child: { id: string; display: unknown } | null;
+  order?: unknown;
+  values: Record<string, unknown>;
+}
+
+export interface RelationEditorCapabilities {
+  create: boolean;
+  attach: boolean;
+  update: boolean;
+  reorder: boolean;
+  delete: boolean;
+  detach: boolean;
+}
+
+export interface RelationEditorData {
+  relation: string;
+  label: string;
+  pivotModel: string;
+  childModel: string;
+  childRelation: string;
+  fields: FieldDefinition[];
+  fieldOptions: Record<string, FormOption[]>;
+  orderBy?: string;
+  searchable: string[];
+  search: string;
+  page: number;
+  perPage: number;
+  total: number;
+  rows: RelationEditorRow[];
+  candidates: FormOption[];
+  capabilities: RelationEditorCapabilities;
+  pageSize: number;
+}
+
+export interface RuntimeRelationMutationResult extends RuntimeSaveResult {
+  rowErrors?: Array<{ id?: string; index?: number; fieldErrors?: WriteFieldErrors }>;
+}
+
+export interface RelationMutationContext<TUser extends CurrentUser = CurrentUser> {
+  user: TUser;
+  organizationId: string | null;
+  roles: string[];
+  locale: Locale;
+  formatLocale: string;
+  /** Shared Prisma interactive transaction client. */
+  tx: unknown;
+}
+
+export interface RelationMutationWriter {
+  /** Adds a pivot row linked to the parent and target child. */
+  create(input: {
+    childId: string;
+    values?: Record<string, unknown>;
+  }): Promise<Record<string, unknown>>;
+  /** Updates editable pivot fields after final-value authorization. */
+  update(input: {
+    id: string;
+    values?: Record<string, unknown>;
+  }): Promise<Record<string, unknown>>;
+  /** Deletes a visible pivot row. */
+  delete(input: { id: string }): Promise<void>;
+  /** Reorders visible pivot rows using the declared order field. */
+  reorder(input: { ids: string[] }): Promise<void>;
+}
+
+export interface RelationMutationInput<TUser extends CurrentUser = CurrentUser> {
+  parent: { resource: ResourceDefinition; model: string; id: string };
+  editor: RelationEditorDefinition;
+  existing: Record<string, unknown>[];
+  plan: RelationPlanChange[];
+  context: RelationMutationContext<TUser>;
+  writer: RelationMutationWriter;
+}
+
+export type RelationMutationHandler<TUser extends CurrentUser = CurrentUser> = (
+  input: RelationMutationInput<TUser>,
+) => Promise<RuntimeRelationMutationResult> | RuntimeRelationMutationResult;
+
 
 export interface RuntimeActionResult extends RuntimeSaveResult {
   href?: string;
@@ -1643,6 +1752,8 @@ export interface DashboardRuntimeOptions<TUser extends CurrentUser> {
   /** IANA timezone for date filters; defaults to UTC. */
   timezone?: string;
   actions?: Record<string, Record<string, ActionHandler<TUser>>>;
+  /** Domain mutation handlers for native relation editors, by handler key. */
+  relationMutations?: Record<string, RelationMutationHandler<TUser>>;
   /**
    * Explicit opt-in to accessing models without a Dashild resource through
    * `runtime.client(user)` / hooks / actions. Defaults to false (fail closed).
@@ -1706,6 +1817,27 @@ export interface DashboardRuntime<TUser extends CurrentUser> {
     input: RelationActionInput,
     user: TUser,
   ): Promise<RuntimeSaveResult>;
+  /** Loads rows, options and capabilities for a native relation editor. */
+  relationEditor(
+    parent: ResourceDefinition,
+    id: string,
+    relation: string,
+    user: TUser,
+    params?: RelationEditorParams,
+  ): Promise<RelationEditorData>;
+  /** Runs a relation editor mutation plan through one shared transaction. */
+  relationMutation(
+    input: RuntimeRelationMutationInput,
+    user: TUser,
+  ): Promise<RuntimeRelationMutationResult>;
+  /** Creates pivot rows from CSV through the relation mutation contract. */
+  relationImportCsv(
+    parent: ResourceDefinition,
+    id: string,
+    relation: string,
+    csv: string,
+    user: TUser,
+  ): Promise<RuntimeImportResult>;
   /** Prisma client extended with this user's policy scope. */
   client(user: TUser): unknown;
   /**
@@ -3167,6 +3299,974 @@ export function createDashildRuntime<TUser extends CurrentUser>(
     return { ok: true };
   }
 
+  class RelationRollback extends Error {
+    constructor(public readonly result: RuntimeRelationMutationResult) {
+      super("relation mutation rollback");
+      this.name = "RelationRollback";
+    }
+  }
+
+  function resolveRelationEditor(
+    parent: ResourceDefinition,
+    editor: RelationEditorDefinition,
+  ) {
+    const parentModel = modelFor(options.metadata, parent.model);
+    if (!parentModel) return null;
+    const relationField = parentModel.fields.find(
+      (field) =>
+        field.name === editor.relation &&
+        field.kind === "object" &&
+        field.isList,
+    );
+    if (!relationField) return null;
+
+    const pivotModelName = editor.pivotModel ?? relationField.type;
+    const pivotModel = modelFor(options.metadata, pivotModelName);
+    const pivotResource = options.resources.find(
+      (resource) => resource.model === pivotModelName,
+    );
+    if (!pivotModel || !pivotResource) return null;
+
+    const pivotParentInverse =
+      pivotModel.fields.find(
+        (field) =>
+          field.kind === "object" &&
+          !field.isList &&
+          field.type === parent.model &&
+          (!relationField.relationName ||
+            field.relationName === relationField.relationName),
+      ) ??
+      pivotModel.fields.find(
+        (field) =>
+          field.kind === "object" &&
+          !field.isList &&
+          field.type === parent.model,
+      );
+    if (!pivotParentInverse) return null;
+
+    const pivotChildRelation = editor.childRelation
+      ? pivotModel.fields.find(
+          (field) =>
+            field.name === editor.childRelation &&
+            field.kind === "object" &&
+            !field.isList,
+        )
+      : pivotModel.fields.find(
+          (field) =>
+            field.kind === "object" &&
+            !field.isList &&
+            field.name !== pivotParentInverse.name &&
+            field.type !== parent.model,
+        ) ??
+        pivotModel.fields.find(
+          (field) =>
+            field.kind === "object" &&
+            !field.isList &&
+            field.name !== pivotParentInverse.name,
+        );
+    if (!pivotChildRelation) return null;
+
+    const childModel = modelFor(options.metadata, pivotChildRelation.type);
+    const childResource = options.resources.find(
+      (resource) => resource.model === pivotChildRelation.type,
+    );
+    const parentFk = pivotParentInverse.relationFromFields?.[0];
+    const childFk = pivotChildRelation.relationFromFields?.[0];
+    const parentIdField = parentModel.fields.find((field) => field.isId);
+    const pivotIdField = pivotModel.fields.find((field) => field.isId);
+    const childIdField = childModel?.fields.find((field) => field.isId);
+    if (
+      !childModel ||
+      !childResource ||
+      !parentFk ||
+      !childFk ||
+      !parentIdField ||
+      !pivotIdField ||
+      !childIdField
+    ) {
+      return null;
+    }
+
+    const editorFields = (editor.fields ?? []).filter((definition) => {
+      const field = pivotModel.fields.find(
+        (entry) => entry.name === definition.field,
+      );
+      return Boolean(field && field.kind !== "object");
+    });
+    const orderField = editor.orderBy
+      ? pivotModel.fields.find((field) => field.name === editor.orderBy)
+      : undefined;
+    if (editor.orderBy && !orderField) return null;
+
+    const syntheticResource: ResourceDefinition = {
+      ...pivotResource,
+      form: { fields: editorFields },
+    };
+
+    return {
+      parent,
+      parentModel,
+      parentIdField,
+      editor,
+      pivotModel,
+      pivotResource,
+      pivotIdField,
+      parentFk,
+      pivotParentInverse,
+      pivotChildRelation,
+      childModel,
+      childResource,
+      childIdField,
+      childFk,
+      editorFields,
+      orderField,
+      syntheticResource,
+    };
+  }
+
+  async function relationOperationAllowed(
+    parentPolicy: ResolvedPolicy<TUser>,
+    editor: RelationEditorDefinition,
+    operation: RelationEditorOperation,
+  ): Promise<boolean> {
+    const canonical =
+      operation === "attach"
+        ? "create"
+        : operation === "detach"
+          ? "delete"
+          : operation;
+    const configured =
+      editor.permissions?.[operation] ?? editor.permissions?.[canonical];
+    if (configured) {
+      const predicate = parentPolicy.can[configured];
+      return predicate ? Boolean(await predicate(parentPolicy.context)) : false;
+    }
+    const defaultKey = `relation.${canonical}`;
+    const predicate = parentPolicy.can[defaultKey];
+    if (predicate) {
+      return Boolean(await predicate(parentPolicy.context));
+    }
+    return canPerform(parentPolicy, "update");
+  }
+
+  async function editorCapabilities(
+    parentPolicy: ResolvedPolicy<TUser>,
+    editor: RelationEditorDefinition,
+  ): Promise<RelationEditorCapabilities> {
+    return {
+      create: await relationOperationAllowed(parentPolicy, editor, "create"),
+      attach: await relationOperationAllowed(parentPolicy, editor, "attach"),
+      update: await relationOperationAllowed(parentPolicy, editor, "update"),
+      reorder: await relationOperationAllowed(parentPolicy, editor, "reorder"),
+      delete: await relationOperationAllowed(parentPolicy, editor, "delete"),
+      detach: await relationOperationAllowed(parentPolicy, editor, "detach"),
+    };
+  }
+
+  function relationPageNumber(value: string | number | undefined): number {
+    const parsed =
+      typeof value === "number" ? value : Number.parseInt(String(value ?? ""), 10);
+    return Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : 1;
+  }
+
+  function relationRowDTO(
+    row: Record<string, unknown>,
+    context: NonNullable<ReturnType<typeof resolveRelationEditor>>,
+  ): RelationEditorRow {
+    const mapping = listContext(options.metadata, locale);
+    const values: Record<string, unknown> = {};
+    for (const definition of context.editorFields) {
+      const field = context.pivotModel.fields.find(
+        (entry) => entry.name === definition.field,
+      );
+      if (!field) continue;
+      values[definition.field] = resolveFieldMapping(field, mapping).dto(
+        row[definition.field],
+      );
+    }
+    const childEntry = row[context.pivotChildRelation.name];
+    const childRecord =
+      childEntry && typeof childEntry === "object"
+        ? (childEntry as Record<string, unknown>)
+        : null;
+    const displayField = relationDisplay(context.childResource);
+    const child = childRecord
+      ? {
+          id: (() => {
+            const value = childRecord[context.childIdField.name];
+            return value !== null && value !== undefined ? String(value) : "";
+          })(),
+          display: childRecord[displayField] ?? null,
+        }
+      : null;
+    return {
+      id: String(row[context.pivotIdField.name] ?? ""),
+      childId:
+        row[context.childFk] !== null && row[context.childFk] !== undefined
+          ? String(row[context.childFk])
+          : null,
+      child: child && child.id ? child : null,
+      ...(context.orderField
+        ? {
+            order: resolveFieldMapping(
+              context.orderField,
+              mapping,
+            ).dto(row[context.orderField.name]),
+          }
+        : {}),
+      values,
+    };
+  }
+
+  async function relationEditor(
+    parent: ResourceDefinition,
+    id: string,
+    relation: string,
+    user: TUser,
+    params: RelationEditorParams = {},
+  ): Promise<RelationEditorData> {
+    const editor = (parent.relations ?? []).find(
+      (entry) => entry.relation === relation,
+    );
+    if (!editor) throw new PolicyDeniedError(parent.model);
+    const context = resolveRelationEditor(parent, editor);
+    if (!context) throw new PolicyDeniedError(parent.model);
+
+    const parentPolicy = await resolvePolicy(parent, options.policies, user);
+    if (!parentPolicy.ok) throw new PolicyDeniedError(parent.model);
+    const pivotPolicy = await resolvePolicy(
+      context.pivotResource,
+      options.policies,
+      user,
+    );
+    if (!pivotPolicy.ok) throw new PolicyDeniedError(context.pivotModel.name);
+    const childPolicy = await resolvePolicy(
+      context.childResource,
+      options.policies,
+      user,
+    );
+
+    const client = options.prisma;
+    const parentDelegate = runtimeDelegate(client, parent.model);
+    const pivotDelegate = runtimeDelegate(client, context.pivotModel.name);
+    const childDelegate = runtimeDelegate(client, context.childModel.name);
+    if (!parentDelegate || !pivotDelegate || !childDelegate) {
+      throw new PolicyDeniedError(parent.model);
+    }
+
+    const parentWhere = withScope(
+      {
+        [context.parentIdField.name]: coerceRecordId(
+          context.parentIdField,
+          id,
+        ),
+      },
+      parentPolicy.policy.where,
+    );
+    const parentRow = await parentDelegate.findFirst({
+      where: parentWhere,
+      select: { [context.parentIdField.name]: true },
+    });
+    if (!parentRow) throw new PolicyDeniedError(parent.model);
+
+    const perPageDefault = Math.min(
+      Math.max(editor.pageSize ?? DEFAULT_PER_PAGE, 1),
+      MAX_PER_PAGE,
+    );
+    const perPage = Math.min(
+      Math.max(
+        relationPageNumber(params.perPage ?? perPageDefault),
+        1,
+      ),
+      MAX_PER_PAGE,
+    );
+    const page = relationPageNumber(params.page);
+    const search = params.search?.trim();
+
+    const parentValue = coerceRecordId(context.parentIdField, id);
+    const where: Record<string, unknown> = {
+      [context.parentFk]: parentValue,
+    };
+    if (search) {
+      const searchable = (editor.searchable ?? []).filter((name) => {
+        const field = context.pivotModel.fields.find(
+          (entry) => entry.name === name,
+        );
+        return field?.kind === "scalar" && field.type === "String";
+      });
+      if (searchable.length > 0) {
+        where.OR = searchable.map((name) => ({
+          [name]: { contains: search, mode: "insensitive" },
+        }));
+      }
+    }
+    const scoped = withScope(where, pivotPolicy.policy.where);
+    const orderBy = context.orderField
+      ? { [context.orderField.name]: "asc" as const }
+      : { [context.pivotIdField.name]: "asc" as const };
+    const displayField = relationDisplay(context.childResource);
+    const include = {
+      [context.pivotChildRelation.name]: {
+        select: {
+          [context.childIdField.name]: true,
+          ...(displayField !== context.childIdField.name
+            ? { [displayField]: true }
+            : {}),
+        },
+      },
+    };
+    const [foundRows, total] = await Promise.all([
+      pivotDelegate.findMany({
+        where: scoped,
+        include,
+        orderBy,
+        skip: (page - 1) * perPage,
+        take: perPage,
+      }),
+      pivotDelegate.count({ where: scoped }),
+    ]);
+    const rows = await sanitizeIncludedRelations(
+      foundRows,
+      context.pivotModel,
+      user,
+    );
+
+    const candidates: FormOption[] = [];
+    if (
+      childPolicy.ok &&
+      (await canPerform(childPolicy.policy, "list"))
+    ) {
+      const childSearch = params.childSearch?.trim();
+      const childWhere: Record<string, unknown> = {};
+      if (childSearch) {
+        childWhere[displayField] = {
+          contains: childSearch,
+          mode: "insensitive",
+        };
+      }
+      const linked = await pivotDelegate.findMany({
+        where: {
+          [context.parentFk]: parentValue,
+          [context.childFk]: { not: null },
+        },
+        select: { [context.childFk]: true },
+      });
+      const linkedIds = new Set(
+        linked
+          .map((row) => row[context.childFk])
+          .filter((value) => value !== null && value !== undefined)
+          .map((value) => String(value)),
+      );
+      const childRows = await childDelegate.findMany({
+        where: withScope(childWhere, childPolicy.policy.where),
+        select: {
+          [context.childIdField.name]: true,
+          [displayField]: true,
+        },
+        orderBy: { [displayField]: "asc" },
+        take: 100,
+      });
+      for (const row of childRows) {
+        const value = String(row[context.childIdField.name] ?? "");
+        if (!value || linkedIds.has(value)) continue;
+        candidates.push({
+          value,
+          label: String(row[displayField] ?? value),
+        });
+      }
+    }
+
+    let fieldOptions: Record<string, FormOption[]> = {};
+    try {
+      fieldOptions = await formOptions(context.syntheticResource, user);
+    } catch {
+      fieldOptions = {};
+    }
+    for (const definition of context.editorFields) {
+      if (
+        definition.type === "select" &&
+        definition.options?.length &&
+        !fieldOptions[definition.field]?.length
+      ) {
+        fieldOptions[definition.field] = definition.options.map((option) =>
+          typeof option === "string"
+            ? { value: option, label: option }
+            : {
+                value: option.value,
+                label: resolveLocalized(
+                  option.label,
+                  locale,
+                  option.value,
+                ),
+              },
+        );
+      }
+    }
+
+    const capabilities = await editorCapabilities(parentPolicy.policy, editor);
+    const mapping = listContext(options.metadata, locale);
+    return {
+      relation: editor.relation,
+      label: resolveLocalized(
+        editor.label,
+        locale,
+        resolveLocalized(context.childResource.navigation.label, locale),
+      ),
+      pivotModel: context.pivotModel.name,
+      childModel: context.childModel.name,
+      childRelation: context.pivotChildRelation.name,
+      fields: context.editorFields,
+      fieldOptions,
+      ...(context.orderField ? { orderBy: context.orderField.name } : {}),
+      searchable: editor.searchable ?? [],
+      search: search ?? "",
+      page,
+      perPage,
+      total,
+      rows: rows.map((row) => relationRowDTO(row, context)),
+      candidates,
+      capabilities,
+      pageSize: perPageDefault,
+    };
+  }
+
+  async function relationMutation(
+    input: RuntimeRelationMutationInput,
+    user: TUser,
+  ): Promise<RuntimeRelationMutationResult> {
+    const parent = options.resources.find(
+      (entry) => entry.navigation.slug === input.parentSlug,
+    );
+    if (!parent) {
+      return { ok: false, message: translate(locale, "error.resourceNotFound") };
+    }
+    const editor = (parent.relations ?? []).find(
+      (entry) => entry.relation === input.relation,
+    );
+    if (!editor) {
+      return { ok: false, message: translate(locale, "error.resourceNotFound") };
+    }
+    const context = resolveRelationEditor(parent, editor);
+    if (!context) {
+      return { ok: false, message: translate(locale, "error.denied") };
+    }
+    if (!Array.isArray(input.changes)) {
+      return { ok: false, message: translate(locale, "error.write") };
+    }
+
+    const validOperations = new Set<RelationEditorOperation>([
+      "create",
+      "update",
+      "reorder",
+      "delete",
+      "attach",
+      "detach",
+    ]);
+    for (const change of input.changes) {
+      if (
+        !change ||
+        typeof change !== "object" ||
+        !validOperations.has(change.op)
+      ) {
+        return { ok: false, message: translate(locale, "error.write") };
+      }
+    }
+
+    const handlerKey = editor.handler ?? `${parent.model}.${editor.relation}`;
+    const explicitHandler = editor.handler
+      ? options.relationMutations?.[editor.handler]
+      : options.relationMutations?.[handlerKey];
+    if (editor.handler && !explicitHandler) {
+      return { ok: false, message: translate(locale, "error.actionNoHandler", { name: editor.handler }) };
+    }
+
+    const prisma = options.prisma as {
+      $transaction?: (
+        callback: (tx: unknown) => Promise<unknown>,
+      ) => Promise<unknown>;
+    };
+    if (typeof prisma.$transaction !== "function") {
+      return { ok: false, message: translate(locale, "error.write") };
+    }
+
+    try {
+      const result = await prisma.$transaction(async (tx) => {
+        const parentPolicy = await resolvePolicy(parent, options.policies, user);
+        if (!parentPolicy.ok) throw new PolicyDeniedError(parent.model);
+        const pivotPolicy = await resolvePolicy(
+          context.pivotResource,
+          options.policies,
+          user,
+        );
+        if (!pivotPolicy.ok) throw new PolicyDeniedError(context.pivotModel.name);
+        const childPolicy = await resolvePolicy(
+          context.childResource,
+          options.policies,
+          user,
+        );
+        if (!childPolicy.ok) throw new PolicyDeniedError(context.childModel.name);
+
+        const parentDelegate = runtimeDelegate(tx, parent.model);
+        const pivotDelegate = runtimeDelegate(tx, context.pivotModel.name);
+        const childDelegate = runtimeDelegate(tx, context.childModel.name);
+        if (!parentDelegate || !pivotDelegate || !childDelegate) {
+          throw new PolicyDeniedError(parent.model);
+        }
+
+        const parentRow = await parentDelegate.findFirst({
+          where: withScope(
+            {
+              [context.parentIdField.name]: coerceRecordId(
+                context.parentIdField,
+                input.parentId,
+              ),
+            },
+            parentPolicy.policy.where,
+          ),
+          select: { [context.parentIdField.name]: true },
+        });
+        if (!parentRow) throw new PolicyDeniedError(parent.model);
+        const parentValue = coerceRecordId(
+          context.parentIdField,
+          input.parentId,
+        );
+
+        for (const change of input.changes) {
+          if (
+            !(await relationOperationAllowed(
+              parentPolicy.policy,
+              editor,
+              change.op,
+            ))
+          ) {
+            throw new PolicyDeniedError(parent.model);
+          }
+          if (
+            (change.op === "create" || change.op === "attach") &&
+            !change.childId
+          ) {
+            throw new RelationRollback({
+              ok: false,
+              message: translate(locale, "validation.required"),
+            });
+          }
+          if (
+            change.op === "create" ||
+            change.op === "attach"
+          ) {
+            if (!(await canPerform(childPolicy.policy, "update"))) {
+              throw new PolicyDeniedError(context.childModel.name);
+            }
+            const child = await childDelegate.findFirst({
+              where: withScope(
+                {
+                  [context.childIdField.name]: coerceRecordId(
+                    context.childIdField,
+                    String(change.childId),
+                  ),
+                },
+                childPolicy.policy.where,
+              ),
+              select: { [context.childIdField.name]: true },
+            });
+            if (!child) throw new PolicyDeniedError(context.childModel.name);
+          }
+        }
+
+        const existing = await pivotDelegate.findMany({
+          where: withScope(
+            {
+              [context.parentFk]: parentValue,
+            },
+            pivotPolicy.policy.where,
+          ),
+          ...(context.orderField
+            ? { orderBy: { [context.orderField.name]: "asc" as const } }
+            : {}),
+        });
+
+        const touched = new Set<string>();
+        const normalizeEditorValues = (
+          values: Record<string, unknown> | undefined,
+          operation: "create" | "update",
+        ): { data: Record<string, unknown>; values: Record<string, unknown> } => {
+          const parsed = parseWriteInput(
+            context.syntheticResource,
+            context.pivotModel,
+            mappingContext(options.metadata, locale),
+            values ?? {},
+            operation,
+          );
+          if (!parsed.ok) {
+            throw new RelationRollback({
+              ok: false,
+              fieldErrors: parsed.fieldErrors,
+            });
+          }
+          return { data: parsed.data, values: parsed.values };
+        };
+
+        const loadVisiblePivot = async (id: string) => {
+          const row = await pivotDelegate.findFirst({
+            where: withScope(
+              {
+                [context.pivotIdField.name]: coerceRecordId(
+                  context.pivotIdField,
+                  id,
+                ),
+              },
+              pivotPolicy.policy.where,
+            ),
+          });
+          if (!row) throw new PolicyDeniedError(context.pivotModel.name);
+          return row;
+        };
+
+        const writer: RelationMutationWriter = {
+          async create({ childId, values }) {
+            const childValue = coerceRecordId(context.childIdField, childId);
+            const normalized = normalizeEditorValues(values, "create");
+            const authValues = {
+              ...normalized.values,
+              [context.parentFk]: parentValue,
+              [context.childFk]: childValue,
+              [context.pivotChildRelation.name]: childId,
+            };
+            if (!(await canPerform(pivotPolicy.policy, "create", authValues))) {
+              throw new PolicyDeniedError(context.pivotModel.name);
+            }
+            const created = (await pivotDelegate.create({
+              data: {
+                ...normalized.data,
+                [context.parentFk]: parentValue,
+                [context.childFk]: childValue,
+              },
+            })) as Record<string, unknown>;
+            const createdId = created?.[context.pivotIdField.name];
+            if (createdId !== undefined && createdId !== null) {
+              touched.add(String(createdId));
+            }
+            return created ?? {};
+          },
+          async update({ id, values }) {
+            const existingRow = await loadVisiblePivot(id);
+            const normalized = normalizeEditorValues(values, "update");
+            const finalValues = { ...existingRow, ...normalized.values };
+            if (!(await canPerform(pivotPolicy.policy, "update", finalValues))) {
+              throw new PolicyDeniedError(context.pivotModel.name);
+            }
+            const updated = (await pivotDelegate.update({
+              where: withScope(
+                {
+                  [context.pivotIdField.name]: coerceRecordId(
+                    context.pivotIdField,
+                    id,
+                  ),
+                },
+                pivotPolicy.policy.where,
+              ),
+              data: normalized.data,
+            })) as Record<string, unknown>;
+            touched.add(String(id));
+            return updated ?? {};
+          },
+          async delete({ id }) {
+            const existingRow = await loadVisiblePivot(id);
+            if (!(await canPerform(pivotPolicy.policy, "delete", existingRow))) {
+              throw new PolicyDeniedError(context.pivotModel.name);
+            }
+            await pivotDelegate.delete({
+              where: withScope(
+                {
+                  [context.pivotIdField.name]: coerceRecordId(
+                    context.pivotIdField,
+                    id,
+                  ),
+                },
+                pivotPolicy.policy.where,
+              ),
+            });
+          },
+          async reorder({ ids }) {
+            if (!context.orderField) {
+              throw new RelationRollback({
+                ok: false,
+                message: translate(locale, "error.write"),
+              });
+            }
+            const unique = [...new Set(ids)];
+            if (unique.length !== ids.length) {
+              throw new RelationRollback({
+                ok: false,
+                message: translate(locale, "error.write"),
+              });
+            }
+            const rows = await pivotDelegate.findMany({
+              where: withScope(
+                {
+                  [context.parentFk]: parentValue,
+                  [context.pivotIdField.name]: {
+                    in: unique.map((entry) =>
+                      coerceRecordId(context.pivotIdField, entry),
+                    ),
+                  },
+                },
+                pivotPolicy.policy.where,
+              ),
+            });
+            if (rows.length !== unique.length) {
+              throw new PolicyDeniedError(context.pivotModel.name);
+            }
+            const byId = new Map(
+              rows.map((row) => [String(row[context.pivotIdField.name]), row]),
+            );
+            for (const [index, id] of unique.entries()) {
+              const row = byId.get(id);
+              if (!row) throw new PolicyDeniedError(context.pivotModel.name);
+              const finalValues = {
+                ...row,
+                [context.orderField.name]: index,
+              };
+              if (
+                !(await canPerform(pivotPolicy.policy, "update", finalValues))
+              ) {
+                throw new PolicyDeniedError(context.pivotModel.name);
+              }
+              await pivotDelegate.update({
+                where: withScope(
+                  {
+                    [context.pivotIdField.name]: coerceRecordId(
+                      context.pivotIdField,
+                      id,
+                    ),
+                  },
+                  pivotPolicy.policy.where,
+                ),
+                data: { [context.orderField.name]: index },
+              });
+              touched.add(id);
+            }
+          },
+        };
+
+        const defaultHandler: RelationMutationHandler<TUser> = async (
+          handlerInput,
+        ) => {
+          for (const change of handlerInput.plan) {
+            if (change.op === "create" || change.op === "attach") {
+              await handlerInput.writer.create({
+                childId: String(change.childId ?? ""),
+                values: change.values ?? {},
+              });
+            } else if (change.op === "update") {
+              if (!change.id) {
+                throw new RelationRollback({
+                  ok: false,
+                  message: translate(locale, "validation.required"),
+                });
+              }
+              await handlerInput.writer.update({
+                id: change.id,
+                values: change.values ?? {},
+              });
+            } else if (change.op === "delete" || change.op === "detach") {
+              if (!change.id) {
+                throw new RelationRollback({
+                  ok: false,
+                  message: translate(locale, "validation.required"),
+                });
+              }
+              await handlerInput.writer.delete({ id: change.id });
+            } else if (change.op === "reorder") {
+              if (!Array.isArray(change.ids)) {
+                throw new RelationRollback({
+                  ok: false,
+                  message: translate(locale, "error.write"),
+                });
+              }
+              await handlerInput.writer.reorder({ ids: change.ids });
+            }
+          }
+          return { ok: true };
+        };
+
+        const handler = explicitHandler ?? defaultHandler;
+        const mutationContext: RelationMutationContext<TUser> = {
+          user,
+          organizationId: parentPolicy.policy.context.organizationId,
+          roles: parentPolicy.policy.context.roles,
+          locale,
+          formatLocale,
+          tx,
+        };
+        const outcome = await handler({
+          parent: {
+            resource: parent,
+            model: parent.model,
+            id: input.parentId,
+          },
+          editor,
+          existing,
+          plan: input.changes,
+          context: mutationContext,
+          writer,
+        });
+        if (!outcome || outcome.ok !== true) {
+          throw new RelationRollback(
+            outcome && typeof outcome === "object"
+              ? { ...outcome, ok: false }
+              : {
+                  ok: false,
+                  message: translate(locale, "error.write"),
+                },
+          );
+        }
+
+        if (touched.size > 0) {
+          const visible = await pivotDelegate.findMany({
+            where: withScope(
+              {
+                [context.parentFk]: parentValue,
+                [context.pivotIdField.name]: {
+                  in: [...touched].map((entry) =>
+                    coerceRecordId(context.pivotIdField, entry),
+                  ),
+                },
+              },
+              pivotPolicy.policy.where,
+            ),
+            select: { [context.pivotIdField.name]: true },
+          });
+          if (visible.length !== touched.size) {
+            throw new PolicyDeniedError(context.pivotModel.name);
+          }
+        }
+
+        return {
+          ok: true,
+          ...(outcome.fieldErrors ? { fieldErrors: outcome.fieldErrors } : {}),
+          ...(outcome.rowErrors ? { rowErrors: outcome.rowErrors } : {}),
+          ...(outcome.message ? { message: outcome.message } : {}),
+        } satisfies RuntimeRelationMutationResult;
+      });
+
+      return result as RuntimeRelationMutationResult;
+    } catch (error) {
+      if (error instanceof RelationRollback) return error.result;
+      if (error instanceof PolicyDeniedError) {
+        return { ok: false, message: translate(locale, "error.denied") };
+      }
+      return {
+        ok: false,
+        message:
+          error instanceof Error && error.message
+            ? error.message
+            : translate(locale, "error.write"),
+      };
+    }
+  }
+
+  async function relationImportCsv(
+    parent: ResourceDefinition,
+    id: string,
+    relation: string,
+    csv: string,
+    user: TUser,
+  ): Promise<RuntimeImportResult> {
+    if (csv.length > 2_000_000) {
+      return { ok: false, message: "CSV is larger than 2 MB." };
+    }
+    const editor = (parent.relations ?? []).find(
+      (entry) => entry.relation === relation,
+    );
+    if (!editor) {
+      return { ok: false, message: translate(locale, "error.resourceNotFound") };
+    }
+    const context = resolveRelationEditor(parent, editor);
+    if (!context) {
+      return { ok: false, message: translate(locale, "error.denied") };
+    }
+    const rows = parseCsv(csv);
+    if (rows.length < 2) {
+      return { ok: false, message: "CSV needs a header and at least one row." };
+    }
+    const headers = (rows[0] ?? []).map((header) => header.trim());
+    const childHeader = headers.includes("childId")
+      ? "childId"
+      : headers.includes(context.pivotChildRelation.name)
+        ? context.pivotChildRelation.name
+        : undefined;
+    if (!childHeader) {
+      return {
+        ok: false,
+        message: "CSV needs a childId column (or the child relation field name).",
+      };
+    }
+    const fieldNames = new Set(context.editorFields.map((field) => field.field));
+    if (rows.length - 1 > 1000) {
+      return { ok: false, message: "CSV has more than 1000 rows." };
+    }
+    const changes: RelationPlanChange[] = [];
+    const errors: { row: number; message: string }[] = [];
+    for (let index = 1; index < rows.length; index += 1) {
+      const row = rows[index];
+      if (!row || row.every((cell) => cell.trim() === "")) continue;
+      const values: Record<string, unknown> = {};
+      let childId = "";
+      for (const [columnIndex, header] of headers.entries()) {
+        const cell = row[columnIndex] ?? "";
+        if (header === childHeader) {
+          childId = cell.trim();
+          continue;
+        }
+        if (!fieldNames.has(header)) continue;
+        if (cell === "") continue;
+        values[header] = cell;
+      }
+      if (!childId) {
+        errors.push({ row: index + 1, message: "Missing childId." });
+        continue;
+      }
+      changes.push({ op: "create", childId, values });
+    }
+    if (errors.length > 0) {
+      return {
+        ok: false,
+        imported: 0,
+        failed: errors.length,
+        errors,
+      };
+    }
+    if (changes.length === 0) {
+      return { ok: true, imported: 0, failed: 0, errors: [] };
+    }
+    const result = await relationMutation(
+      {
+        parentSlug: parent.navigation.slug,
+        parentId: id,
+        relation,
+        changes,
+      },
+      user,
+    );
+    if (!result.ok) {
+      return {
+        ok: false,
+        imported: 0,
+        failed: changes.length,
+        errors: [
+          {
+            row: 0,
+            message:
+              result.message ??
+              Object.values(result.fieldErrors ?? {}).flat().join(" "),
+          },
+        ],
+      };
+    }
+    return { ok: true, imported: changes.length, failed: 0, errors: [] };
+  }
+
   async function save(
     input: { slug: string; id?: string; values: Record<string, unknown> },
     user: TUser,
@@ -3430,6 +4530,9 @@ export function createDashildRuntime<TUser extends CurrentUser>(
     runAction,
     relationManagers,
     relationAction,
+    relationEditor,
+    relationMutation,
+    relationImportCsv,
     client: scopedClient,
     withLocale(nextLocale?: Locale, nextFormatLocale?: string) {
       const viewLocale = nextLocale ?? locale;

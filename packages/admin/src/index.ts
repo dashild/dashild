@@ -30,6 +30,7 @@ export { NavMain, type NavGroup, type NavResource } from "./components/nav-main.
 export { BrandMark } from "./components/brand-mark.js";
 export { PanelTheme } from "./components/panel-theme.js";
 export { RelationManager } from "./components/relation-manager.js";
+export { RelationEditor } from "./components/relation-editor.js";
 export { ResourceDetail } from "./components/resource-detail.js";
 export { ResourceForm } from "./components/resource-form.js";
 export { ActionForm } from "./components/action-form.js";

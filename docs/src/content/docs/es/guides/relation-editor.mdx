@@ -1,0 +1,108 @@
+---
+title: Editor de relaciones
+description: Editar entidades intermedias explícitas con atributos, orden, permisos y handlers de dominio transaccionales.
+---
+
+Una relación con atributos usa un modelo intermedio explícito de Prisma (pivot).
+Declara un editor nativo en el recurso padre con `relations`:
+
+```ts
+import { defineResource } from "@dashild/core";
+
+export const staffResource = defineResource({
+  model: "Staff",
+  navigation: { label: "Staff", slug: "staff" },
+  table: { columns: [{ field: "name" }] },
+  form: { fields: [{ field: "name", type: "text" }] },
+  relations: [
+    {
+      relation: "services",           // relación lista del padre -> StaffService[]
+      pivotModel: "StaffService",
+      childRelation: "service",       // StaffService.service -> Service
+      label: { en: "Services", es: "Servicios" },
+      fields: [
+        { field: "price", type: "number", rules: { required: true } },
+        { field: "duration", type: "number" },
+        { field: "order", type: "number", rules: { required: true } },
+        { field: "active", type: "boolean", tristate: true },
+        { field: "note", type: "textarea" },
+      ],
+      orderBy: "order",
+      searchable: ["note"],
+      pageSize: 25,
+      permissions: {
+        create: "manageStaffServices",
+        update: "manageStaffServices",
+        reorder: "manageStaffServices",
+        delete: "manageStaffServices",
+      },
+    },
+  ],
+  policy: { scope: "organization" },
+});
+```
+
+El modelo pivot y el hijo también necesitan su propio recurso y política. Los
+permisos por defecto son `relation.create`, `relation.update`,
+`relation.reorder` y `relation.delete` (si no existe predicado específico se usa
+`can.update` del padre). `attach`/`detach` comparten los permisos de
+`create`/`delete` salvo override en `editor.permissions`.
+
+`dashild init` conecta `relationMutationAction={mutateRelation}` en la ruta del
+panel. El editor soporta crear, actualizar, reordenar, eliminar y asociar/
+desasociar mediante el mismo contrato, búsqueda y paginación, i18n y un layout
+móvil táctil. Sin entrada en `relations`, el `RelationManager` existente sigue
+igual.
+
+## Handlers de dominio
+
+Registra handlers en el runtime cuando la escritura por defecto no sea
+suficiente:
+
+```ts
+export const runtime = createDashildRuntime({
+  prisma,
+  metadata,
+  resources: panel.resources,
+  policies,
+  relationMutations: {
+    "Staff.services": async ({ parent, plan, existing, context, writer }) => {
+      // Se ejecuta dentro de la transacción interactiva del runtime. Usa
+      // `context.tx` para lecturas/locks de dominio y `writer` para el pivote.
+      for (const change of plan) {
+        if (change.op === "create") {
+          await writer.create({
+            childId: change.childId!,
+            values: {
+              ...change.values,
+              // los cálculos de dominio se autorizan sobre los valores finales
+            },
+          });
+        }
+      }
+      if (!domainRulePasses) {
+        return { ok: false, fieldErrors: { price: ["Margen inválido."] } };
+      }
+      return { ok: true };
+    },
+  },
+});
+```
+
+El runtime abre una transacción interactiva de Prisma e invoca el handler
+dentro de ella. Si el handler devuelve `{ ok: false }` (aunque ya haya escrito),
+lanza una excepción o falla una autorización/validación del writer, un centinela
+aborta la transacción y Prisma revierte todas las escrituras; el llamador recibe
+el error o `fieldErrors`/`rowErrors` localizados. El runtime no adquiere locks
+de negocio: el bloqueo de dominio se hace en `context.tx` en el orden que exija
+la aplicación. Las escrituras gestionadas del pivote deben pasar por `writer`,
+que valida los campos del editor, comprueba los extremos y autoriza los valores
+finales.
+
+Las filas se validan contra las políticas del padre, pivote e hijo; los destinos
+de otra organización se rechazan. `runtime.relationEditor(parent, id, relation,
+user, params)` carga filas, búsqueda/página, candidatos y capacidades por
+operación. `runtime.relationImportCsv(parent, id, relation, csv, user)` crea
+filas del pivote con el mismo plan de mutación (todo o nada) usando una columna
+`childId` más las cabeceras de campos del editor; nunca escribe la tabla puente
+directamente.

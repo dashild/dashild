@@ -49,6 +49,10 @@ export type RelationAction = (
   input: import("@dashild/core/server").RelationActionInput,
 ) => Promise<SaveResult>;
 
+export type RelationMutationAction = (
+  input: import("@dashild/core/server").RuntimeRelationMutationInput,
+) => Promise<import("@dashild/core/server").RuntimeRelationMutationResult>;
+
 export interface ExportResult {
   ok: boolean;
   csv?: string;

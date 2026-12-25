@@ -1,7 +1,7 @@
 # Dashild — TODO operativo
 
 **Actualizado:** 25 de diciembre de 2026
-**Versión base verificada:** `0.1.0-alpha.22`
+**Versión base verificada:** `0.1.0-alpha.25`
 **Fuente de verdad:** `vision.md` (producto), `Architecture.md` (técnico), `spike.md` (validación), `ROADMAP.md` (plan consolidado de auditoría BookingCore 1.0).
 Este archivo conserva el historial verificado y las deudas operativas; `ROADMAP.md` define las entregas nuevas DSH-A a DSH-E, tareas, dependencias y criterios de aceptación.
 
@@ -16,12 +16,10 @@ Este archivo conserva el historial verificado y las deudas operativas; `ROADMAP.
 
 ## Siguiente paso
 
-**DSH-A (`0.1.0-alpha.23`), DSH-B (`0.1.0-alpha.24`) y DSH-C (`0.1.0-alpha.25`) completadas y publicadas (2026-12-25).** Idioma por petición/usuario, formato regional, booleanos nullable de tres estados y suites de concurrencia/regresión en verde.
+**DSH-A (`0.1.0-alpha.23`), DSH-B (`0.1.0-alpha.24`), DSH-C (`0.1.0-alpha.25`) y DSH-D (`0.1.0-alpha.26`) completadas y publicadas (2026-12-25).** Todas las entregas obligatorias para BookingCore 1.0 están implementadas y verificadas; queda DSH-E como mejoras posteriores opcionales.
 
-Próxima entrega planificada en `internal/ROADMAP.md`:
+Próxima entrega posible en `internal/ROADMAP.md`:
 
-- **DSH-D (P1 obligatorio):** editor de relaciones con atributos, delegación transaccional al dominio, rollback y locks — siguiente bloque a iniciar.
-- **DSH-D (P1 obligatorio):** editor de relaciones con atributos, delegación transaccional al dominio, rollback y locks.
 - **DSH-E (P2, opcional):** filtros globales, preferencias nativas de widgets, slot de cabecera, autorización avanzada y mejoras de presentación.
 
 Quedan además las deudas no bloqueantes existentes (dominio propio, deploy automático de Vercel bloqueado por la GitHub App, Astro 7 por AVX2) y **Dashild Pro**, fuera del gate de BookingCore 1.0. El procedimiento de release está en `internal/Releasing.md`.

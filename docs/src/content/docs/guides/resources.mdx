@@ -317,6 +317,11 @@ three-state select (`null` / `true` / `false`) with optional `nullLabel`,
 
 ## Relations
 
+For explicit intermediate entities with their own attributes (pivot models) use
+the native [relation editor](/guides/relation-editor/), declared with
+`resource.relations`; it keeps the existing `RelationManager` for simple
+relations.
+
 - **o2m** (one-to-many): the parent detail page shows a `RelationManager` for
   the children. Create and edit are available; delete only when the child
   resource allows it, and detach only when the foreign key is optional.
