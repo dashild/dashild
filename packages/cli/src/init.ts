@@ -1291,7 +1291,7 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { translate } from "@dashild/core";
+import { matchLocale, translate } from "@dashild/core";
 import type {
   RelationActionInput,
   RuntimeActionInput,
@@ -1304,6 +1304,20 @@ import type {
 import { panel } from "./panel";
 import { runtime } from "./runtime";
 import { safeRedirectPath } from ${quote(importPath(serverPath, safeRedirectPath))};
+
+/**
+ * Returns a runtime view bound to this user's language for the request.
+ */
+function scopedRuntime(user: { id: string; locale?: "en" | "es" }) {
+  const locale = matchLocale(user.locale) ?? matchLocale(panel.locale) ?? "en";
+  return {
+    locale,
+    runtime:
+      typeof runtime.withLocale === "function"
+        ? runtime.withLocale(locale, panel.formatLocale)
+        : runtime,
+  };
+}
 
 /**
  * Server actions for the panel.
@@ -1351,6 +1365,7 @@ export async function exportResource(input: {
   if (!user) {
     return { ok: false, message: translate(panel.locale, "error.session") };
   }
+  const { runtime: requestRuntime } = scopedRuntime(user);
 
   const resource = panel.resources.find(
     (entry) => entry.navigation.slug === input.slug,
@@ -1362,7 +1377,7 @@ export async function exportResource(input: {
     };
   }
 
-  return runtime.exportCsv(resource, input.params ?? {}, user);
+  return requestRuntime.exportCsv(resource, input.params ?? {}, user);
 }
 
 export async function importResource(input: {
@@ -1373,6 +1388,7 @@ export async function importResource(input: {
   if (!user) {
     return { ok: false, message: translate(panel.locale, "error.session") };
   }
+  const { runtime: requestRuntime } = scopedRuntime(user);
 
   const resource = panel.resources.find(
     (entry) => entry.navigation.slug === input.slug,
@@ -1384,7 +1400,7 @@ export async function importResource(input: {
     };
   }
 
-  return runtime.importCsv(resource, input.csv, user);
+  return requestRuntime.importCsv(resource, input.csv, user);
 }
 
 export async function saveResource(input: {
@@ -1396,8 +1412,9 @@ export async function saveResource(input: {
   if (!user) {
     return { ok: false, message: translate(panel.locale, "error.session") };
   }
+  const { runtime: requestRuntime } = scopedRuntime(user);
 
-  const result = await runtime.save(input, user);
+  const result = await requestRuntime.save(input, user);
   if (!result.ok) return result;
 
   revalidatePath(\`\${panel.path}/\${input.slug}\`);
@@ -1412,8 +1429,9 @@ export async function deleteResource(input: {
   if (!user) {
     return { ok: false, message: translate(panel.locale, "error.session") };
   }
+  const { runtime: requestRuntime } = scopedRuntime(user);
 
-  const result = await runtime.remove(input, user);
+  const result = await requestRuntime.remove(input, user);
   if (!result.ok) return result;
 
   revalidatePath(\`\${panel.path}/\${input.slug}\`);
@@ -1427,8 +1445,9 @@ export async function runResourceAction(
   if (!user) {
     return { ok: false, message: translate(panel.locale, "error.session") };
   }
+  const { runtime: requestRuntime } = scopedRuntime(user);
 
-  return runtime.runAction(input, user);
+  return requestRuntime.runAction(input, user);
 }
 
 export async function runRelationAction(
@@ -1438,8 +1457,9 @@ export async function runRelationAction(
   if (!user) {
     return { ok: false, message: translate(panel.locale, "error.session") };
   }
+  const { runtime: requestRuntime } = scopedRuntime(user);
 
-  const result = await runtime.relationAction(input, user);
+  const result = await requestRuntime.relationAction(input, user);
   if (result.ok) {
     revalidatePath(
       \`\${panel.path}/\${input.parentSlug}/\${input.parentId}\`,

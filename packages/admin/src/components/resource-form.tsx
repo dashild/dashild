@@ -324,6 +324,51 @@ export function renderControl(
 
   switch (field.type) {
     case "boolean":
+      if (field.tristate) {
+        const selectValue =
+          control.value === true
+            ? "true"
+            : control.value === false
+              ? "false"
+              : "__null__";
+        return (
+          <Select
+            value={selectValue}
+            onValueChange={(value) =>
+              control.onChange(
+                value === "__null__" ? null : value === "true",
+              )
+            }
+          >
+            <SelectTrigger id={id} className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__null__">
+                {resolveLocalized(
+                  field.nullLabel,
+                  locale,
+                  translate(locale, "shell.noValue"),
+                )}
+              </SelectItem>
+              <SelectItem value="true">
+                {resolveLocalized(
+                  field.trueLabel,
+                  locale,
+                  translate(locale, "shell.yes"),
+                )}
+              </SelectItem>
+              <SelectItem value="false">
+                {resolveLocalized(
+                  field.falseLabel,
+                  locale,
+                  translate(locale, "shell.no"),
+                )}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        );
+      }
       return (
         <Switch
           id={id}

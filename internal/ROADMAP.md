@@ -123,15 +123,17 @@
 
 **Objetivo:** permitir que cada usuario o petición use un idioma distinto sin reconstruir recursos ni compartir estado mutable, y representar booleanos nullable de tres estados.
 
+**Estado de la entrega:** completada y publicada en `0.1.0-alpha.25` (2026-12-25).
+
 ### 4.1 Tareas
 
 | ID | Tarea | Prioridad | Dependencias | Estado |
 |---|---|---|---|---|
-| **DSH-C-01** | Resolución de locale por petición/usuario con precedencia: preferencia usuario → cookie/sesión → `Accept-Language` (si aplica) → `panel.locale` → `en`; `CurrentUser.locale`/prop configuración; validación contra locales soportados | P1 | B-01, A | Pendiente |
-| **DSH-C-02** | Runtime sin estado global de idioma: vista/fachada por petición (`withLocale`/contexto) compartiendo dependencias sin mutar singleton; `createDashildRuntime({ locale })` y `panel.locale` como fallback | P1 | C-01 | Pendiente |
-| **DSH-C-03** | Server Actions, validaciones de servidor, mensajes Prisma, `runAction`, páginas/widgets y props cliente usan el locale de la petición; handlers reciben el locale efectivo | P1 | C-02 | Pendiente |
-| **DSH-C-04** | Booleano nullable tri-estado opt-in (`null`/`true`/`false`) con etiquetas configurables, sin romper booleanos existentes; validación servidor/cliente y round-trip | P1 | A-01/A-02 | Pendiente |
-| **DSH-C-05** | Pruebas de concurrencia E2E y documentación EN/ES (customización, server API, guía de actualización) | P1 | C-01..C-04 | Pendiente |
+| **DSH-C-01** | Resolución de locale por petición/usuario con precedencia: preferencia usuario → cookie/sesión → `Accept-Language` (si aplica) → `panel.locale` → `en`; `CurrentUser.locale`/prop configuración; validación contra locales soportados | P1 | B-01, A | Hecho en `0.1.0-alpha.25` |
+| **DSH-C-02** | Runtime sin estado global de idioma: vista/fachada por petición (`withLocale`/contexto) compartiendo dependencias sin mutar singleton; `createDashildRuntime({ locale })` y `panel.locale` como fallback | P1 | C-01 | Hecho en `0.1.0-alpha.25` |
+| **DSH-C-03** | Server Actions, validaciones de servidor, mensajes Prisma, `runAction`, páginas/widgets y props cliente usan el locale de la petición; handlers reciben el locale efectivo | P1 | C-02 | Hecho en `0.1.0-alpha.25` |
+| **DSH-C-04** | Booleano nullable tri-estado opt-in (`null`/`true`/`false`) con etiquetas configurables, sin romper booleanos existentes; validación servidor/cliente y round-trip | P1 | A-01/A-02 | Hecho en `0.1.0-alpha.25` |
+| **DSH-C-05** | Pruebas de concurrencia E2E y documentación EN/ES (customización, server API, guía de actualización) | P1 | C-01..C-04 | Hecho en `0.1.0-alpha.25` |
 
 ### 4.2 Criterios de aceptación
 

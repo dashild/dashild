@@ -364,8 +364,17 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
   es,
 };
 
+/** Returns the supported locale whose language matches, if any. */
+export function matchLocale(value: unknown): Locale | undefined {
+  if (typeof value !== "string") return undefined;
+  const language = value.trim().toLowerCase().split(/[-_]/)[0];
+  if (language === "es") return "es";
+  if (language === "en") return "en";
+  return undefined;
+}
+
 export function normalizeLocale(locale: string | undefined): Locale {
-  return locale === "es" ? "es" : DEFAULT_LOCALE;
+  return matchLocale(locale) ?? DEFAULT_LOCALE;
 }
 
 /**

@@ -37,6 +37,18 @@ currency codes remain independent. `theme.defaultMode` accepts `light`,
 `dark`, or `system`; `system` follows `prefers-color-scheme` and reacts to
 changes.
 
+### Request language
+
+`panel.locale` is the default. A app can resolve the language per user or
+request by returning `locale` from `getCurrentUser`, or by passing `locale`
+(and optionally `formatLocale`) to `AdminPage` from the route (cookie,
+session, `Accept-Language`, ...). Precedence is user preference → request
+prop → `panel.locale` → `en`. Generated server actions resolve the same user
+locale and use `runtime.withLocale(locale, formatLocale)` so validation and
+error messages follow that request without mutating the shared runtime.
+`runtime.withLocale` returns a lightweight view sharing Prisma, metadata,
+resources, policies, actions and hooks.
+
 `brand.logo` replaces the panel mark in the sidebar. Without a logo, the shell
 renders the Dashild mark, which inherits the theme's text color. `brand.name`
 is accepted in panel metadata but is not currently rendered by the generated

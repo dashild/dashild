@@ -48,6 +48,12 @@ export const runtime = createDashildRuntime({
 | `relationManagers(parent, id, user)` | Carga las tablas hijas del detalle. |
 | `relationAction(input, user)` | Asociar, desasociar, attach, detach, borrar. |
 | `client(user)` | Cliente Prisma fail-closed con scope de políticas y predicados por operación; tipado `unknown`. |
+| `withLocale(locale, formatLocale?)` | Vista ligera del runtime ligada a una petición; comparte Prisma, metadatos, recursos, políticas, acciones y hooks. |
+
+Usa `runtime.withLocale(locale, formatLocale?)` para idioma por petición sin
+mutar un runtime compartido; es seguro en peticiones concurrentes.
+`CurrentUser` puede incluir `locale?: "en" | "es"` como preferencia por
+usuario.
 
 `client(user)` es `unknown` para que core no dependa de tu cliente generado.
 Haz el cast una vez en el código de la app:

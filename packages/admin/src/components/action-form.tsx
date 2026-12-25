@@ -23,7 +23,12 @@ import type { FormOption } from "../types.js";
 import { renderControl } from "./resource-form.js";
 
 function initialValue(field: NonNullable<ActionDefinition["form"]>[number]): unknown {
-  if (field.type === "boolean") return Boolean(field.default ?? false);
+  if (field.type === "boolean") {
+    if (field.default === undefined || field.default === null) {
+      return field.tristate ? null : false;
+    }
+    return Boolean(field.default);
+  }
   if (field.type === "relation" && field.multiple) return [];
   if (field.default === null || field.default === undefined) return "";
   return String(field.default);

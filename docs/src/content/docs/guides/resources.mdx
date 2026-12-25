@@ -308,7 +308,9 @@ still reject empty strings and explicit `null`. `ResourceForm` and `PageForm`
 send only fields changed on edit (a patch) and preserve stored `null`, `0`,
 `false` and `""`; `datetime` controls keep seconds and convert wall time with
 the panel timezone. A nullable boolean without a value stays `null` when
-untouched. `createdAt` and `deletedAt` are shown in the table; `updatedAt`,
+untouched. Declare `tristate: true` on a boolean field to render an explicit
+three-state select (`null` / `true` / `false`) with optional `nullLabel`,
+`trueLabel` and `falseLabel` (`LocalizedText`). `createdAt` and `deletedAt` are shown in the table; `updatedAt`,
 `id`, and relation-owned foreign keys are omitted from the table and the form.
 `make:resource` also leaves audit fields (`createdAt`, `updatedAt`,
 `deletedAt`) out of the form.

@@ -150,6 +150,12 @@ export interface FieldDefinition {
   scale?: number;
   /** Alias for `rules.required`, useful in action/simple form declarations. */
   required?: boolean;
+  /** Render a nullable boolean as three states: null (inherit/unset), true and false. */
+  tristate?: boolean;
+  /** Optional labels for tristate boolean controls. */
+  trueLabel?: LocalizedText;
+  falseLabel?: LocalizedText;
+  nullLabel?: LocalizedText;
   /** Nombre registrado con `registerField`; sustituye al control por defecto. */
   component?: string;
   /** Relación o2m/m2m: el formulario envía una lista de ids. */
@@ -268,6 +274,8 @@ export interface CurrentUser {
   id: string;
   email?: string;
   name?: string;
+  /** Preferred UI language for this user, when the app resolves one. */
+  locale?: Locale;
   /** Active organization, when the adapter resolves it directly. */
   organizationId?: string | null;
   /** Roles for `hasRole` and policy predicates. */

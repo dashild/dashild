@@ -5,6 +5,8 @@ import {
   actionFormOptions,
   assertUniquePanelSlugs,
   isBuiltInAction,
+  matchLocale,
+  normalizeLocale,
   resolveFormatLocale,
   resolveFormActions,
   resolveLocalized,
@@ -67,6 +69,10 @@ export interface AdminPageProps<TUser extends CurrentUser> {
   switchOrganization?: (formData: FormData) => Promise<void>;
   accountHref?: string;
   loginPath?: string;
+  /** Optional request locale resolved by the route (cookie/session/header). */
+  locale?: Locale;
+  /** Optional regional format locale for this request. */
+  formatLocale?: string;
 }
 
 /**
@@ -97,6 +103,8 @@ export async function AdminPage<TUser extends CurrentUser>({
   switchOrganization,
   accountHref,
   loginPath = "/login",
+  locale: requestedLocale,
+  formatLocale: requestedFormatLocale,
 }: AdminPageProps<TUser>) {
   const user = await panel.auth.getCurrentUser();
   if (!user) redirect(`${loginPath}?next=${encodeURIComponent(panel.path)}`);
@@ -111,8 +119,20 @@ export async function AdminPage<TUser extends CurrentUser>({
     ? panel.resources.find((entry) => entry.navigation.slug === slug)
     : undefined;
 
-  const locale = panel.locale ?? "en";
-  const formatLocale = resolveFormatLocale(locale, panel.formatLocale);
+  // Locale precedence: user preference → request locale (cookie/header) →
+  // panel default → English. The format locale is regional and independent.
+  const locale =
+    matchLocale(user.locale) ??
+    matchLocale(requestedLocale) ??
+    normalizeLocale(panel.locale);
+  const formatLocale = resolveFormatLocale(
+    locale,
+    requestedFormatLocale ?? panel.formatLocale,
+  );
+  const requestRuntime =
+    typeof runtime.withLocale === "function"
+      ? runtime.withLocale(locale, formatLocale)
+      : runtime;
   const pageEntries: {
     definition: PageDefinition;
     visible: boolean;
@@ -326,7 +346,7 @@ export async function AdminPage<TUser extends CurrentUser>({
           />
         ) : second === "create" ? (
           <ResourceFormPage
-            runtime={runtime}
+            runtime={requestRuntime}
             resource={resource}
             locale={locale}
             formatLocale={formatLocale}
@@ -340,7 +360,7 @@ export async function AdminPage<TUser extends CurrentUser>({
           />
         ) : second && third === "edit" ? (
           <ResourceFormPage
-            runtime={runtime}
+            runtime={requestRuntime}
             resource={resource}
             id={second}
             locale={locale}
@@ -355,7 +375,7 @@ export async function AdminPage<TUser extends CurrentUser>({
           />
         ) : second ? (
           <ResourceViewPage
-            runtime={runtime}
+            runtime={requestRuntime}
             resource={resource}
             id={second}
             locale={locale}
@@ -366,7 +386,7 @@ export async function AdminPage<TUser extends CurrentUser>({
           />
         ) : (
           <ResourceContent
-            runtime={runtime}
+            runtime={requestRuntime}
             resource={resource}
             raw={raw}
             locale={locale}

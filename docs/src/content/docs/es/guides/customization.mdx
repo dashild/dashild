@@ -38,6 +38,19 @@ códigos de moneda siguen siendo independientes. `theme.defaultMode` acepta
 `light`, `dark` o `system`; `system` sigue `prefers-color-scheme` y reacciona a
 los cambios.
 
+### Idioma por petición
+
+`panel.locale` es el idioma por defecto. La app puede resolver el idioma por
+usuario o petición devolviendo `locale` desde `getCurrentUser`, o pasando
+`locale` (y opcionalmente `formatLocale`) a `AdminPage` desde la ruta (cookie,
+sesión, `Accept-Language`, ...). La precedencia es preferencia del usuario →
+prop de petición → `panel.locale` → `en`. Las Server Actions generadas
+resuelven el mismo locale del usuario y usan
+`runtime.withLocale(locale, formatLocale)` para que la validación y los errores
+sigan esa petición sin mutar el runtime compartido. `runtime.withLocale`
+devuelve una vista ligera que comparte Prisma, metadatos, recursos, políticas,
+acciones y hooks.
+
 `brand.logo` sustituye la marca del panel en la barra lateral. Sin logo, el
 shell dibuja la marca de Dashild, que hereda el color de texto del tema.
 `brand.name` se acepta en los metadatos del panel, pero las páginas de acceso

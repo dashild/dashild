@@ -168,7 +168,8 @@ export function initialFormValue(
 
   if (field.type === "boolean") {
     if (current === undefined || current === null) {
-      return mode === "create" ? false : null;
+      if (mode === "create" && !field.tristate) return false;
+      return null;
     }
     return Boolean(current);
   }

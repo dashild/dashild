@@ -119,6 +119,36 @@ test("prepareSubmitValues sends only changed fields on edit and preserves exact 
   );
 });
 
+test("tristate nullable booleans keep null, false and true distinct", () => {
+  const tristate = field("boolean", { tristate: true });
+  assert.equal(initialFormValue(tristate, undefined, "create"), null);
+  assert.equal(initialFormValue(tristate, null, "edit"), null);
+  assert.equal(initialFormValue(tristate, false, "edit"), false);
+  assert.equal(initialFormValue(tristate, true, "edit"), true);
+
+  const initial = { enabled: null };
+  assert.deepEqual(
+    prepareSubmitValues(
+      [{ field: "enabled", type: "boolean", tristate: true }],
+      { enabled: false },
+      { enabled: false },
+      initial,
+      "edit",
+    ),
+    { enabled: false },
+  );
+  assert.deepEqual(
+    prepareSubmitValues(
+      [{ field: "enabled", type: "boolean", tristate: true }],
+      { enabled: null },
+      { enabled: null },
+      initial,
+      "edit",
+    ),
+    {},
+  );
+});
+
 test("valuesEqual compares arrays and nested plain values", () => {
   assert.equal(valuesEqual(["a", "b"], ["a", "b"]), true);
   assert.equal(valuesEqual(["a"], ["a", "b"]), false);

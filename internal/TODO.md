@@ -16,11 +16,11 @@ Este archivo conserva el historial verificado y las deudas operativas; `ROADMAP.
 
 ## Siguiente paso
 
-**DSH-A completada en `0.1.0-alpha.23` y DSH-B completada/publicada en `0.1.0-alpha.24` (2026-12-25).** Internationalización declarativa (`LocalizedText`, `optionLabels`) y separación de formato regional (`formatLocale`) verificadas; todos los tests del monorepo en verde.
+**DSH-A (`0.1.0-alpha.23`), DSH-B (`0.1.0-alpha.24`) y DSH-C (`0.1.0-alpha.25`) completadas y publicadas (2026-12-25).** Idioma por petición/usuario, formato regional, booleanos nullable de tres estados y suites de concurrencia/regresión en verde.
 
 Próxima entrega planificada en `internal/ROADMAP.md`:
 
-- **DSH-C (P1):** idioma dinámico sin estado global y booleanos nullable de tres estados — siguiente bloque a iniciar.
+- **DSH-D (P1 obligatorio):** editor de relaciones con atributos, delegación transaccional al dominio, rollback y locks — siguiente bloque a iniciar.
 - **DSH-D (P1 obligatorio):** editor de relaciones con atributos, delegación transaccional al dominio, rollback y locks.
 - **DSH-E (P2, opcional):** filtros globales, preferencias nativas de widgets, slot de cabecera, autorización avanzada y mejoras de presentación.
 

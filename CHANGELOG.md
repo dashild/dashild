@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-alpha.25 — 2026-12-25
+
+- Per-request language: `CurrentUser.locale`, optional `AdminPage` `locale`/`formatLocale` props, precedence user preference → request locale → `panel.locale` → `en`, and `runtime.withLocale(locale, formatLocale?)` returning an isolated lightweight runtime view. Shared runtimes are never mutated; concurrent requests stay independent.
+- Generated server actions resolve the current user's locale and run through `runtime.withLocale`, so validation and Prisma errors follow the request.
+- Nullable boolean tri-state: `tristate: true` renders a `null` / `true` / `false` select with optional `nullLabel`, `trueLabel` and `falseLabel` (`LocalizedText`); forms and runtime preserve `null` vs `false` on edit.
+- Docs EN/ES for request language, runtime `withLocale`, `CurrentUser.locale` and tri-state booleans; added dynamic-locale, concurrency and tri-state tests.
+
 ## 0.1.0-alpha.24 — 2026-12-25
 
 - Internationalization: `LocalizedText` (`string | { en, es }`) and `resolveLocalized` with deterministic fallback are accepted across resource, form, filter, action, navigation, panel/home, page and widget labels.

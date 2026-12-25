@@ -316,7 +316,10 @@ obligatorios siguen rechazando cadenas vacías y `null` explícito.
 `ResourceForm` y `PageForm` envían solo los campos modificados al editar (patch)
 y conservan `null`, `0`, `false` y `""`; los controles `datetime` mantienen
 segundos y convierten la hora local con la zona horaria del panel. Un booleano
-nullable sin valor sigue siendo `null` si no se toca. `createdAt` y `deletedAt`
+nullable sin valor sigue siendo `null` si no se toca. Declara
+`tristate: true` en un campo boolean para renderizar un select explícito de tres
+estados (`null` / `true` / `false`) con `nullLabel`, `trueLabel` y `falseLabel`
+opcionales (`LocalizedText`). `createdAt` y `deletedAt`
 aparecen en la tabla; `updatedAt`, `id` y las claves foráneas de relación se
 omiten de la tabla y del formulario. `make:resource` tampoco incluye los campos
 de auditoría (`createdAt`, `updatedAt`, `deletedAt`) en el formulario.

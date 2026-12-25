@@ -1708,6 +1708,15 @@ export interface DashboardRuntime<TUser extends CurrentUser> {
   ): Promise<RuntimeSaveResult>;
   /** Prisma client extended with this user's policy scope. */
   client(user: TUser): unknown;
+  /**
+   * Returns a lightweight runtime view bound to one request's locale and
+   * regional format locale. Shares prisma, metadata, resources, policies,
+   * actions and hooks; never mutates the current runtime.
+   */
+  withLocale(
+    locale?: Locale,
+    formatLocale?: string,
+  ): DashboardRuntime<TUser>;
 }
 
 interface RuntimeDelegate {
@@ -3422,6 +3431,17 @@ export function createDashildRuntime<TUser extends CurrentUser>(
     relationManagers,
     relationAction,
     client: scopedClient,
+    withLocale(nextLocale?: Locale, nextFormatLocale?: string) {
+      const viewLocale = nextLocale ?? locale;
+      return createDashildRuntime({
+        ...options,
+        locale: viewLocale,
+        formatLocale: resolveFormatLocale(
+          viewLocale,
+          nextFormatLocale ?? options.formatLocale,
+        ),
+      });
+    },
   };
 }
 
