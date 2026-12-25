@@ -227,6 +227,7 @@ are no rows.
 | `db` | Prisma extended with the user's policy scope |
 | `user` | The signed-in user (`id`, `email`, `name`, `organizationId`, `roles`) |
 | `locale` | `en` or `es` |
+| `formatLocale` | Regional BCP 47 locale for Intl formatting |
 | `now` | A stable `Date` for ranges such as “the last 30 days” |
 
 `db` is typed as `unknown` because core does not depend on a generated Prisma
@@ -245,6 +246,10 @@ canView: ({ user }) => user.roles?.includes("ADMIN") ?? false,
 
 It is a UI convenience, not a security boundary. The scope on `db` is the
 security boundary.
+
+Widget `title`, `description`, `empty` and `StatWidgetItem` labels/descriptions
+accept `LocalizedText` (`string` or `{ en, es }`), as do table-widget column
+labels. Resolution follows the active `locale`.
 
 ## Layout
 

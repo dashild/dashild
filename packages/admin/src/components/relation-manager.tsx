@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import {
+  resolveLocalized,
   translate,
   type Locale,
 } from "@dashild/core";
@@ -119,7 +120,7 @@ export function RelationManager({
                     <TableRow>
                       {relation.columns.map((column) => (
                         <TableHead key={column.field}>
-                          {column.label ?? column.field}
+                          {resolveLocalized(column.label, locale, column.field)}
                         </TableHead>
                       ))}
                       <TableHead className="w-12 text-right">

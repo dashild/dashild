@@ -1,7 +1,9 @@
 import {
   resolveFormFieldOptions,
+  resolveLocalized,
   type CurrentUser,
   type FieldDefinition,
+  type LocalizedText,
   type PageDefinition,
   type PageRenderContext,
 } from "@dashild/core";
@@ -11,9 +13,9 @@ import type { FormOption } from "./types.js";
 
 export interface FormPageOptions<TUser extends CurrentUser = CurrentUser> {
   slug: string;
-  label: string;
+  label: LocalizedText;
   icon?: string;
-  group?: string;
+  group?: LocalizedText;
   canView?: PageDefinition["canView"];
   fields: FieldDefinition[];
   /** Server Action receiving the form data; authorize it on the server. */
@@ -27,10 +29,10 @@ export interface FormPageOptions<TUser extends CurrentUser = CurrentUser> {
     | Record<string, unknown>
     | null
     | Promise<Record<string, unknown> | null>;
-  description?: string;
-  submitLabel?: string;
+  description?: LocalizedText;
+  submitLabel?: LocalizedText;
   cancelHref?: string;
-  successMessage?: string;
+  successMessage?: LocalizedText;
 }
 
 /**
@@ -56,16 +58,17 @@ export function defineFormPage<TUser extends CurrentUser = CurrentUser>(
         context.locale,
         context.timezone,
         options.options,
+        context.formatLocale,
       );
       return (
         <div className="flex max-w-2xl flex-col gap-4">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">
-              {options.label}
+              {resolveLocalized(options.label, context.locale)}
             </h1>
             {options.description ? (
               <p className="text-sm text-muted-foreground">
-                {options.description}
+                {resolveLocalized(options.description, context.locale)}
               </p>
             ) : null}
           </div>
@@ -74,9 +77,17 @@ export function defineFormPage<TUser extends CurrentUser = CurrentUser>(
             action={options.action}
             options={fieldOptions}
             defaultValues={values}
-            submitLabel={options.submitLabel}
+            submitLabel={
+              options.submitLabel
+                ? resolveLocalized(options.submitLabel, context.locale)
+                : undefined
+            }
             cancelHref={options.cancelHref}
-            successMessage={options.successMessage}
+            successMessage={
+              options.successMessage
+                ? resolveLocalized(options.successMessage, context.locale)
+                : undefined
+            }
             locale={context.locale}
           />
         </div>

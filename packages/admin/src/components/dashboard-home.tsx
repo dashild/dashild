@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Table2 } from "lucide-react";
 
 import {
+  resolveLocalized,
   translate,
   type Locale,
   type PanelHomeDefinition,
@@ -45,20 +46,28 @@ export function DashboardHome({
   home,
 }: DashboardHomeProps) {
   const hasWidgets = widgets.length > 0;
-  const title = home?.title ?? translate(locale, "shell.dashboard");
+  const title = resolveLocalized(
+    home?.title,
+    locale,
+    translate(locale, "shell.dashboard"),
+  );
   const subtitle =
     home?.subtitle === false
       ? null
-      : (home?.subtitle ??
-        translate(locale, "shell.dashboardDescription"));
+      : home?.subtitle !== undefined
+        ? resolveLocalized(home.subtitle, locale)
+        : translate(locale, "shell.dashboardDescription");
   const resourcesConfig = home?.resources;
   const showResources = resourcesConfig !== false;
   const resourcesObject =
     resourcesConfig && typeof resourcesConfig === "object"
       ? resourcesConfig
       : {};
-  const resourcesTitle =
-    resourcesObject.title ?? translate(locale, "shell.resources");
+  const resourcesTitle = resolveLocalized(
+    resourcesObject.title,
+    locale,
+    translate(locale, "shell.resources"),
+  );
   const showModel = resourcesObject.showModel !== false;
   const showResourcesTitle =
     hasWidgets || resourcesObject.title !== undefined;
@@ -110,7 +119,7 @@ export function DashboardHome({
             {resources.map((resource) => (
               <Card key={resource.navigation.slug}>
                 <CardHeader>
-                  <CardTitle>{resource.navigation.label}</CardTitle>
+                  <CardTitle>{resolveLocalized(resource.navigation.label, locale)}</CardTitle>
                   {showModel ? (
                     <CardDescription>
                       {translate(locale, "shell.model")}{" "}

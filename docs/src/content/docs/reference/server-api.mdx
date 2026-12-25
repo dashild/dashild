@@ -28,6 +28,7 @@ export const runtime = createDashildRuntime({
   resources: panel.resources,
   policies,
   locale: panel.locale,
+  formatLocale: panel.formatLocale,
   timezone: panel.timezone,
   actions: resourceActions,
 });
@@ -105,8 +106,10 @@ query the related model explicitly when its policy is narrower.
 
 ## Types
 
-`DashboardRuntimeOptions` accepts `locale`, `timezone` (IANA, default UTC) and `allowUnmanagedModels` (default `false`)
-for localized form options and date filters; `runAction` validates and
+`DashboardRuntimeOptions` accepts `locale`, `formatLocale` (regional Intl
+formatting; defaults from `locale`), `timezone` (IANA, default UTC) and
+`allowUnmanagedModels` (default `false`) for localized form options and date
+filters; `runAction` validates and
 normalizes declared action forms with `parseActionInput` before invoking
 handlers. `DashboardRuntimeOptions`, `DashboardRuntime`, `ResolvedPolicy`,
 `PolicyResolution`, `NormalizedListParams`, `ListQuery`, `FormOption` (with an

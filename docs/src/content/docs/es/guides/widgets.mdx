@@ -228,6 +228,7 @@ no hay filas.
 | `db` | Prisma extendido con el scope de políticas del usuario |
 | `user` | El usuario autenticado (`id`, `email`, `name`, `organizationId`, `roles`) |
 | `locale` | `en` o `es` |
+| `formatLocale` | Locale regional BCP 47 para formato Intl |
 | `now` | Un `Date` estable para rangos como “los últimos 30 días” |
 
 `db` está tipado como `unknown` porque core no depende del cliente Prisma
@@ -248,6 +249,11 @@ canView: ({ user }) => user.roles?.includes("ADMIN") ?? false,
 
 Es una comodidad de UI, no una frontera de seguridad. El scope de `db` es la
 frontera.
+
+El título, la descripción, `empty` y las etiquetas/descripciones de
+`StatWidgetItem` de un widget aceptan `LocalizedText` (`string` o `{ en, es }`),
+igual que las etiquetas de columna de los widgets de tabla. La resolución sigue
+el `locale` activo.
 
 ## Layout
 

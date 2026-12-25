@@ -1,10 +1,12 @@
-import type { Locale } from "./messages.js";
+import type { Locale, LocalizedText } from "./messages.js";
 import type { CurrentUser, PanelDefinition } from "./index.js";
 
 /** Context passed to a custom page's server-side renderer. */
 export interface PageRenderContext {
   user: CurrentUser;
   locale: Locale;
+  /** Regional locale for Intl formatting (numbers, dates, currencies). */
+  formatLocale: string;
   /** Panel timezone (IANA), for server-side defaults. */
   timezone?: string;
   /** Panel route prefix, for example `/admin`. */
@@ -31,9 +33,9 @@ export interface PageDefinition {
   /** URL segment under `panel.path`; must be unique across resources and pages. */
   slug: string;
   /** Sidebar and page title label. */
-  label: string;
+  label: LocalizedText;
   icon?: string;
-  group?: string;
+  group?: LocalizedText;
   /** Order inside its sidebar group; lower first, defaults to 0. */
   order?: number;
   /**

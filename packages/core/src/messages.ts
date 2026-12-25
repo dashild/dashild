@@ -8,7 +8,50 @@
 
 export type Locale = "en" | "es";
 
+/** A label that is either a plain string or localized per panel language. */
+export type LocalizedText = string | Partial<Record<Locale, string>>;
+
 export const DEFAULT_LOCALE: Locale = "en";
+
+/** Default regional locale used by Intl formatters when none is configured. */
+export function defaultFormatLocale(locale: Locale = DEFAULT_LOCALE): string {
+  return locale === "es" ? "es-ES" : "en-US";
+}
+
+/** Resolves an explicit format locale, falling back to the language default. */
+export function resolveFormatLocale(
+  locale: Locale | undefined,
+  formatLocale?: string,
+): string {
+  if (typeof formatLocale === "string" && formatLocale.trim() !== "") {
+    return formatLocale.trim();
+  }
+  return defaultFormatLocale(locale ?? DEFAULT_LOCALE);
+}
+
+/**
+ * Resolves a localized label: plain strings pass through; maps try the exact
+ * locale, its base language, English, then the first defined value.
+ */
+export function resolveLocalized(
+  value: LocalizedText | undefined,
+  locale: Locale | undefined = DEFAULT_LOCALE,
+  fallback = "",
+): string {
+  if (typeof value === "string") return value;
+  if (!value) return fallback;
+  const requested = (locale ?? DEFAULT_LOCALE) as string;
+  const base = requested.split("-")[0] ?? requested;
+  const candidates = [requested, base, "en", "es"];
+  for (const key of candidates) {
+    const candidate = (value as Record<string, string | undefined>)[key];
+    if (typeof candidate === "string") return candidate;
+  }
+  for (const candidate of Object.values(value)) {
+    if (typeof candidate === "string") return candidate;
+  }
+  return fallback;
+}
 
 const en = {
   "validation.uuid": "Must be a valid UUID.",

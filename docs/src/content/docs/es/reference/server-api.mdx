@@ -28,6 +28,7 @@ export const runtime = createDashildRuntime({
   resources: panel.resources,
   policies,
   locale: panel.locale,
+  formatLocale: panel.formatLocale,
   timezone: panel.timezone,
   actions: resourceActions,
 });
@@ -105,7 +106,8 @@ modelo relacionado explícitamente cuando su política sea más estrecha.
 
 ## Tipos y campos comunes
 
-`DashboardRuntimeOptions` acepta `locale`, `timezone` (IANA, UTC por defecto) y
+`DashboardRuntimeOptions` acepta `locale`, `formatLocale` (formato regional
+Intl; por defecto sale de `locale`), `timezone` (IANA, UTC por defecto) y
 `allowUnmanagedModels` (`false` por defecto) para opciones de formulario
 localizadas y filtros de fecha; `runAction` valida y normaliza los formularios
 de acción declarados con `parseActionInput` antes de llamar al handler. `DashboardRuntimeOptions`, `DashboardRuntime`,

@@ -1,7 +1,12 @@
 import Link from "next/link";
 import { ArrowLeft, Pencil } from "lucide-react";
 
-import { translate, type Locale, type ResourceDefinition } from "@dashild/core";
+import {
+  resolveLocalized,
+  translate,
+  type Locale,
+  type ResourceDefinition,
+} from "@dashild/core";
 import type { RelationManagerData } from "@dashild/core/server";
 
 import { Button } from "../ui/button.js";
@@ -42,7 +47,7 @@ export function ResourceDetail({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
-            {resource.navigation.label}
+            {resolveLocalized(resource.navigation.label, locale)}
           </h1>
           <p className="text-sm text-muted-foreground">
             {translate(locale, "shell.detailSubtitle")}
@@ -75,7 +80,7 @@ export function ResourceDetail({
             {resource.table.columns.map((column) => (
               <div key={column.field} className="flex flex-col gap-1">
                 <dt className="text-xs uppercase tracking-wide text-muted-foreground">
-                  {column.label ?? column.field}
+                  {resolveLocalized(column.label, locale, column.field)}
                 </dt>
                 <dd className="text-sm">
                   <CellValue

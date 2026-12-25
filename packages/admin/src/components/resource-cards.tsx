@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 
-import type {
-  ActionDefinition,
-  ColumnDefinition,
-  Locale,
-  ResourceDefinition,
+import {
+  resolveLocalized,
+  type ActionDefinition,
+  type ColumnDefinition,
+  type Locale,
+  type ResourceDefinition,
 } from "@dashild/core";
 
 import type { DeleteAction, FormOption, RunAction } from "../types.js";
@@ -95,7 +96,7 @@ export function ResourceCards({
                         className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5"
                       >
                         <dt className="text-xs text-muted-foreground">
-                          {column.label ?? column.field}
+                          {resolveLocalized(column.label, locale, column.field)}
                         </dt>
                         <dd className="min-w-0 break-words text-right">
                           <CellValue

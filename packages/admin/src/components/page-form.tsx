@@ -3,7 +3,12 @@
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 
-import { translate, type FieldDefinition, type Locale } from "@dashild/core";
+import {
+  resolveLocalized,
+  translate,
+  type FieldDefinition,
+  type Locale,
+} from "@dashild/core";
 
 import { buildFieldsSchema } from "../forms/schema.js";
 import {
@@ -165,7 +170,7 @@ export function PageForm({
               data-invalid={Boolean(errors[field.field])}
             >
               <FieldLabel htmlFor={controlId}>
-                {field.label ?? field.field}
+                {resolveLocalized(field.label, locale, field.field)}
               </FieldLabel>
               {field.component && registry.fields[field.component] ? (
                 (() => {
@@ -215,7 +220,7 @@ export function PageForm({
                         : option;
                     return (
                       <option key={entry.value} value={entry.value}>
-                        {entry.label ?? entry.value}
+                        {resolveLocalized(entry.label, locale, entry.value)}
                       </option>
                     );
                   })}

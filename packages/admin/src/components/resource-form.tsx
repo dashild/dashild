@@ -6,6 +6,7 @@ import { Controller, useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
 import {
+  resolveLocalized,
   translate,
   type ActionDefinition,
   type FieldDefinition,
@@ -173,7 +174,7 @@ export function ResourceForm({
             render={({ field: control, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
                 <FieldLabel htmlFor={field.field}>
-                  {field.label ?? field.field}
+                  {resolveLocalized(field.label, locale, field.field)}
                 </FieldLabel>
                 {field.component && registry.fields[field.component] ? (
                   (() => {
@@ -226,7 +227,11 @@ export function ResourceForm({
                   ) : null}
                   {form.formState.isSubmitting
                     ? translate(locale, "shell.saving")
-                    : (action.label ?? translate(locale, "action.save"))}
+                    : resolveLocalized(
+                        action.label,
+                        locale,
+                        translate(locale, "action.save"),
+                      )}
                 </Button>
               );
             }
@@ -239,7 +244,11 @@ export function ResourceForm({
                   variant={action.variant ?? "outline"}
                 >
                   <Link href={`${path}/${slug}`}>
-                    {action.label ?? translate(locale, "action.cancel")}
+                    {resolveLocalized(
+                      action.label,
+                      locale,
+                      translate(locale, "action.cancel"),
+                    )}
                   </Link>
                 </Button>
               );

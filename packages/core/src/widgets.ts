@@ -2,6 +2,7 @@ import type {
   ColumnDefinition,
   CurrentUser,
   Locale,
+  LocalizedText,
   MobileCardLayout,
 } from "./index.js";
 
@@ -34,14 +35,16 @@ export interface WidgetContext {
   user: CurrentUser;
   db: unknown;
   locale: Locale;
+  /** Regional locale for Intl formatting (numbers, dates, currencies). */
+  formatLocale: string;
   /** Stable timestamp for ranges such as “the last 30 days”. */
   now: Date;
 }
 
 export interface StatWidgetItem {
-  label: string;
+  label: LocalizedText;
   value: string | number;
-  description?: string;
+  description?: LocalizedText;
   /** Icon name registered by the app, resolved by the admin shell. */
   descriptionIcon?: string;
   color?: WidgetColor;
@@ -64,8 +67,8 @@ export interface ChartData {
 }
 
 export interface WidgetBase {
-  title?: string;
-  description?: string;
+  title?: LocalizedText;
+  description?: LocalizedText;
   /** Defaults to `full` for stats/table and `half` for charts. */
   width?: WidgetWidth;
   /** Lower numbers render first. Defaults to `0`. */
@@ -96,7 +99,7 @@ export interface TableWidgetDefinition extends WidgetBase {
     context: WidgetContext,
   ) => Record<string, unknown>[] | Promise<Record<string, unknown>[]>;
   /** Shown when the widget returns no rows. */
-  empty?: string;
+  empty?: LocalizedText;
   /** Render cards below `md`, reusing the resource mobile card layout. */
   mobileCards?: MobileCardLayout | boolean;
 }

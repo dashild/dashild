@@ -417,6 +417,39 @@ function fieldWarning(
   return { severity: "warning", file, line: lineOf(node), message };
 }
 
+function enumOptionLabelIssues(
+  file: string,
+  entry: ObjectExpression,
+  field: FieldMetadata | undefined,
+  metadata: DashildMetadata,
+  issues: DoctorIssue[],
+): void {
+  const node = objectProperty(entry, "optionLabels");
+  if (!node) return;
+  const labels = asObject(node);
+  if (!labels) {
+    issues.push(
+      fieldWarning(file, node, '"optionLabels" should be an object keyed by enum value.'),
+    );
+    return;
+  }
+  const values = metadata.enums.find((entry) => entry.name === field?.type)?.values;
+  if (!values) return;
+  for (const property of labels.properties) {
+    if (property.type !== "ObjectProperty") continue;
+    const key = keyName(property.key as Expression);
+    if (key && !values.includes(key)) {
+      issues.push(
+        fieldWarning(
+          file,
+          property as unknown as Expression,
+          `optionLabels key "${key}" is not a value of enum ${field?.type}.`,
+        ),
+      );
+    }
+  }
+}
+
 export function analyzeResourceSource(
   source: string,
   file: string,
@@ -666,6 +699,9 @@ export function analyzeResourceSource(
           ),
         );
       }
+      if (type === "enum" && field.kind === "enum") {
+        enumOptionLabelIssues(file, filter, field, metadata, issues);
+      }
     }
 
     const form = asObject(objectProperty(definition, "form"));
@@ -738,6 +774,9 @@ export function analyzeResourceSource(
             `Form field "${fieldName}" is a select but is not an enum.`,
           ),
         );
+      }
+      if (type === "select" && field.kind === "enum") {
+        enumOptionLabelIssues(file, entry, field, metadata, issues);
       }
       commonFieldIssues(file, entry, field, issues);
     }

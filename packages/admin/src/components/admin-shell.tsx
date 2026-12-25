@@ -14,6 +14,7 @@ import { FlashToast } from "./flash-toast.js";
 import type { NavGroup } from "./nav-main.js";
 import { PanelTheme } from "./panel-theme.js";
 import { SiteHeader } from "./site-header.js";
+import { FormatLocaleProvider } from "../format-locale-context.js";
 import { TimezoneProvider } from "../timezone-context.js";
 import { maxWidthClass, type ThemeMode } from "../theme.js";
 
@@ -35,6 +36,8 @@ export interface AdminShellProps {
   switchOrganization?: (formData: FormData) => Promise<void>;
   themeAction?: (formData: FormData) => Promise<void>;
   locale?: Locale;
+  /** Regional BCP 47 locale for Intl formatting. */
+  formatLocale?: string;
   /** IANA timezone used to format dates consistently on server and client. */
   timezone?: string;
   accountHref?: string;
@@ -67,6 +70,7 @@ export function AdminShell({
   switchOrganization,
   themeAction,
   locale,
+  formatLocale,
   timezone,
   accountHref,
   brand,
@@ -74,6 +78,7 @@ export function AdminShell({
 }: AdminShellProps) {
   return (
     <TimezoneProvider timezone={timezone}>
+    <FormatLocaleProvider formatLocale={formatLocale}>
     <PanelTheme mode={theme} primary={primary}>
       <TooltipProvider>
         <SidebarProvider>
@@ -118,6 +123,7 @@ export function AdminShell({
       </Suspense>
       <Toaster theme={theme} />
     </PanelTheme>
+    </FormatLocaleProvider>
     </TimezoneProvider>
   );
 }

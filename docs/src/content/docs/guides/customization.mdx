@@ -28,7 +28,12 @@ export const panel = definePanel({
 
 `primary` accepts a shadcn/Tailwind palette (`zinc`, `slate`, `blue`, `emerald`,
 and so on). `locale` switches built-in labels, server validation messages, and
-the browser-side messages of the form. `theme.defaultMode` accepts `light`,
+the browser-side messages of the form. `panel.title` and navigation/home/page/
+widget labels accept localized strings or maps (`{ en, es }`). `formatLocale`
+is a separate regional BCP 47 locale for numbers, dates and currencies; it
+defaults from `locale` (`en` → `en-US`, `es` → `es-ES`), so an English panel can
+keep Spanish/EUR formatting with `formatLocale: "es-ES"`. `timezone` and
+currency codes remain independent. `theme.defaultMode` accepts `light`,
 `dark`, or `system`; `system` follows `prefers-color-scheme` and reacts to
 changes.
 

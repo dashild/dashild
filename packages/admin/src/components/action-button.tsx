@@ -5,7 +5,12 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
-import { translate, type ActionDefinition, type Locale } from "@dashild/core";
+import {
+  resolveLocalized,
+  translate,
+  type ActionDefinition,
+  type Locale,
+} from "@dashild/core";
 
 import {
   AlertDialog,
@@ -57,7 +62,7 @@ export function ActionButton({
   const [pending, startTransition] = useTransition();
   const icons = useIcons();
   const Icon = resolveIcon(action.icon, icons);
-  const label = action.label ?? action.name;
+  const label = resolveLocalized(action.label, locale, action.name);
   const variant = action.variant ?? "outline";
   const hasForm = Boolean(action.form?.length);
 
@@ -125,8 +130,8 @@ export function ActionButton({
           <AlertDialogHeader>
             <AlertDialogTitle>{label}</AlertDialogTitle>
             <AlertDialogDescription>
-              {typeof action.confirm === "string"
-                ? action.confirm
+              {action.confirm && typeof action.confirm !== "boolean"
+                ? resolveLocalized(action.confirm, locale)
                 : translate(locale, "shell.confirmAction")}
             </AlertDialogDescription>
           </AlertDialogHeader>

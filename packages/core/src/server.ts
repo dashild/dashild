@@ -38,7 +38,12 @@ import type {
   FieldMetadata,
   ModelMetadata,
 } from "./metadata.js";
-import { translate, type Locale } from "./messages.js";
+import {
+  resolveFormatLocale,
+  resolveLocalized,
+  translate,
+  type Locale,
+} from "./messages.js";
 import type {
   ActionDefinition,
   ColumnDefinition,
@@ -1633,6 +1638,8 @@ export interface DashboardRuntimeOptions<TUser extends CurrentUser> {
   resources: ResourceDefinition[];
   policies: PoliciesDefinition<TUser>;
   locale?: Locale;
+  /** Regional BCP 47 locale for Intl formatting; defaults from locale. */
+  formatLocale?: string;
   /** IANA timezone for date filters; defaults to UTC. */
   timezone?: string;
   actions?: Record<string, Record<string, ActionHandler<TUser>>>;
@@ -1991,6 +1998,7 @@ export function createDashildRuntime<TUser extends CurrentUser>(
   options: DashboardRuntimeOptions<TUser>,
 ): DashboardRuntime<TUser> {
   const locale = options.locale ?? "en";
+  const formatLocale = resolveFormatLocale(locale, options.formatLocale);
 
   function denied(): RuntimeSaveResult {
     return { ok: false, message: translate(locale, "error.denied") };
@@ -2491,6 +2499,7 @@ export function createDashildRuntime<TUser extends CurrentUser>(
           definition,
           locale,
           options.timezone,
+          formatLocale,
         );
         continue;
       }
@@ -2581,7 +2590,7 @@ export function createDashildRuntime<TUser extends CurrentUser>(
             ?.values ?? [];
         result[definition.field] = values.map((value) => ({
           value,
-          label: value,
+          label: resolveLocalized(definition.optionLabels?.[value], locale, value),
         }));
       }
     }
@@ -2615,7 +2624,7 @@ export function createDashildRuntime<TUser extends CurrentUser>(
             ?.values ?? [];
         result[definition.field] = values.map((value) => ({
           value,
-          label: value,
+          label: resolveLocalized(definition.optionLabels?.[value], locale, value),
         }));
         continue;
       }
@@ -2992,7 +3001,7 @@ export function createDashildRuntime<TUser extends CurrentUser>(
 
       result.push({
         field: field.name,
-        label: context.child.navigation.label,
+        label: resolveLocalized(context.child.navigation.label, locale),
         kind: context.kind,
         childSlug,
         columns: context.child.table.columns,

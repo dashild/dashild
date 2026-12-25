@@ -1,6 +1,8 @@
 import {
   isLinkableUrl,
   normalizeColor,
+  resolveFormatLocale,
+  resolveLocalized,
   type ColumnDefinition,
   type Locale,
 } from "@dashild/core";
@@ -40,12 +42,7 @@ function badgeLabel(
   locale: Locale,
 ): string {
   const raw = String(value);
-  const entry = labels?.[raw];
-  if (typeof entry === "string") return entry;
-  if (entry) {
-    return entry[locale] ?? entry.en ?? entry.es ?? raw;
-  }
-  return raw;
+  return resolveLocalized(labels?.[raw], locale, raw);
 }
 
 /**
@@ -59,6 +56,7 @@ export function formatCell(
   column: ColumnDefinition,
   locale: Locale = "en",
   timezone?: string | { timezone?: string },
+  formatLocale?: string,
 ) {
   if (value === null || value === undefined || value === "") {
     return <span className="text-muted-foreground">—</span>;
@@ -69,7 +67,7 @@ export function formatCell(
     return String(relation.display ?? relation.id ?? "—");
   }
 
-  const intlLocale = locale === "es" ? "es-ES" : "en-US";
+  const intlLocale = resolveFormatLocale(locale, formatLocale);
   const zone =
     typeof timezone === "string" ? timezone : timezone?.timezone;
   const dateTimeZone = zone ?? "UTC";

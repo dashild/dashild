@@ -1,6 +1,6 @@
 import { parsePhoneNumberFromString, getCountries, getCountryCallingCode, isSupportedCountry } from "libphonenumber-js/min";
 
-import { translate, type Locale } from "./messages.js";
+import { resolveFormatLocale, translate, type Locale } from "./messages.js";
 import type { ActionDefinition, FieldDefinition } from "./index.js";
 
 export type CommonFieldType =
@@ -573,6 +573,7 @@ export function commonFieldOptionsFor(
   fields: readonly FieldDefinition[],
   locale: Locale = "en",
   timezone?: string,
+  formatLocale?: string,
 ): Record<string, CommonFieldOption[]> {
   const result: Record<string, CommonFieldOption[]> = {};
   for (const field of fields) {
@@ -582,6 +583,7 @@ export function commonFieldOptionsFor(
       field,
       locale,
       timezone,
+      formatLocale,
     );
   }
   return result;
@@ -592,11 +594,17 @@ export function actionFormOptions(
   actions: readonly ActionDefinition[],
   locale: Locale = "en",
   timezone?: string,
+  formatLocale?: string,
 ): Record<string, Record<string, CommonFieldOption[]>> {
   const result: Record<string, Record<string, CommonFieldOption[]>> = {};
   for (const action of actions) {
     if (!action.form?.length) continue;
-    result[action.name] = commonFieldOptionsFor(action.form, locale, timezone);
+    result[action.name] = commonFieldOptionsFor(
+      action.form,
+      locale,
+      timezone,
+      formatLocale,
+    );
   }
   return result;
 }
@@ -607,6 +615,7 @@ export function resolveFormFieldOptions(
   locale: Locale = "en",
   timezone?: string,
   provided: Record<string, CommonFieldOption[]> = {},
+  formatLocale?: string,
 ): Record<string, CommonFieldOption[]> {
   const result: Record<string, CommonFieldOption[]> = { ...provided };
   for (const field of fields) {
@@ -617,6 +626,7 @@ export function resolveFormFieldOptions(
       field,
       locale,
       timezone,
+      formatLocale,
     );
   }
   return result;
@@ -758,12 +768,19 @@ export function isCommonFieldAllowed(
   return canonical !== undefined && allowedCatalog(type, field).includes(canonical);
 }
 
-function timezoneOffsetLabel(timezone: string, locale: Locale): string {
+function timezoneOffsetLabel(
+  timezone: string,
+  locale: Locale,
+  formatLocale?: string,
+): string {
   try {
-    const parts = new Intl.DateTimeFormat(locale === "es" ? "es-ES" : "en-US", {
-      timeZone: timezone,
-      timeZoneName: "shortOffset",
-    }).formatToParts(new Date());
+    const parts = new Intl.DateTimeFormat(
+      resolveFormatLocale(locale, formatLocale),
+      {
+        timeZone: timezone,
+        timeZoneName: "shortOffset",
+      },
+    ).formatToParts(new Date());
     const offset = parts.find((part) => part.type === "timeZoneName")?.value ?? "";
     return offset ? `${timezone} (${offset})` : timezone;
   } catch {
@@ -775,8 +792,12 @@ function capitalize(value: string): string {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
-function currencyLabel(code: string, locale: Locale): string {
-  const intlLocale = locale === "es" ? "es-ES" : "en-US";
+function currencyLabel(
+  code: string,
+  locale: Locale,
+  formatLocale?: string,
+): string {
+  const intlLocale = resolveFormatLocale(locale, formatLocale);
   const name = capitalize(displayName(locale, "currency", code));
   let symbol = "";
   try {
@@ -799,28 +820,30 @@ export function commonFieldOptions(
   field: Pick<FieldDefinition, "only" | "exclude">,
   locale: Locale,
   currentTimezone?: string,
+  formatLocale?: string,
 ): CommonFieldOption[] {
   const catalog = allowedCatalog(type, field);
+  const collatorLocale = resolveFormatLocale(locale, formatLocale);
   switch (type) {
     case "locale":
       return catalog
         .map((value) => ({ value, label: displayName(locale, "language", value) }))
-        .sort((a, b) => a.label.localeCompare(b.label, locale));
+        .sort((a, b) => a.label.localeCompare(b.label, collatorLocale));
     case "country":
       return catalog
         .map((value) => ({ value, label: displayName(locale, "region", value) }))
-        .sort((a, b) => a.label.localeCompare(b.label, locale));
+        .sort((a, b) => a.label.localeCompare(b.label, collatorLocale));
     case "phone":
       return catalog
         .map((value) => ({
           value,
           label: `${displayName(locale, "region", value)} (+${getCountryCallingCode(value as Parameters<typeof getCountryCallingCode>[0])})`,
         }))
-        .sort((a, b) => a.label.localeCompare(b.label, locale));
+        .sort((a, b) => a.label.localeCompare(b.label, collatorLocale));
     case "currency":
       return catalog
-        .map((value) => ({ value, label: currencyLabel(value, locale) }))
-        .sort((a, b) => a.label.localeCompare(b.label, locale));
+        .map((value) => ({ value, label: currencyLabel(value, locale, formatLocale) }))
+        .sort((a, b) => a.label.localeCompare(b.label, collatorLocale));
     case "timezone": {
       const current = currentTimezone
         ? canonicalTimezone(currentTimezone)
@@ -828,7 +851,7 @@ export function commonFieldOptions(
       return catalog
         .map((value) => ({
           value,
-          label: timezoneOffsetLabel(value, locale),
+          label: timezoneOffsetLabel(value, locale, formatLocale),
           group: value.includes("/") ? value.split("/")[0]! : "UTC",
         }))
         .sort((a, b) => {
@@ -836,7 +859,7 @@ export function commonFieldOptions(
           if (groupOrder !== 0) return groupOrder;
           if (a.value === current) return -1;
           if (b.value === current) return 1;
-          return a.label.localeCompare(b.label, locale);
+          return a.label.localeCompare(b.label, collatorLocale);
         });
     }
   }

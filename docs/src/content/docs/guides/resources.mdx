@@ -88,6 +88,30 @@ and follows `panel.locale`, so badges do not need a custom cell to translate:
 }
 ```
 
+Every display label accepts `LocalizedText`: a plain string or a map such as
+`{ en: "Customers", es: "Clientes" }`. This applies to `ColumnDefinition.label`,
+`FieldDefinition.label`, `FilterDefinition.label`, `ActionDefinition.label` and
+`confirm`, navigation/panel/home labels, pages and widgets. Enum selects and
+enum filters can also declare `optionLabels`; the stored value stays the raw
+Prisma enum value:
+
+```ts
+filters: [
+  {
+    field: "status",
+    type: "enum",
+    label: { en: "Status", es: "Estado" },
+    optionLabels: {
+      PENDING: { en: "Pending", es: "Pendiente" },
+      PAID: { en: "Paid", es: "Pagado" },
+    },
+  },
+]
+```
+
+Resolution falls back from the exact locale to its base language, then English
+and then the first available translation.
+
 `format` accepts `badge`, `number`, `currency`, `date`, `datetime`, `json`,
 `color`, `url`, or `text`. Booleans and enums use `badge` by default. `number` and `currency`
 format with the panel locale; for `Decimal` money use

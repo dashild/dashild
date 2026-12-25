@@ -5,7 +5,9 @@ import {
   actionFormOptions,
   assertUniquePanelSlugs,
   isBuiltInAction,
+  resolveFormatLocale,
   resolveFormActions,
+  resolveLocalized,
   resolveTableActions,
   translate,
   type CurrentUser,
@@ -110,6 +112,7 @@ export async function AdminPage<TUser extends CurrentUser>({
     : undefined;
 
   const locale = panel.locale ?? "en";
+  const formatLocale = resolveFormatLocale(locale, panel.formatLocale);
   const pageEntries: {
     definition: PageDefinition;
     visible: boolean;
@@ -131,21 +134,27 @@ export async function AdminPage<TUser extends CurrentUser>({
 
   const widgets =
     !resource && !page
-      ? await loadDashboardWidgets(panel.widgets ?? [], runtime, user, locale)
+      ? await loadDashboardWidgets(
+          panel.widgets ?? [],
+          runtime,
+          user,
+          locale,
+          formatLocale,
+        )
       : [];
   const section = page
-    ? page.label
+    ? resolveLocalized(page.label, locale)
     : !resource
       ? translate(locale, "shell.dashboard")
       : second === "create"
         ? translate(locale, "shell.createTitle", {
-            label: resource.navigation.label,
+            label: resolveLocalized(resource.navigation.label, locale),
           })
         : third === "edit"
           ? translate(locale, "shell.editTitle", {
-              label: resource.navigation.label,
+              label: resolveLocalized(resource.navigation.label, locale),
             })
-          : resource.navigation.label;
+          : resolveLocalized(resource.navigation.label, locale);
   const nextPath = page
     ? `${panel.path}/${page.slug}`
     : resource
@@ -187,32 +196,49 @@ export async function AdminPage<TUser extends CurrentUser>({
   };
 
   if (navigation.show !== false) {
-    addNavigationEntry(navigation.group ?? translate(locale, "shell.panel"), {
-      label: navigation.label ?? translate(locale, "shell.dashboard"),
+    addNavigationEntry(
+      resolveLocalized(
+        navigation.group,
+        locale,
+        translate(locale, "shell.panel"),
+      ),
+      {
+      label: resolveLocalized(
+        navigation.label,
+        locale,
+        translate(locale, "shell.dashboard"),
+      ),
       url: panel.path,
       icon: navigation.icon ?? "layout-dashboard",
       kind: "dashboard",
       order: navigation.order ?? 0,
-    });
+      },
+    );
   }
   for (const entry of panel.resources) {
-    addNavigationEntry(entry.navigation.group ?? "General", {
-      label: entry.navigation.label,
+    addNavigationEntry(
+      resolveLocalized(entry.navigation.group, locale, "General"),
+      {
+      label: resolveLocalized(entry.navigation.label, locale),
       url: `${panel.path}/${entry.navigation.slug}`,
       ...(entry.navigation.icon ? { icon: entry.navigation.icon } : {}),
       kind: "resource",
       order: entry.navigation.order ?? 0,
-    });
+      },
+    );
   }
   for (const entry of pageEntries) {
     if (!entry.visible) continue;
-    addNavigationEntry(entry.definition.group ?? "General", {
-      label: entry.definition.label,
+    addNavigationEntry(
+      resolveLocalized(entry.definition.group, locale, "General"),
+      {
+      label: resolveLocalized(entry.definition.label, locale),
       url: `${panel.path}/${entry.definition.slug}`,
       ...(entry.definition.icon ? { icon: entry.definition.icon } : {}),
       kind: "page",
       order: entry.definition.order ?? 0,
-    });
+      },
+    );
   }
 
   const groups: NavGroup[] = [...groupsMap.values()].map((group) => ({
@@ -229,7 +255,9 @@ export async function AdminPage<TUser extends CurrentUser>({
         kind: entry.kind,
       })),
   }));
-  const preferredGroups = panel.navigation?.groups ?? [];
+  const preferredGroups = (panel.navigation?.groups ?? []).map((label) =>
+    resolveLocalized(label, locale),
+  );
   if (preferredGroups.length > 0) {
     const groupOrder = new Map<string, number>();
     preferredGroups.forEach((label, index) => {
@@ -251,6 +279,7 @@ export async function AdminPage<TUser extends CurrentUser>({
     ? await page.render({
         user,
         locale,
+        formatLocale,
         timezone: panel.timezone,
         path: panel.path,
         searchParams: raw,
@@ -260,7 +289,7 @@ export async function AdminPage<TUser extends CurrentUser>({
   return (
     <IconProvider>
       <AdminShell
-        title={panel.title}
+        title={resolveLocalized(panel.title, locale)}
         path={panel.path}
         section={section}
         theme={theme}
@@ -280,6 +309,7 @@ export async function AdminPage<TUser extends CurrentUser>({
         switchOrganization={switchOrganization}
         themeAction={themeAction}
         locale={locale}
+        formatLocale={formatLocale}
         timezone={panel.timezone}
         accountHref={accountHref}
         brand={panel.brand}
@@ -299,6 +329,7 @@ export async function AdminPage<TUser extends CurrentUser>({
             runtime={runtime}
             resource={resource}
             locale={locale}
+            formatLocale={formatLocale}
             timezone={panel.timezone}
             user={user}
             policies={policies}
@@ -313,6 +344,7 @@ export async function AdminPage<TUser extends CurrentUser>({
             resource={resource}
             id={second}
             locale={locale}
+            formatLocale={formatLocale}
             timezone={panel.timezone}
             user={user}
             policies={policies}
@@ -338,6 +370,7 @@ export async function AdminPage<TUser extends CurrentUser>({
             resource={resource}
             raw={raw}
             locale={locale}
+            formatLocale={formatLocale}
             timezone={panel.timezone}
             user={user}
             policies={policies}
@@ -359,6 +392,7 @@ async function loadDashboardWidgets<TUser extends CurrentUser>(
   runtime: DashboardRuntime<TUser>,
   user: TUser,
   locale: Locale,
+  formatLocale: string,
 ): Promise<DashboardWidget[]> {
   if (definitions.length === 0) return [];
 
@@ -372,8 +406,12 @@ async function loadDashboardWidgets<TUser extends CurrentUser>(
   for (const [index, definition] of ordered.entries()) {
     const base = {
       id: `${definition.type}-${index}`,
-      title: definition.title,
-      description: definition.description,
+      title: definition.title
+        ? resolveLocalized(definition.title, locale)
+        : undefined,
+      description: definition.description
+        ? resolveLocalized(definition.description, locale)
+        : undefined,
       width:
         definition.width ??
         (definition.type === "chart" ? "half" : "full"),
@@ -389,13 +427,13 @@ async function loadDashboardWidgets<TUser extends CurrentUser>(
       }
 
       if (definition.type === "stats") {
-        const items = await definition.data({ user, db, locale, now });
+        const items = await definition.data({ user, db, locale, formatLocale, now });
         widgets.push({ ...base, type: "stats", items });
         continue;
       }
 
       if (definition.type === "chart") {
-        const data = await definition.data({ user, db, locale, now });
+        const data = await definition.data({ user, db, locale, formatLocale, now });
         widgets.push({
           ...base,
           type: "chart",
@@ -407,13 +445,13 @@ async function loadDashboardWidgets<TUser extends CurrentUser>(
 
       if (definition.type === "custom") {
         if (definition.render) {
-          const content = await definition.render({ user, db, locale, now });
+          const content = await definition.render({ user, db, locale, formatLocale, now });
           widgets.push({ ...base, type: "custom", content });
           continue;
         }
         if (definition.component) {
           const data = definition.data
-            ? await definition.data({ user, db, locale, now })
+            ? await definition.data({ user, db, locale, formatLocale, now })
             : {};
           widgets.push({
             ...base,
@@ -428,13 +466,15 @@ async function loadDashboardWidgets<TUser extends CurrentUser>(
         );
       }
 
-      const rows = await definition.data({ user, db, locale, now });
+      const rows = await definition.data({ user, db, locale, formatLocale, now });
       widgets.push({
         ...base,
         type: "table",
         columns: definition.columns,
         rows,
-        ...(definition.empty ? { empty: definition.empty } : {}),
+        ...(definition.empty
+          ? { empty: resolveLocalized(definition.empty, locale) }
+          : {}),
         ...(definition.mobileCards !== undefined
           ? { mobileCards: definition.mobileCards }
           : {}),
@@ -515,6 +555,7 @@ async function ResourceContent<TUser extends CurrentUser>({
   resource,
   raw,
   locale,
+  formatLocale,
   timezone,
   user,
   policies,
@@ -528,6 +569,7 @@ async function ResourceContent<TUser extends CurrentUser>({
   resource: ResourceDefinition;
   raw: SearchParams;
   locale: Locale;
+  formatLocale: string;
   timezone?: string;
   user: TUser;
   policies: PoliciesDefinition<TUser>;
@@ -559,6 +601,7 @@ async function ResourceContent<TUser extends CurrentUser>({
     resolveTableActions(resource, locale),
     locale,
     timezone,
+    formatLocale,
   );
 
   return (
@@ -589,6 +632,7 @@ async function ResourceFormPage<TUser extends CurrentUser>({
   resource,
   id,
   locale,
+  formatLocale,
   timezone,
   user,
   policies,
@@ -601,6 +645,7 @@ async function ResourceFormPage<TUser extends CurrentUser>({
   resource: ResourceDefinition;
   id?: string;
   locale: Locale;
+  formatLocale: string;
   timezone?: string;
   user: TUser;
   policies: PoliciesDefinition<TUser>;
@@ -635,13 +680,13 @@ async function ResourceFormPage<TUser extends CurrentUser>({
   const title =
     mode === "create"
       ? translate(locale, "shell.createTitle", {
-          label: resource.navigation.label,
+          label: resolveLocalized(resource.navigation.label, locale),
         })
       : translate(locale, "shell.editTitle", {
-          label: resource.navigation.label,
+          label: resolveLocalized(resource.navigation.label, locale),
         });
   const formActions = resolveFormActions(resource, locale);
-  const actionOptions = actionFormOptions(formActions, locale, timezone);
+  const actionOptions = actionFormOptions(formActions, locale, timezone, formatLocale);
 
   return (
     <div className="flex flex-col gap-6">

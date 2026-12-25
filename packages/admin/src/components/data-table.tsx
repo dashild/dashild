@@ -10,6 +10,7 @@ import {
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 
 import {
+  resolveLocalized,
   translate,
   type ActionDefinition,
   type Locale,
@@ -85,7 +86,7 @@ export function DataTable({
       id: column.field,
       accessorFn: (row) => row[column.field],
       header: () => {
-        if (!column.sortable) return column.label ?? column.field;
+        if (!column.sortable) return resolveLocalized(column.label, locale, column.field);
         const isSorted = column.field === params.sort;
         return (
           <Link
@@ -97,7 +98,7 @@ export function DataTable({
             })}
             className="inline-flex items-center gap-1 hover:text-foreground"
           >
-            {column.label ?? column.field}
+            {resolveLocalized(column.label, locale, column.field)}
             {isSorted ? (
               params.direction === "asc" ? (
                 <ArrowUp className="size-3" />

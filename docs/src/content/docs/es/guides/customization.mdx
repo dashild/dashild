@@ -29,8 +29,14 @@ export const panel = definePanel({
 `primary` acepta una paleta de shadcn/Tailwind (`zinc`, `slate`, `blue`,
 `emerald`, etc.). `locale` cambia las etiquetas integradas, los mensajes de
 validación del servidor y los mensajes del formulario en el navegador.
-`theme.defaultMode` acepta `light`, `dark` o `system`; `system` sigue
-`prefers-color-scheme` y reacciona a los cambios.
+`panel.title` y las etiquetas de navegación/home/páginas/widgets aceptan
+cadenas o mapas localizados (`{ en, es }`). `formatLocale` es un locale regional
+BCP 47 independiente para números, fechas y monedas; por defecto sale de
+`locale` (`en` → `en-US`, `es` → `es-ES`), así que un panel en inglés puede
+mantener formato español/EUR con `formatLocale: "es-ES"`. `timezone` y los
+códigos de moneda siguen siendo independientes. `theme.defaultMode` acepta
+`light`, `dark` o `system`; `system` sigue `prefers-color-scheme` y reacciona a
+los cambios.
 
 `brand.logo` sustituye la marca del panel en la barra lateral. Sin logo, el
 shell dibuja la marca de Dashild, que hereda el color de texto del tema.

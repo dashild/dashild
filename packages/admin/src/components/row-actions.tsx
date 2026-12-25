@@ -7,7 +7,12 @@ import { Eye, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import type { ElementType } from "react";
 import { toast } from "sonner";
 
-import { translate, type ActionDefinition, type Locale } from "@dashild/core";
+import {
+  resolveLocalized,
+  translate,
+  type ActionDefinition,
+  type Locale,
+} from "@dashild/core";
 
 import {
   AlertDialog,
@@ -128,11 +133,15 @@ export function RowActions({
     pendingConfirm?.kind === "action" ? pendingConfirm.action : undefined;
   const title = isDelete
     ? translate(locale, "shell.deleteTitle")
-    : (pendingAction?.label ?? translate(locale, "shell.confirm"));
+    : resolveLocalized(
+        pendingAction?.label,
+        locale,
+        translate(locale, "shell.confirm"),
+      );
   const description = isDelete
     ? translate(locale, "action.deleteConfirm")
-    : typeof pendingAction?.confirm === "string"
-      ? pendingAction.confirm
+    : pendingAction?.confirm && typeof pendingAction.confirm !== "boolean"
+      ? resolveLocalized(pendingAction.confirm, locale)
       : translate(locale, "shell.confirmAction");
 
   return (
@@ -152,7 +161,7 @@ export function RowActions({
           <DropdownMenuGroup>
             {actions.map((action) => {
               const Icon = iconFor(action, icons);
-              const label = action.label ?? action.name;
+              const label = resolveLocalized(action.label, locale, action.name);
 
               if (action.name === "view") {
                 return (

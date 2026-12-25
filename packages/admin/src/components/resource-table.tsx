@@ -3,6 +3,7 @@ import { Fragment } from "react";
 import { Plus, SearchX } from "lucide-react";
 
 import {
+  resolveLocalized,
   resolveTableActions,
   translate,
   type Locale,
@@ -154,7 +155,7 @@ export function ResourceTable({
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
-            {resource.navigation.label}
+            {resolveLocalized(resource.navigation.label, locale)}
           </h1>
           <p className="text-sm text-muted-foreground">{records}</p>
         </div>
@@ -186,7 +187,7 @@ export function ResourceTable({
               >
                 <Link href={`${basePath}/create`}>
                   <Plus data-icon="inline-start" />
-                  {action.label ?? translate(locale, "action.create")}
+                  {resolveLocalized(action.label, locale, translate(locale, "action.create"))}
                 </Link>
               </Button>
             ) : (

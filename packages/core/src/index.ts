@@ -10,7 +10,7 @@
  * Types are intentionally minimal: the spike (blocks 2 and 3) closes them.
  */
 
-import type { Locale } from "./messages.js";
+import type { Locale, LocalizedText } from "./messages.js";
 
 import type { FieldFormat, FieldType } from "./mapping.js";
 
@@ -18,7 +18,7 @@ import type { WidgetDefinition } from "./widgets.js";
 import type { PageDefinition } from "./pages.js";
 
 export interface NavigationDefinition {
-  label: string;
+  label: LocalizedText;
   /** Segmento de URL del recurso. `make:resource` lo deriva del modelo. */
   slug: string;
   /**
@@ -30,23 +30,23 @@ export interface NavigationDefinition {
    * en desarrollo.
    */
   icon?: string;
-  group?: string;
+  group?: LocalizedText;
   /** Order inside its sidebar group; lower first, defaults to 0. */
   order?: number;
 }
 
 export interface PanelHomeResources {
   /** Section heading; defaults to the translated "Resources". */
-  title?: string;
+  title?: LocalizedText;
   /** Show the Prisma model under each resource card (defaults to true). */
   showModel?: boolean;
 }
 
 export interface PanelHomeDefinition {
   /** Dashboard heading; defaults to the translated "Dashboard". */
-  title?: string;
+  title?: LocalizedText;
   /** Custom subtitle, or `false` to hide it. */
-  subtitle?: string | false;
+  subtitle?: LocalizedText | false;
   /** Resource cards on the dashboard. `false` hides the section. */
   resources?: boolean | PanelHomeResources;
 }
@@ -54,10 +54,10 @@ export interface PanelHomeDefinition {
 export interface PanelDashboardNavigation {
   /** Set false to hide the Dashboard entry from the sidebar. */
   show?: boolean;
-  label?: string;
+  label?: LocalizedText;
   icon?: string;
   /** Sidebar group label; defaults to the translated "Panel". */
-  group?: string;
+  group?: LocalizedText;
   /** Order inside its group; lower first, defaults to 0. */
   order?: number;
 }
@@ -65,7 +65,7 @@ export interface PanelDashboardNavigation {
 export interface PanelNavigationDefinition {
   dashboard?: PanelDashboardNavigation;
   /** Preferred sidebar group order; unlisted groups follow in encounter order. */
-  groups?: string[];
+  groups?: LocalizedText[];
 }
 
 export interface PolicyReference {
@@ -86,7 +86,7 @@ export interface ValidationRules {
 
 export interface ColumnDefinition {
   field: string;
-  label?: string;
+  label?: LocalizedText;
   sortable?: boolean;
   format?: FieldFormat;
   /** Nombre registrado con `registerCell`. */
@@ -96,7 +96,7 @@ export interface ColumnDefinition {
   /** Mapa valor -> tono, para celdas de tipo badge. */
   tone?: Record<string, string>;
   /** Display labels for badge/enum values, optionally localized by panel locale. */
-  labels?: Record<string, string | Partial<Record<Locale, string>>>;
+  labels?: Record<string, LocalizedText>;
   /** ISO 4217 code for `format: "currency"` (defaults to USD). */
   currency?: string;
   /** Treat the stored value as minor units (default scale 2, e.g. cents). */
@@ -126,7 +126,9 @@ export interface FilterDefinition {
     | "number"
     | "date"
     | "dateRange";
-  label?: string;
+  label?: LocalizedText;
+  /** Localized labels for enum values in this filter. */
+  optionLabels?: Record<string, LocalizedText>;
   /** Campo del modelo relacionado que se usa como etiqueta legible. */
   display?: string;
   /** Relative date presets offered for `date` filters. */
@@ -136,7 +138,9 @@ export interface FilterDefinition {
 export interface FieldDefinition {
   field: string;
   type: FieldType;
-  label?: string;
+  label?: LocalizedText;
+  /** Localized labels for enum/select values (stored value stays raw). */
+  optionLabels?: Record<string, LocalizedText>;
   /** Presentation hint and currency metadata for numeric/currency controls. */
   format?: FieldFormat;
   currency?: string;
@@ -156,7 +160,7 @@ export interface FieldDefinition {
   default?: unknown;
   rules?: ValidationRules;
   /** Static options for simple select controls (action/page forms). */
-  options?: Array<string | { value: string; label?: string }>;
+  options?: Array<string | { value: string; label?: LocalizedText }>;
   /** Restrict a common field (locale/timezone/country/phone/currency) to these values. */
   only?: string[];
   /** Exclude values from a common field catalog. */
@@ -191,13 +195,13 @@ export interface ActionDefinition {
    * the shell, not by a handler.
    */
   name: string;
-  label?: string;
+  label?: LocalizedText;
   /** Nombre de icono del mapa compartido. */
   icon?: string;
   /** Table: header or row menu. Defaults to row. */
   placement?: ActionPlacement;
   /** Ask for confirmation; a string is the dialog text. */
-  confirm?: boolean | string;
+  confirm?: boolean | LocalizedText;
   variant?: ActionVariant;
   /** Permiso que exige; se resuelve en policies.ts (Bloque 4). */
   requires?: string;
@@ -321,9 +325,11 @@ export interface PanelAuth<TUser extends CurrentUser = CurrentUser> {
 }
 
 export interface PanelDefinition<TUser extends CurrentUser = CurrentUser> {
-  title: string;
+  title: LocalizedText;
   /** UI language for built-in labels and validation messages. Defaults to `en`. */
   locale?: Locale;
+  /** Regional BCP 47 locale for numbers, dates and currencies; defaults from `locale`. */
+  formatLocale?: string;
   /** Prefijo de URL del panel, sin barra final. Ej: "/admin". */
   path: string;
   /** IANA timezone used by date filters (defaults to UTC). */

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-alpha.24 — 2026-12-25
+
+- Internationalization: `LocalizedText` (`string | { en, es }`) and `resolveLocalized` with deterministic fallback are accepted across resource, form, filter, action, navigation, panel/home, page and widget labels.
+- Enum selects and enum filters support `optionLabels` without changing the stored Prisma value; `dashild doctor` validates option label keys against the enum values.
+- Separated regional formatting from interface language: `PanelDefinition.formatLocale`, `DashboardRuntimeOptions.formatLocale`, `formatLocale` in `WidgetContext`/`PageRenderContext`, and `formatCell`/common-field options using `Intl` with the regional locale. `timezone` and `currency` stay independent; existing `panel.locale` behavior is preserved.
+- Updated form/page/widget contexts and admin components to resolve localized labels; documentation EN/ES for resources, widgets, customization, custom pages and server API.
+- Added core/admin localization tests.
+
 ## 0.1.0-alpha.23 — 2026-12-25
 
 - Forms now apply `default` only on create, preserve stored `null`/`0`/`false`/`""` on edit, send only changed fields (patch), keep `datetime` seconds and convert wall time with the panel timezone, and share the same value semantics between `ResourceForm` and `PageForm`.

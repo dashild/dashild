@@ -44,9 +44,11 @@ Components. The page's mutations use their own Server Actions.
   server for every request. Return `false` to hide the link from navigation and
   reject a direct visit with `notFound()`. Without it, any signed-in user may
   view the page.
-- `render({ user, locale, path, searchParams })`: server renderer. It runs only
-  after authentication and `canView` succeed. `searchParams` is already
-  resolved; `path` is the panel prefix (`/admin`).
+- `render({ user, locale, formatLocale, timezone, path, searchParams })`:
+  server renderer. It runs only after authentication and `canView` succeed.
+  `searchParams` is already resolved; `path` is the panel prefix (`/admin`);
+  `formatLocale` is the regional BCP 47 locale for Intl formatting. Page
+  `label`/`group` accept `LocalizedText` maps.
 
 Unauthenticated requests are redirected to the login page by `AdminPage` before
 routing. Unknown slugs and unauthorized page slugs return Next's 404. A hidden

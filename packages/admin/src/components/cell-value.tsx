@@ -2,6 +2,7 @@
 
 import type { ColumnDefinition, Locale } from "@dashild/core";
 
+import { useFormatLocale } from "../format-locale-context.js";
 import { useRegistry } from "../registry.js";
 import { useTimezone } from "../timezone-context.js";
 import { formatCell } from "./format-cell.js";
@@ -23,6 +24,7 @@ export function CellValue({
   const { cells } = useRegistry();
   const contextTimezone = useTimezone();
   const activeTimezone = timezone ?? contextTimezone;
+  const contextFormatLocale = useFormatLocale();
   const Renderer = column.cell ? cells[column.cell] : undefined;
 
   if (Renderer) {
@@ -37,5 +39,15 @@ export function CellValue({
     );
   }
 
-  return <>{formatCell(value, column, locale, activeTimezone)}</>;
+  return (
+    <>
+      {formatCell(
+        value,
+        column,
+        locale,
+        activeTimezone,
+        contextFormatLocale,
+      )}
+    </>
+  );
 }

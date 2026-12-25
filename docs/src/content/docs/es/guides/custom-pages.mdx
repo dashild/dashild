@@ -41,14 +41,15 @@ Server Actions.
 - `slug`: un segmento de URL bajo `panel.path` (`/admin/<slug>`).
 - `label`, `icon`, `group`: entrada en la barra lateral y título. Las páginas
   comparten los grupos de navegación de los recursos; `group` por defecto es
-  `General`.
+  `General`. `label` y `group` aceptan mapas `LocalizedText`.
 - `canView({ user, locale })`: predicado de autorización opcional. Se ejecuta en
   el servidor en cada petición. Devuelve `false` para ocultar el enlace y
   rechazar una visita directa con `notFound()`. Sin él, cualquier usuario
   autenticado puede ver la página.
-- `render({ user, locale, path, searchParams })`: renderizador de servidor. Solo
-  se ejecuta cuando la autenticación y `canView` pasan. `searchParams` ya está
-  resuelto; `path` es el prefijo del panel (`/admin`).
+- `render({ user, locale, formatLocale, timezone, path, searchParams })`:
+  renderizador de servidor. Solo se ejecuta cuando la autenticación y `canView`
+  pasan. `searchParams` ya está resuelto; `path` es el prefijo del panel
+  (`/admin`); `formatLocale` es el locale regional BCP 47 para formato Intl.
 
 Las peticiones sin sesión se redirigen al login en `AdminPage` antes de
 enrutar. Los slugs desconocidos o no autorizados devuelven el 404 de Next. Un

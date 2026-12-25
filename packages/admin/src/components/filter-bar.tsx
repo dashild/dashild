@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import {
+  resolveLocalized,
   translate,
   type FilterDefinition,
   type Locale,
@@ -77,7 +78,7 @@ export function FilterBar({
         const value = activeFilter?.value ?? "";
         const list = options[filter.field] ?? [];
         const id = `filter-${filter.field}`;
-        const label = filter.label ?? filter.field;
+        const label = resolveLocalized(filter.label, locale, filter.field);
 
         return (
           <div key={filter.field} className="flex min-w-40 flex-col gap-1">

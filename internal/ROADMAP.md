@@ -88,15 +88,17 @@
 
 **Objetivo:** que cualquier texto declarativo de los metadatos pueda localizarse sin duplicar definiciones, manteniendo compatibilidad con strings actuales, y separar idioma de formato regional.
 
+**Estado de la entrega:** completada y publicada en `0.1.0-alpha.24` (2026-12-25).
+
 ### 3.1 Tareas
 
 | ID | Tarea | Prioridad | Dependencias | Estado |
 |---|---|---|---|---|
-| **DSH-B-01** | Introducir `LocalizedText = string \| Partial<Record<Locale, string>>` y resolutor puro con fallback (locale exacto → idioma base → inglés → primer valor → fallback) | P1 | A (definiciones estables) | Pendiente |
-| **DSH-B-02** | Aceptar `LocalizedText` en columnas, campos, filtros, acciones (`label`/`confirm`), navegación/grupos, panel/home/sidebar, páginas y widgets (`title`, `description`, `empty`, `StatWidgetItem`, opciones de campo) | P1 | B-01 | Pendiente |
-| **DSH-B-03** | Etiquetas localizadas de opciones enum en formularios, filtros, acciones y páginas (`optionLabels`/`labels`); el valor persistido sigue siendo el valor Prisma; etiquetas de relación siguen viniendo del registro (`display`) | P1 | B-01 | Pendiente |
-| **DSH-B-04** | Separar idioma de interfaz (`language`/`uiLocale`) de formato regional (`formatLocale`), manteniendo `timezone` y `currency` independientes; compatibilidad con `panel.locale` actual (`es`→`es-ES`, `en`→`en-US`) | P1 | B-01 | Pendiente |
-| **DSH-B-05** | Validaciones `doctor`, pruebas de compatibilidad, documentación y ejemplos EN/ES (widgets, páginas, resources, customización, server API) | P1 | B-01..B-04 | Pendiente |
+| **DSH-B-01** | Introducir `LocalizedText = string \| Partial<Record<Locale, string>>` y resolutor puro con fallback (locale exacto → idioma base → inglés → primer valor → fallback) | P1 | A (definiciones estables) | Hecho en `0.1.0-alpha.24` |
+| **DSH-B-02** | Aceptar `LocalizedText` en columnas, campos, filtros, acciones (`label`/`confirm`), navegación/grupos, panel/home/sidebar, páginas y widgets (`title`, `description`, `empty`, `StatWidgetItem`, opciones de campo) | P1 | B-01 | Hecho en `0.1.0-alpha.24` |
+| **DSH-B-03** | Etiquetas localizadas de opciones enum en formularios, filtros, acciones y páginas (`optionLabels`/`labels`); el valor persistido sigue siendo el valor Prisma; etiquetas de relación siguen viniendo del registro (`display`) | P1 | B-01 | Hecho en `0.1.0-alpha.24` |
+| **DSH-B-04** | Separar idioma de interfaz (`language`/`uiLocale`) de formato regional (`formatLocale`), manteniendo `timezone` y `currency` independientes; compatibilidad con `panel.locale` actual (`es`→`es-ES`, `en`→`en-US`) | P1 | B-01 | Hecho en `0.1.0-alpha.24` |
+| **DSH-B-05** | Validaciones `doctor`, pruebas de compatibilidad, documentación y ejemplos EN/ES (widgets, páginas, resources, customización, server API) | P1 | B-01..B-04 | Hecho en `0.1.0-alpha.24` |
 
 ### 3.2 Criterios de aceptación
 

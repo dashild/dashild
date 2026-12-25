@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import {
+  resolveLocalized,
   translate,
   type Locale,
   type StatWidgetItem,
@@ -78,7 +79,7 @@ function WidgetBlock({
   locale?: Locale;
 }) {
   if (widget.type === "stats") {
-    return <StatsBlock widget={widget} />;
+    return <StatsBlock widget={widget} locale={locale} />;
   }
 
   if (widget.type === "error") {
@@ -129,8 +130,10 @@ function WidgetBlock({
 
 function StatsBlock({
   widget,
+  locale,
 }: {
   widget: Extract<DashboardWidget, { type: "stats" }>;
+  locale?: Locale;
 }) {
   const grid =
     widget.items.length >= 4
@@ -157,14 +160,14 @@ function StatsBlock({
       ) : null}
       <div className={`grid grid-cols-1 gap-4 ${grid}`}>
         {widget.items.map((item, index) => (
-          <StatCard key={`${item.label}-${index}`} item={item} />
+          <StatCard key={`${String(item.label)}-${index}`} item={item} locale={locale} />
         ))}
       </div>
     </section>
   );
 }
 
-function StatCard({ item }: { item: StatWidgetItem }) {
+function StatCard({ item, locale }: { item: StatWidgetItem; locale?: Locale }) {
   const color = item.color ?? "default";
   const Icon = resolveIcon(item.descriptionIcon);
   const content = (
@@ -173,7 +176,9 @@ function StatCard({ item }: { item: StatWidgetItem }) {
       className={item.href ? "h-full transition-colors hover:bg-muted/40" : "h-full"}
     >
       <CardHeader>
-        <p className="text-sm text-muted-foreground">{item.label}</p>
+        <p className="text-sm text-muted-foreground">
+          {resolveLocalized(item.label, locale)}
+        </p>
         <CardTitle
           className={`text-2xl font-semibold tracking-tight tabular-nums ${COLOR_VALUE[color]}`}
         >
@@ -187,7 +192,7 @@ function StatCard({ item }: { item: StatWidgetItem }) {
               className={`flex items-center gap-1.5 text-xs ${COLOR_DESCRIPTION[color]}`}
             >
               {Icon ? <Icon className="size-3.5" aria-hidden="true" /> : null}
-              {item.description}
+              {resolveLocalized(item.description, locale)}
             </p>
           ) : null}
           {item.chart && item.chart.length > 1 ? (
@@ -255,7 +260,7 @@ function TableWidgetTable({
         <TableRow>
           {widget.columns.map((column) => (
             <TableHead key={column.field}>
-              {column.label ?? column.field}
+              {resolveLocalized(column.label, locale, column.field)}
             </TableHead>
           ))}
         </TableRow>
@@ -326,7 +331,7 @@ function TableWidgetTable({
                     className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5"
                   >
                     <dt className="text-xs text-muted-foreground">
-                      {column.label ?? column.field}
+                      {resolveLocalized(column.label, locale, column.field)}
                     </dt>
                     <dd className="min-w-0 break-words text-right">
                       <CellValue

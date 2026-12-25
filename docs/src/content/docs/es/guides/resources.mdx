@@ -90,6 +90,30 @@ celda propia para traducirse:
 }
 ```
 
+Cualquier etiqueta visible acepta `LocalizedText`: una cadena o un mapa como
+`{ en: "Customers", es: "Clientes" }`. Se aplica a `ColumnDefinition.label`,
+`FieldDefinition.label`, `FilterDefinition.label`, `ActionDefinition.label` y
+`confirm`, navegación/panel/home, páginas y widgets. Los selects y filtros de
+enum pueden declarar `optionLabels`; el valor guardado sigue siendo el valor
+crudo del enum de Prisma:
+
+```ts
+filters: [
+  {
+    field: "status",
+    type: "enum",
+    label: { en: "Status", es: "Estado" },
+    optionLabels: {
+      PENDING: { en: "Pending", es: "Pendiente" },
+      PAID: { en: "Paid", es: "Pagado" },
+    },
+  },
+]
+```
+
+La resolución cae del locale exacto a su idioma base, después a inglés y luego
+a la primera traducción disponible.
+
 `format` acepta `badge`, `number`, `currency`, `date`, `datetime`, `json`,
 `color`, `url` o `text`. Los booleanos y enums usan `badge` por defecto. `number` y `currency`
 formatean con el locale del panel; para dinero `Decimal` usa
