@@ -1,0 +1,301 @@
+# Dashild — TODO operativo
+
+**Actualizado:** 25 de diciembre de 2026
+**Versión base verificada:** `0.1.0-alpha.22`
+**Fuente de verdad:** `vision.md` (producto), `Architecture.md` (técnico), `spike.md` (validación), `ROADMAP.md` (plan consolidado de auditoría BookingCore 1.0).
+Este archivo conserva el historial verificado y las deudas operativas; `ROADMAP.md` define las entregas nuevas DSH-A a DSH-E, tareas, dependencias y criterios de aceptación.
+
+**Leyenda**
+
+- `[x]` hecho **y verificado** (build, test o ejecución real).
+- `[~]` en curso o hecho a medias.
+- `[ ]` pendiente.
+- `→` criterio de aceptación del spike que cubre (`spike.md` §19).
+
+---
+
+## Siguiente paso
+
+**Auditoría de BookingCore 1.0 cerrada y roadmap consolidado en `internal/ROADMAP.md`.** Las fases 0–5 y los bloques previos siguen verificados hasta `0.1.0-alpha.22`. El trabajo nuevo planificado se ordena en:
+
+- **DSH-A (P0):** seguridad e integridad (formularios, autorización final, includes/relaciones, ownership, plantillas, regresiones).
+- **DSH-B (P1):** internacionalización declarativa y formatos regionales.
+- **DSH-C (P1):** idioma dinámico sin estado global y booleanos nullable de tres estados.
+- **DSH-D (P1 obligatorio):** editor de relaciones con atributos, delegación transaccional al dominio, rollback y locks.
+- **DSH-E (P2, opcional):** filtros globales, preferencias nativas de widgets, slot de cabecera, autorización avanzada y mejoras de presentación.
+
+No hay implementación iniciada ni fechas/versiones comprometidas para las entregas nuevas. El primer bloque recomendado es **DSH-A** (ver `ROADMAP.md` §8). Quedan además las deudas no bloqueantes existentes (dominio propio, deploy automático de Vercel bloqueado por la GitHub App, Astro 7 por AVX2) y **Dashild Pro**, fuera del gate de BookingCore 1.0. El procedimiento de release está en `internal/Releasing.md`.
+
+---
+
+## 0. Repositorio
+
+- [x] Monorepo pnpm con 5 paquetes: `core`, `admin`, `prisma`, `cli`, `create-dashild`.
+- [x] `examples/` fuera del workspace (se instalará desde tarballs).
+- [x] `internal/` en `.gitignore`: visión, arquitectura, spike y este TODO no se publican.
+- [x] `pnpm build` compila en orden topológico y `pnpm typecheck` pasa.
+- [x] Exports resueltos de verdad desde `apps/playground` (`core` y `core/server`).
+- [x] Bins enlazados: `dashild`, `dashild-prisma-generator`, `create-dashild`.
+- [x] Tests: `pnpm test` ejecuta core y prisma.
+- [x] `allowBuilds` de pnpm configurado para los engines de Prisma.
+- [x] Commit inicial y repo privado `dashild/dashild`; CI verde.
+
+---
+
+## 0.1. i18n
+
+- [x] Catálogo `en`/`es` en `@dashild/core` (`messages.ts`), con interpolación y fallback a inglés.
+- [x] `PanelDefinition.locale`; el playground usa `locale: "es"`.
+- [x] `MappingContext` lleva el locale: mensajes de validación localizados.
+- [x] Labels integrados de acciones y errores de Prisma localizados.
+- [x] CLI: inglés por defecto, `--lang`/`DASHILD_LANG` (`en`/`es`).
+- [x] Generador de Prisma y comentarios de los paquetes en inglés.
+- [x] `messages.test.ts` cubre interpolación, fallback y claves ausentes.
+- [x] Traducir READMEs públicos (raíz y paquetes) a inglés.
+- [ ] Traducir descripciones/comentarios de los tests (`core`, `prisma`, `cli`) a inglés. No bloquea fase 2.
+- [ ] Catálogos adicionales cuando la comunidad los aporte.
+
+## 1. Bloque 1 — Metadatos
+
+### 1.1 Contrato y tabla de mapeo
+
+- [x] `packages/core/src/metadata.ts`: contrato DMMF → JSON (`FieldMetadata`, `ModelMetadata`, `EnumMetadata`, `DashildMetadata`).
+- [x] `packages/core/src/mapping.ts`: tabla única Prisma → Zod / campo / celda / `dto` / `toDb`.
+- [x] `resolveFieldMapping` y `buildObjectSchema` (creación y actualización).
+- [x] Generación total: un tipo desconocido se resuelve como texto con aviso, nunca lanza.
+- [x] 21 tests en `packages/core/test/mapping.test.ts`.
+- [x] Divergencias con `Architecture.md` §10 corregidas en el documento y en el código (Decimal no es currency por defecto, m2o acepta id numérico, opcionales `nullish`, Int sin coerción).
+- → Tipos hostiles que nunca rompen la generación.
+
+### 1.2 Generador de Prisma
+
+- [x] `packages/prisma/src/generator.ts`: entrypoint con `@prisma/generator-helper` 7.10.1.
+- [x] `packages/prisma/src/extract.ts`: extracción pura, separada del protocolo de Prisma.
+- [x] `dashild-metadata.json` con `formatVersion`, `schemaPath`, `engineVersion`, `clientOutput`, modelos y enums.
+- [x] FK escalares (`organizationId`, `authorId`, `parentId`) marcadas `isReadOnly`.
+- [x] `nativeType` aplanado (`Text`, `Uuid`, `Decimal`) y auto-relación preservada por nombre.
+- [x] Schema hostil en `packages/prisma/test/fixtures/hostile/schema.prisma`.
+- [x] Test de integración real: `prisma generate` sobre el schema hostil, 7 tests.
+- [x] **Verificado:** Prisma no resuelve `provider` como módulo; ejecuta la cadena con `/bin/sh`. El `bin` del paquete tiene que estar en el `PATH`.
+- [x] **Verificado:** Prisma 7 rechaza `url` en el datasource; el fixture no la declara.
+- [x] **Verificado:** `options.version` es el hash del engine, no la versión de Prisma.
+- → El generador produce metadatos válidos con enum, opcionales, `Decimal`, `Json`, `BigInt` y relaciones.
+- [x] Verificar `clientOutput` con un generador `prisma-client` real: verificado en `apps/playground` y en la instalación desde npm.
+
+### 1.3 Cierre del bloque
+
+- [x] `apps/playground`: app Next.js 16 que parece preexistente (layout, `proxy.ts`, login simulado, `/dashboard` protegido, portada propia).
+- [x] Schema hostil movido a la app, con `generator client` (`prisma-client`) y `generator dashild`.
+- [x] `pnpm --filter playground prisma:generate` dentro de la app: `clientOutput` = `apps/playground/src/generated/prisma`.
+- [x] `@dashild/*` por `workspace:*`; `next build` y `tsc --noEmit` pasan con el cliente generado.
+- [x] Rutas verificadas con el servidor en marcha: `/` 200, `/login` 200, `/dashboard` 307 sin cookie y 200 con `user-1`, `/admin` 404 (libre para Dashild).
+- [x] Node 22 fijado en `.node-version` y `engines` (Node 20 está EOL y Prisma 7 lo rechaza).
+- [x] **Verificado:** `app/admin/page.tsx` + `app/admin/[[...dashild]]/page.tsx` no compilan; Next rechaza la ruta opcional catch-all por colisión de especificidad. Corregido en `Architecture.md` §16.1 y `spike.md` §17.
+- → La aplicación existente sigue funcionando después de la instalación (se cierra del todo en el Bloque 4).
+
+---
+
+## 2. Bloque 2 — Runtime de lectura
+
+### 2.0 UI: shadcn/ui (hecho)
+
+La tabla de `/admin/users` se construyó con CSS propio. Eso contradecía `Architecture.md` §14. Se sustituyó entero; la lógica de datos no se tocó.
+
+- [x] Tailwind CSS v4 + `shadcn init --base radix --preset nova` en `apps/playground`.
+- [x] `globals.css` generado por shadcn: tokens, `@theme inline` y variante `dark`. Sin CSS propio.
+- [x] Componentes añadidos con el CLI: `button`, `input`, `table`, `badge`, `card`, `dropdown-menu`, `separator`, `avatar`, `sheet`, `tooltip`, `skeleton`, `label`, `sonner`, `field`, `collapsible`, `sidebar`, `breadcrumb`, `empty`, `spinner`.
+- [x] `/admin/users` con `Table`/`Badge`/`Input`/`Button`, estados `Empty` y botones con `Spinner`.
+- [x] Shell: `dashboard-01` + **`sidebar-07`**. `OrganizationSwitcher` sustituye al team switcher, `NavMain` usa `Collapsible` por recurso, y se mantienen `NavUser` y `SiteHeader`. `login-02` y `signup-02` adaptados a Better Auth.
+- [x] **Selector de organización validado en servidor** (`resolveActiveOrganization` + `switchOrganization`): un admin puede cambiar a cualquiera; un usuario normal solo a la suya. Cookie `dashild_organization`, ignorada si no es válida.
+- [x] Verificado: Ana (ADMIN) pasa de Acme a Beta; Carla (USER) con `dashild_organization=org-2` sigue viendo Acme; el recurso `Usuarios` aparece como colapsable y se abre en `/admin/users`.
+- [x] El usuario del panel es genérico: `definePanel<TUser>` conserva `organizationId`/`roles` en la app.
+- [x] Reglas de la skill: `Empty` para vacíos, `Spinner` + `data-icon` para pending, `FieldGroup`/`Field` en formularios, sin `space-y-*`, iconos sin `size-*` dentro de componentes que ya los dimensionan.
+- [x] `@dashild/core` intacto: la UI es reemplazable, el runtime no.
+
+### 2.0.b Autenticación: Better Auth (hecho)
+
+- [x] `better-auth` 1.7 + adapter de Prisma (`better-auth/adapters/prisma`).
+- [x] Schema generado con `auth generate`: `Session`, `Account`, `Verification` y campos de `User` (`emailVerified`, `image`, `name` obligatorio).
+- [x] `advanced.database.generateId` con UUID para encajar con `User.id @db.Uuid`.
+- [x] `BETTER_AUTH_SECRET` y `BETTER_AUTH_URL` en `.env` (ignorado); placeholders en `.env.example`.
+- [x] `appName` y `trustedOrigins` configurados; `emailAndPassword` con mínimo 8.
+- [x] `GET /api/auth/ok` responde.
+- [x] Login, signup y signout reales; sesión leída con `auth.api.getSession` + campos de dominio desde Prisma.
+- [x] Proxy con comprobación optimista de `better-auth.session_token`; la autoridad está en la página.
+- [x] Seed crea las cuentas con `auth.api.signUpEmail` (hash y `Account` los pone Better Auth), no a mano.
+- [x] Verificado por HTTP: sign-in 200, cookie `better-auth.session_token`, `/admin` 200 con sidebar y datos, `/admin` 307 sin sesión, `/signup` 200.
+- [x] Endurecer para producción: `ALLOW_SIGNUP`, verificación por env, reset de contraseña, rate limit y stub de email.
+
+### 2.1 Lectura
+
+- [x] Postgres de lerd (`playground` en `127.0.0.1:5432`) + `prisma.config.ts` con `dotenv/config` + adapter `PrismaPg`.
+- [x] Cliente Prisma importado desde `clientOutput` de los metadatos, no desde una ruta fija (`lib/prisma.ts`).
+- [x] `db push`, seed idempotente y smoke test: Prisma devuelve `Decimal2`, `bigint`, `Date` y objetos planos.
+- [x] `src/dashild/panel.ts` + `src/dashild/resources/user.ts` a mano: un archivo, solo datos, columnas/campos/filtros/acciones.
+- [x] Ruta catch-all `app/admin/[[...dashild]]/page.tsx`.
+- [x] Resolución del recurso por `navigation.slug` contra `panel.ts`.
+- [x] Carga de lista en servidor (`server/read.ts`). En lectura no hace falta acción de cliente: el RSC consulta y renderiza.
+- [x] Whitelist: ordenación, búsqueda, filtros y tamaño de página máximos.
+- [x] Constructor de `where`/`orderBy`/`skip`/`take` **desde el recurso**, nunca desde el cliente.
+- [x] `include` derivado de las columnas de relación.
+- [x] DTO walker: aplica `dto` de la tabla a cada campo y aplana relaciones a `{ id, display }`.
+- [x] Tabla en servidor: búsqueda, ordenación, paginación, celdas de relación, badge, JSON y fecha.
+- [x] Verificado con el servidor en marcha: 3 usuarios, `1250.75` como string, `9001` como string, JSON visible, `organization.name` en la columna, página 1/2, `q=bruno`, filtro `organization=org-1`, `sort=password` ignorado y `perPage=99999` recortado a 100.
+- [x] `make:resource <Model>` real: lee los metadatos, usa la tabla de mapeo de core, escribe un archivo, write-once y con `--dry-run`, `--cwd`, `--metadata` y `--dir`.
+- [x] Generado `organization.ts` con el comando real y añadido al panel: `/admin/organizations` lista Acme y Beta. El segundo recurso sale con las mismas convenciones.
+- [x] Tests del scaffold (6): navegación, columnas, formulario, filtros, omisiones de `id`/`updatedAt`/FK/`Bytes`/listas y nombres.
+- [x] Verificado que `make:resource User` **no** sobrescribe el `user.ts` escrito a mano.
+- [x] Filtros en la UI: barra GET con selects (enum, relation, boolean) e inputs (text, number, date), opciones resueltas en servidor.
+- [x] `DataTable` con TanStack Table en cliente (la paginación, ordenación y filtros siguen en servidor).
+- → Listado con datos reales; `BigInt`/`Decimal`/`DateTime` cruzan como DTO; búsqueda, ordenación y paginación en servidor; whitelist rechaza campos no declarados.
+
+---
+
+## 3. Bloque 3 — Escritura y relaciones
+
+La tabla del Bloque 2 es **solo lectura** a propósito. Las acciones viven aquí.
+
+- [x] Botón **Crear** en la cabecera del recurso.
+- [x] **Acciones por fila**: menú `...` con Ver, Editar y Eliminar.
+- [x] Página de detalle `/admin/<slug>/<id>`.
+- [x] Acciones declarativas: `table.actions` y `form.actions`. Sin `actions` se usan las integradas; declararlas permite añadir o quitar (omitir `delete` elimina el borrado).
+- [x] Handlers por recurso en `src/dashild/actions/<modelo>.ts`, registrados en `actions/index.ts`. `runResourceAction` valida que la acción esté declarada y que haya handler.
+- [x] Confirmación, `variant`, `icon`, `href` y `data` como datos; feedback de éxito/error con `sonner`.
+- [x] Eliminación con confirmación (`AlertDialog`).
+- [x] Formulario de creación y edición (React Hook Form + Zod de cliente; el servidor manda).
+- [x] Acciones de servidor: `saveResource` (`create`/`update`) y `deleteResource`.
+- [x] Validación autoritativa: el servidor resuelve el recurso desde el panel, valida metadatos + reglas y descarta lo que no esté en `form.fields`.
+- [x] `toDb` aplicado campo a campo (`BigInt`, `Decimal`, `DateTime`, relaciones a `connect`/`disconnect`).
+- [x] Selector de organización en el formulario, alimentado desde servidor.
+- [x] Columna de organización; el filtro ya se aplica por URL (control visual en el Bloque 2).
+- [x] Existencia de la relación validada por Prisma (P2003). El filtrado por ámbito llega en el Bloque 4.
+- [x] Mapeo de errores: P2002 → campo único, P2003 → mensaje de relación, P2025/P2007 → registro no encontrado.
+- [x] Smoke real (`db:write-smoke`): crea, actualiza y borra un usuario con el mismo camino que la acción.
+- → CRUD completo. Quedan el aislamiento por organización (Bloque 4), los filtros visuales y TanStack.
+
+---
+
+## 4. Bloque 4 — Aislamiento y cierre
+
+### 4.1 Aislamiento (hecho)
+
+- [x] `src/dashild/policies.ts` con `organizationOf`/`rolesOf` y `scope`/`can` por recurso.
+- [x] `resolvePolicy` falla cerrado si el recurso no declara `policy` o no hay entrada en `policies.resources`.
+- [x] Ámbito aplicado a listado, `count`, detalle, actualización y borrado mediante `withScope`.
+- [x] Organización activa validada en servidor; el cliente no puede ampliarla.
+- [x] `can.create`/`can.update` impiden asignar un registro a otra organización; `can.delete` restringe el borrado.
+- [x] Opciones de relación filtradas por la organización activa.
+- [x] **Fallo cerrado verificado:** quitar `policy` de `user.ts` devuelve 404; restaurarlo devuelve 200.
+- [x] Pruebas A/B: `db:security-smoke` (listado, detalle, organizaciones, formulario, `can`, fail closed) y HTTP con Ana/Bruno/Carla.
+- [x] Segundo recurso (`Organization`) con el mismo comando y las mismas convenciones; también aislado.
+- [x] El borrado se oculta en la UI cuando `can.delete` es falso.
+- [x] Edición manual del recurso (icono/grupo en `organization.ts`) reflejada sin tocar nada más.
+- [x] Mover el ámbito a una extensión `$extends` de Prisma (`withDashildScope`); el runtime usa el cliente extendido y expone `runtime.client(user)`. Probado con `db:scope-smoke`.
+- [x] Ocultar acciones personalizadas cuyo `requires` sea falso; el servidor también las deniega.
+
+### 4.2 Cierre del bloque
+
+- [x] `dashild doctor`: parsea los recursos con Babel y detecta campos inexistentes, relaciones sin `display`, `policy` ausente y slugs duplicados, con archivo y línea; `--json` y exit 1.
+- [x] `doctor`: comprueba la entrada del modelo en `policies.ts`, los handlers de acciones y los predicados `requires`.
+- [x] `dashild init`: escribe `panel.ts`, `policies.ts`, `actions/index.ts`, `icons.tsx`, `runtime.ts`, `server.ts`, la ruta de montaje y el script; no toca `middleware.ts`/`proxy.ts`, layout raíz, `next.config` ni autenticación; detecta un `/admin` propio y propone `/panel`, `/admin-panel` o `/dashild`.
+- [x] `make:resource` añade el recurso a `panel.ts` y una política fail-closed a `policies.ts`; `--no-register` lo desactiva.
+- [x] `examples/existing-next-app` fuera del workspace, instalado desde `pnpm pack` (probado en `/mnt/MAC/dev/test_dashild/existing-next-app`): init, make:resource, doctor, build, CRUD y fallo cerrado. Ver `examples/existing-next-app/README.md`.
+- → Aislamiento completo; recurso sin el `where`; segundo recurso; `doctor`; `init`; app existente intacta.
+
+---
+
+## 5. Fase 2 — Runtime (post-spike)
+
+- [x] Cerrar la superficie pública (`defineResource`, `definePanel`, `definePolicies`, `registerCell`, `registerField`, `IconProvider`, `AdminPage`, `RegistryProvider`).
+- [x] Shell completo (layout, sidebar, navegación) en `@dashild/admin`.
+- [x] `registerCell`/`registerField` con componentes reales, `RegistryProvider` y `registry.tsx`; `init` genera el provider y la ruta lo monta. Ejemplos de celda `avatar` y campo `email` en el playground.
+- [x] `ui:add` para copiar celdas/campos al proyecto.
+- [x] Relation manager o2m/m2m estilo Filament: tabla de hijos, crear/editar/eliminar, asociar/desasociar si la FK es opcional y attach/detach.
+- [x] Escritura de `Bytes` con base64 y selector de archivo.
+
+## 6. Fase 3 — Instalación y seguridad
+
+- [x] `create-dashild` reutilizando el mismo core que `init` (interactivo, flags, starters, 3 bases de datos).
+- [x] `AuthAdapter` documentado y scaffolder: `dashild init --auth better-auth` genera login, signup, sesión, reset y modelos.
+- [x] Permisos granulares y roles: `CurrentUser` con `organizationId`/`roles`, fallback en `resolvePolicy` y `hasRole`.
+- [x] Auth endurecida: rate limit, `ALLOW_SIGNUP`, verificación por env, reset de contraseña y stub de email.
+- [x] `dashild eject`.
+
+## 7. Fase 4 — MVP público
+
+- [x] Documentación pública en `docs/` (Astro + Starlight), en/es.
+- [x] Documentar recursos, acciones, iconos, políticas, auth, CLI y troubleshooting en inglés y español.
+- [x] Sitio de docs con Astro + Starlight, i18n (en principal, es espejo), Pagefind y build en CI.
+- [x] CI: `pnpm pack` de los 5 paquetes + scaffold real (npm/pnpm × sqlite/postgres) hasta `next build`.
+- [x] Versionado y releases alpha (lockstep del stack; `create-dashild` puede adelantarse).
+
+## 7.5 Fase 4.5 — Cierre del MVP
+
+- [x] Filtros en la UI (barra GET, tipos enum/relation/boolean/text/number/date, opciones scopeadas por servidor).
+- [x] Tenencia de primera clase: `Organization`, `User.organizationId`/`role`, sesión con organización, cookie validada, acción de cambio y selector.
+- [x] Starter `saas` (organizaciones, miembros, proyectos) + flag `--tenancy` en `create-dashild` e `init`.
+- [x] Guía “Multi-tenancy” (EN/ES) y enlaces desde auth, recursos y plantillas.
+- [x] Referencia de `@dashild/core/server` (EN/ES): runtime, políticas, scope, listados y escrituras.
+- [x] Test SQLite en el scaffold: migración del CLI y consulta directa al mismo `dev.db` sembrado por el adaptador.
+- [x] Documentación sincronizada con alpha.10 y las deudas cerradas.
+
+## 8. Fase 5 — Ecosistema (cerrada en alpha.12 salvo Pro)
+
+- [x] `dashild upgrade`: `--check`/`--dry-run`, actualización de las 4 dependencias, `prisma generate`, `stackVersion` en `dashild.json`, marcadores `// dashild:generated` y tests.
+- [x] `upgrade`: codemods del glue (CSV) y smoke real alpha.11 → alpha.12 en CI.
+- [x] Example veterinaria multi-tenant con seed, README, tutorial EN/ES y build en CI.
+- [x] Starter `blog` (plantilla, no example): posts, categorías, tags, comentarios, workflow editorial y políticas por autor.
+- [x] Plantillas pueden sobrescribir glue generado con `overwrite` (blog).
+- [x] Example y starter `shop` (inventario/pedidos) + example `blog`; ambos generados desde las plantillas con paquetes de npm.
+- [x] Skill de agente (`dashild skill install`), referencias y `llms.txt` / `llms-full.txt`.
+- [x] Validar la skill con un caso real generado desde cero (librería): doctor/build limpios; corregidos migrate sin generate, seeding, `db: unknown` y Decimal string.
+- [x] Integraciones: Stripe (acciones y enlaces al dashboard) e import/export CSV básico; el import/export avanzado queda para Pro.
+- [x] alpha.12 publicada en los 5 paquetes (`latest`/`alpha`), docs desplegadas y examples actualizados.
+- [x] Post-fase 5: alpha.13 con widgets de dashboard (stats, gráficos y tablas), `make:widget`, guía EN/ES y example shop.
+- [ ] Dashild Pro en repositorio privado (fuera del alcance de la fase 5 abierta).
+
+---
+
+## 9. Deudas y decisiones abiertas
+
+Ordenadas por cuándo duelen:
+
+- [x] **`clientOutput` real.** Verificado con `prisma-client` en `apps/playground`: apunta a `src/generated/prisma` resuelto desde el schema.
+- [x] **Convivencia con un `/admin` propio.** `init` detecta `app/admin/page.tsx` y elige `/panel`, `/admin-panel` o `/dashild`; `--path` permite forzar la ruta.
+- [ ] **Servicio Postgres e idle de lerd.** El contenedor se recreó una vez (los datos sobrevivieron por bind mount) y Prisma devolvió `P1001` hasta `lerd service start postgres`. Si vuelve a pasar, arrancar el servicio o desactivar el idle de servicios. Documentarlo en el README del playground.
+- [x] **`provider` en una instalación real.** Verificado desde tarballs en `examples/existing-next-app`: `prisma generate` ejecuta `dashild-prisma-generator` desde `node_modules/.bin`.
+- [x] **`createdAt`/`updatedAt` en el formulario.** Resuelto en el scaffold: `make:resource` omite `createdAt`, `updatedAt` y `deletedAt` del formulario. El generador no los marca `readOnly`; la convención vive en el scaffold.
+- [x] **Aislamiento de relaciones.** `loadFormOptions` filtra por la organización activa.
+- [x] **`saveResource`/`deleteResource` con `policy.can`.** Aplican ámbito y permisos; la UI oculta crear/editar/borrar/acciones denegadas.
+- [x] **Acciones declarativas.** `table.actions`/`form.actions` se renderizan; las integradas se pueden quitar omitiéndolas. Los handlers viven en `src/dashild/actions/`.
+- [x] **Registro de handlers.** `dashild make:action <Model> <action>` añade el stub sin tocar el recurso.
+- [x] **Feedback de éxito.** Guardado y borrado redirigen con `?flash=` y muestran toast.
+- [x] **`Bytes` en escritura.** Base64 + selector de archivo; `db:bytes-smoke`.
+- [x] **`DateTime` sin `@db.Date`.** Sigue siendo fecha y hora; `@db.Date` se detecta y usa fecha. El recurso puede forzar `format: "date"`.
+- [x] **`Decimal` y `currency`.** El default es `number`; `format: "currency"` + `currency` ya renderiza.
+- [x] **Listas escalares (`String[]`).** Soportadas como array JSON en tabla y formulario.
+- [x] **Runner de tests del CLI.** `@dashild/cli` tiene tests de init, register, doctor, ui:add y eject.
+- [x] **Shell extraído a `@dashild/admin`.** `AdminShell`, tabla, formulario, detalle, sidebar y primitivas shadcn viven en el paquete. La app conserva login/signup, el `IconProvider` y el runtime de servidor. Tailwind escanea el build con `@source`.
+- [x] **Tema `system`.** `theme.defaultMode: "system"` sigue `prefers-color-scheme` y reacciona a cambios.
+- [x] **`domain` del panel.** Es metadata opcional para URLs absolutas; Next enruta por host. Documentado.
+- [x] **Node.** resuelto: lerd sirve Node 22 y `engines` exige >=22 en raíz y playground.
+- [x] **Release.** Tarballs, `release:verify` y scaffold smoke en CI; tag `alpha` y `create-dashild` con `latest`.
+- [x] **MySQL/MariaDB E2E.** Verificado con MySQL 8.4 y añadido al CI.
+- [x] **Sincronización de `dashildPackages`.** `pnpm release:bump <version>` actualiza versiones y stack.
+- [x] **Proveedor de email real.** `email.ts` envía por Resend con `RESEND_API_KEY`, registra en dev y lanza en producción; documentado.
+- [x] **Traducción al inglés.** Sitio en/es y todos los READMEs públicos en inglés.
+- [x] **Desplegar el sitio.** `https://dashild.vercel.app` (EN y `/es`), despliegue manual desde la raíz con `vercel --prod` (Root Directory: `docs`).
+- [ ] **Dominio propio.** Comprar/configurar el dominio y apuntar `SITE_URL`; el deploy automático en Vercel sigue bloqueado por la GitHub App.
+- [ ] **Astro 7 / Rolldown.** Astro 6 se queda por la CPU sin AVX2; revisar cuando el hardware cambie.
+
+---
+
+## 10. Reglas para no desviarse
+
+1. Un recurso es **un archivo de datos**. Si necesita una función, no es un recurso: es un componente registrado.
+2. **No hay codegen de páginas.** Una ruta catch-all resuelve todo.
+3. La seguridad **no vive en el recurso**: políticas y ámbito se aplican en servidor.
+4. Un tipo nuevo entra **primero** en `mapping.ts` y en `mapping.test.ts`, después en el resto.
+5. `internal/` no se commitea. Lo público va a `docs/`.
+6. Si un bloque se desborda, se recorta funcionalidad, nunca la prueba de aislamiento.
+7. La UI se construye con shadcn/ui + Tailwind. Nada de CSS propio salvo los tokens del tema. Si un componente no existe, se copia del registro o se compone con primitivas; no se inventa.
