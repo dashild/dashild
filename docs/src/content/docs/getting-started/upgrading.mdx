@@ -88,6 +88,37 @@ and the command points at the Upgrading guide.
 | `@dashild/admin` imports | `@dashild/admin/ui/*` and the Tailwind `@source` path. |
 | Database | Only if the release adds a feature you enable (tenancy adds fields). |
 
+## Security and integrity migration (DSH-A)
+
+The first security/integrity release (DSH-A) changes behavior that previously
+looked convenient but was unsafe. These changes are not optional compatibility
+flags:
+
+- **Forms:** `field.default` applies only on create; editing preserves stored
+  `null`, `0`, `false` and `""`. Edit forms submit only changed fields (a
+  patch), so hooks must treat `values` as partial and read the full record with
+  `db`/`id` if needed. `datetime` values keep seconds and convert with the panel
+  timezone.
+- **Authorization:** `save()` checks `can.*` against the final normalized values
+  after hooks/normalization; `runAction()` parses action forms before checking
+  `requires`. Update value-aware predicates to expect normalized values.
+- **Scoped client:** models without a Dashild resource/policy now throw
+  `PolicyDeniedError` unless `allowUnmanagedModels: true` is passed explicitly.
+  Scoped `create`, `createMany` and `upsert` require an explicit `can.create`
+  and receive the final Prisma data. Without Prisma `$extends`, a fail-closed
+  wrapper is used instead of plain Prisma.
+- **Relations and includes:** runtime lists/records/relation managers sanitize
+  included relations against the related policy; editable relations whose target
+  model has no resource/policy fail closed; relation/filter options load under
+  the related resource's policy. `dashild doctor` reports editable relations
+  whose target has no Dashild resource.
+- **Templates/examples:** `blog` and `vet-clinic` examples keep public signup
+  closed (`ALLOW_SIGNUP=false`, `REQUIRE_EMAIL_VERIFICATION=true`); seeds enable
+  signup only for the seed process. `dashild init` appends the same secure
+  defaults. The demo starter scopes posts/profile to each signed-in user.
+
+Run `pnpm prisma generate`, `pnpm dashild doctor` and your tests after updating.
+
 ## Alpha policy
 
 While Dashild is alpha, every release documents breaking changes in the

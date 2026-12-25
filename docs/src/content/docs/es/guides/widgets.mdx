@@ -236,8 +236,9 @@ acciones.
 
 **Seguridad:** `db` aplica el mismo scope de políticas que las tablas de
 recursos. Un widget que cuenta pedidos cuenta solo los pedidos que el usuario
-puede leer. Los modelos sin recurso Dashild pasan sin cambios; un recurso con
-política ausente falla cerrado.
+puede leer. Los modelos sin recurso Dashild fallan cerrado salvo
+`allowUnmanagedModels: true` explícito; un recurso con política ausente también
+falla cerrado.
 
 `canView` oculta un widget para algunos usuarios antes de ejecutar `data()`:
 

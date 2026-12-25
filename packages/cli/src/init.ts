@@ -2018,11 +2018,11 @@ export function planInit(options: InitOptions): InitPlan {
       ],
       [
         "ALLOW_SIGNUP",
-        '# Set to false to close public sign-up.\nALLOW_SIGNUP="true"',
+        '# Set to false to close public sign-up.\nALLOW_SIGNUP="false"',
       ],
       [
         "REQUIRE_EMAIL_VERIFICATION",
-        '# Set to true to require the verification link.\nREQUIRE_EMAIL_VERIFICATION="false"',
+        '# Set to true to require the verification link.\nREQUIRE_EMAIL_VERIFICATION="true"',
       ],
     ] as const;
     const missingAuth = authKeys.filter(

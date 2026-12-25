@@ -173,6 +173,54 @@ export const policies = definePolicies({
   }
 });
 
+test("doctor: rejects editable relations whose target has no resource", () => {
+  const directory = mkdtempSync(join(tmpdir(), "dashild-doctor-relation-"));
+
+  try {
+    mkdirSync(join(directory, "src/generated/dashild"), { recursive: true });
+    writeFileSync(
+      join(directory, "src/generated/dashild/dashild-metadata.json"),
+      JSON.stringify(metadata),
+      "utf8",
+    );
+    const resources = join(directory, "src/dashild/resources");
+    mkdirSync(resources, { recursive: true });
+    mkdirSync(join(directory, "src/dashild/actions"), { recursive: true });
+    writeFileSync(
+      join(directory, "src/dashild/policies.ts"),
+      `import { definePolicies } from "@dashild/core";
+export const policies = definePolicies({
+  resources: { User: { scope: () => ({}) } },
+});
+`,
+      "utf8",
+    );
+    const relationResource = valid.replace(
+      'form: { fields: [{ field: "name", type: "text" }] },',
+      `form: {
+    fields: [
+      { field: "name", type: "text" },
+      { field: "organization", type: "relation", relation: "organization", display: "name" },
+    ],
+  },`,
+    );
+    writeFileSync(join(resources, "user.ts"), relationResource, "utf8");
+
+    const report = runDoctor({
+      cwd: directory,
+      dir: "src/dashild/resources",
+    });
+    assert.equal(report.ok, false);
+    assert.ok(
+      report.resources[0]?.issues.some((issue) =>
+        issue.message.includes('targets model "Organization"'),
+      ),
+    );
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 test("doctor: checks policies and action handlers", () => {
   const directory = mkdtempSync(join(tmpdir(), "dashild-doctor-policy-"));
 

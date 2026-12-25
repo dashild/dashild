@@ -46,7 +46,7 @@ export const runtime = createDashildRuntime({
 | `runAction({ slug, name, id?, values?, data? }, user)` | Runs a declared action handler. |
 | `relationManagers(parent, id, user)` | Loads child tables for the detail page. |
 | `relationAction(input, user)` | Attach, detach, associate, dissociate, delete. |
-| `client(user)` | Prisma extended with the user's scope; typed `unknown`. |
+| `client(user)` | Fail-closed Prisma client with policy scope and operation predicates; typed `unknown`. |
 
 `client(user)` is `unknown` so core does not depend on your generated client.
 Cast it once in app code:
@@ -74,9 +74,13 @@ const client = prisma.$extends(
 );
 ```
 
-It applies the resource scope to top-level reads, updates, and deletes. Inserts
-and relation `include`s are not covered; use `runtime.client(user)` in custom
-server code so the policy is applied once per request.
+It applies the resource scope and operation predicates to top-level reads,
+writes, creates and deletes. Creates/`createMany`/the create branch of `upsert`
+require an explicit `can.create` and receive the final Prisma data. Models
+without a Dashild resource fail closed unless `allowUnmanagedModels: true`.
+Prisma relation `include`s are not filtered by extensions; the runtime sanitizes
+its own includes against the related policy, so custom relation loaders must
+query the related model explicitly when its policy is narrower.
 
 ## Lists
 
@@ -92,7 +96,7 @@ server code so the policy is applied once per request.
 | Function | Purpose |
 | --- | --- |
 | `buildWriteSchema(resource, model, context, operation)` | Zod schema from the form fields, rules, and metadata. |
-| `parseWriteInput(resource, model, context, input, operation)` | Returns `{ ok: true, data }` or `{ ok: false, fieldErrors }`. |
+| `parseWriteInput(resource, model, context, input, operation)` | Returns `{ ok: true, data, values }` (Prisma data + final normalized values for authorization) or `{ ok: false, fieldErrors }`. |
 | `toPrismaData(resource, model, context, values, operation)` | Converts values (`BigInt`, `Decimal`, `DateTime`, `connect`/`disconnect`). |
 | `flattenZodError(error)` | Field-indexed messages for the form. |
 | `coerceRecordId(field, value)` | Casts a route id to the model's id type. |
@@ -101,7 +105,7 @@ server code so the policy is applied once per request.
 
 ## Types
 
-`DashboardRuntimeOptions` accepts `locale` and `timezone` (IANA, default UTC)
+`DashboardRuntimeOptions` accepts `locale`, `timezone` (IANA, default UTC) and `allowUnmanagedModels` (default `false`)
 for localized form options and date filters; `runAction` validates and
 normalizes declared action forms with `parseActionInput` before invoking
 handlers. `DashboardRuntimeOptions`, `DashboardRuntime`, `ResolvedPolicy`,
@@ -124,10 +128,14 @@ exported from `@dashild/core` for server-side callers and custom actions.
 ## Write hooks
 
 `createDashildRuntime` accepts server-only `hooks` keyed by Prisma model name.
-`beforeSave` runs before policy value checks, Zod validation and persistence for
+`beforeSave` runs before authorization, Zod validation and persistence for
 create, update and CSV import; it can normalize values (mutate or return a
 replacement/`{ values }`) and reject with `{ ok: false, fieldErrors, message }`.
-`beforeDelete` can reject a delete with a friendly message or field errors:
+Authorization then checks the **final normalized values** after the hook,
+including transformations. On edit the form sends only changed fields, so hooks
+should treat `values` as a partial patch and may read the full record with
+`db`/`id` when needed. `beforeDelete` can reject a delete with a friendly
+message or field errors:
 
 ```ts
 const runtime = createDashildRuntime({

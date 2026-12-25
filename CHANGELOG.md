@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-alpha.23 — 2026-12-25
+
+- Forms now apply `default` only on create, preserve stored `null`/`0`/`false`/`""` on edit, send only changed fields (patch), keep `datetime` seconds and convert wall time with the panel timezone, and share the same value semantics between `ResourceForm` and `PageForm`.
+- `save()` authorizes the final normalized values after hooks; `runAction()` validates/normalizes declared action forms before checking `requires`.
+- Security hardening: scoped client fails closed for models without a resource/policy unless `allowUnmanagedModels: true`; scoped creates/`createMany`/`upsert` require explicit `can.create` on final Prisma data; no silent fallback to a plain client without `$extends`; runtime list/record/relation-manager includes are sanitized against the related policy; editable relations whose target lacks a resource/policy fail closed; relation/filter options load under the related policy.
+- Examples/templates: blog and vet-clinic `.env.example` close public signup and require verification (seeds enable signup only for the seed process); demo starter scopes users/posts to their owner; `dashild init` appends secure auth defaults (`ALLOW_SIGNUP=false`, `REQUIRE_EMAIL_VERIFICATION=true`).
+- Added security/form regression tests in core and admin.
+
 ## 0.1.0-alpha.22 — 2026-12-23
 
 - Header theme menu: `SiteHeader` now renders an accessible dropdown with

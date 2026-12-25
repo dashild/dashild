@@ -82,9 +82,22 @@ test("scope extension: update and delete merge the unique where", async () => {
   }
 });
 
-test("scope extension: models without a resource pass through", async () => {
+test("scope extension: models without a resource fail closed by default", async () => {
   const args = { where: { id: "x" } };
-  const result = await run("findMany", args, "Post");
+  await assert.rejects(run("findMany", args, "Post"), PolicyDeniedError);
+
+  const explicit = withDashildScope({
+    resources: [resource],
+    policies,
+    user,
+    allowUnmanagedModels: true,
+  });
+  const result = await explicit.query.$allModels.$allOperations({
+    model: "Post",
+    operation: "findMany",
+    args,
+    query: async (next) => next,
+  });
   assert.equal(result, args);
 });
 
@@ -106,8 +119,39 @@ test("scope extension: a resource without a policy fails closed", async () => {
   );
 });
 
-test("scope extension: create is not scoped but remains the caller's job", async () => {
+test("scope extension: scoped create requires an explicit can.create on final data", async () => {
   const args = { data: { name: "Ana" } };
-  const result = await run("create", args);
+  await assert.rejects(run("create", args), PolicyDeniedError);
+
+  const explicit = withDashildScope({
+    resources: [resource],
+    policies: {
+      ...policies,
+      resources: {
+        ...policies.resources,
+        User: {
+          ...policies.resources.User,
+          can: { create: (_ctx, values) => values?.name === "Ana" },
+        },
+      },
+    },
+    user,
+  });
+  const result = await explicit.query.$allModels.$allOperations({
+    model: "User",
+    operation: "create",
+    args,
+    query: async (next) => next,
+  });
   assert.equal(result, args);
+
+  await assert.rejects(
+    explicit.query.$allModels.$allOperations({
+      model: "User",
+      operation: "create",
+      args: { data: { name: "Other" } },
+      query: async (next) => next,
+    }),
+    PolicyDeniedError,
+  );
 });

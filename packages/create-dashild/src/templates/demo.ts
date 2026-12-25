@@ -210,13 +210,16 @@ export const labelResource = defineResource({
 /**
  * Demo policies.
  *
- * Every signed-in user can manage posts and labels. Replace these with real
- * scopes before shipping the app.
+ * Each signed-in user manages only their own profile and posts; labels are
+ * shared. Replace these with real roles/scopes before shipping the app.
  */
+const postAuthor = (values?: Record<string, unknown>) =>
+  values?.author ?? values?.authorId;
+
 export const policies = definePolicies<CurrentUser>({
   resources: {
     User: {
-      scope: () => ({}),
+      scope: (ctx) => ({ id: ctx.user.id }),
       can: {
         create: () => false,
         update: () => true,
@@ -224,10 +227,12 @@ export const policies = definePolicies<CurrentUser>({
       },
     },
     Post: {
-      scope: () => ({}),
+      scope: (ctx) => ({ authorId: ctx.user.id }),
       can: {
-        create: () => true,
-        update: () => true,
+        create: (ctx, values) => postAuthor(values) === ctx.user.id,
+        update: (ctx, values) =>
+          postAuthor(values) === undefined ||
+          postAuthor(values) === ctx.user.id,
         delete: () => true,
       },
     },

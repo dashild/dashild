@@ -34,7 +34,8 @@ import { Spinner } from "../ui/spinner.js";
 import { Switch } from "../ui/switch.js";
 import { Textarea } from "../ui/textarea.js";
 import { buildFormSchema } from "../forms/schema.js";
-import { toMajorUnits, unitScale } from "../units.js";
+import { initialFormValue, prepareSubmitValues } from "../forms/values.js";
+import { useTimezone } from "../timezone-context.js";
 import type { FormOption, RunAction, SaveAction } from "../types.js";
 
 import { useRegistry } from "../registry.js";
@@ -62,59 +63,6 @@ interface ResourceFormProps {
 }
 
 type FormValues = Record<string, unknown>;
-
-function formValue(field: FieldDefinition, value: unknown): unknown {
-  if (field.type === "boolean") {
-    return Boolean(value ?? field.default ?? false);
-  }
-
-  if (field.type === "relation" && field.multiple) {
-    if (!Array.isArray(value)) return [];
-    return value
-      .map((entry) =>
-        entry && typeof entry === "object" && "id" in entry
-          ? String((entry as { id: unknown }).id ?? "")
-          : String(entry),
-      )
-      .filter(Boolean);
-  }
-
-  if (field.type === "relation") {
-    if (value && typeof value === "object" && "id" in value) {
-      return String((value as { id: unknown }).id ?? "");
-    }
-    return value == null ? "" : String(value);
-  }
-
-  const numericScale = field.type === "number" ? unitScale(field) : 0;
-  if (numericScale > 0) {
-    return value == null || value === ""
-      ? field.default == null
-        ? ""
-        : toMajorUnits(field.default, numericScale)
-      : toMajorUnits(value, numericScale);
-  }
-
-  if (field.type === "json") {
-    if (value == null || value === "") return "";
-    if (typeof value === "string") return value;
-    return JSON.stringify(value, null, 2);
-  }
-
-  if (field.type === "datetime" && typeof value === "string") {
-    return value.slice(0, 16);
-  }
-
-  if (field.type === "date" && typeof value === "string") {
-    return value.slice(0, 10);
-  }
-
-  if (value == null) {
-    return field.default == null ? "" : String(field.default);
-  }
-
-  return String(value);
-}
 
 function ListField({
   id,
@@ -167,6 +115,8 @@ export function ResourceForm({
   allowedActions,
 }: ResourceFormProps) {
   const registry = useRegistry();
+  const timezone = useTimezone();
+  const mode = id ? "edit" : "create";
   const schema = useMemo(
     () => buildFormSchema(resource, locale),
     [locale, resource],
@@ -175,10 +125,15 @@ export function ResourceForm({
   const defaultValues = useMemo(() => {
     const result: FormValues = {};
     for (const field of resource.form.fields) {
-      result[field.field] = formValue(field, values?.[field.field]);
+      result[field.field] = initialFormValue(
+        field,
+        values?.[field.field],
+        mode,
+        timezone,
+      );
     }
     return result;
-  }, [resource, values]);
+  }, [resource, values, mode, timezone]);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema) as unknown as Resolver<FormValues>,
@@ -186,7 +141,16 @@ export function ResourceForm({
   });
 
   const onSubmit = form.handleSubmit(async (data) => {
-    const result = await saveAction({ slug, id, values: data });
+    const rawCurrent = form.getValues();
+    const payload = prepareSubmitValues(
+      resource.form.fields,
+      data,
+      rawCurrent,
+      defaultValues,
+      mode,
+      timezone,
+    );
+    const result = await saveAction({ slug, id, values: payload });
 
     if (result.ok) return;
 
@@ -503,6 +467,7 @@ export function renderControl(
         <Input
           id={id}
           type={field.type === "date" ? "date" : "datetime-local"}
+          step={field.type === "datetime" ? 1 : undefined}
           value={typeof control.value === "string" ? control.value : ""}
           onChange={(event) => control.onChange(event.target.value)}
           onBlur={control.onBlur}

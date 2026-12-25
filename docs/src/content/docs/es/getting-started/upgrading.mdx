@@ -89,6 +89,41 @@ comando enlaza a esta guía.
 | Imports de `@dashild/admin` | `@dashild/admin/ui/*` y la ruta `@source` de Tailwind. |
 | Base de datos | Solo si la release añade una feature que actives (tenencia añade campos). |
 
+## Migración de seguridad e integridad (DSH-A)
+
+La primera release de seguridad/integridad (DSH-A) cambia comportamientos que
+antes parecían cómodos pero eran inseguros. Estos cambios no son flags de
+compatibilidad opcionales:
+
+- **Formularios:** `field.default` solo se aplica al crear; al editar se
+  conservan `null`, `0`, `false` y `""`. Los formularios de edición envían solo
+  los campos modificados (patch), así que los hooks deben tratar `values` como
+  parcial y leer el registro completo con `db`/`id` si lo necesitan. Los campos
+  `datetime` mantienen segundos y convierten con la zona horaria del panel.
+- **Autorización:** `save()` comprueba `can.*` sobre los valores finales
+  normalizados después de hooks/normalización; `runAction()` valida el
+  formulario de acción antes de comprobar `requires`. Revisa los predicados
+  value-aware para esperar valores normalizados.
+- **Cliente scopeado:** los modelos sin recurso/política Dashild lanzan
+  `PolicyDeniedError` salvo `allowUnmanagedModels: true` explícito.
+  `create`, `createMany` y `upsert` scopeados exigen `can.create` explícito y
+  reciben los datos Prisma finales. Sin `$extends` de Prisma se usa un wrapper
+  fail-closed en lugar de Prisma plano.
+- **Relaciones e includes:** listado/registro/relation managers del runtime
+  sanean las relaciones incluidas contra la política relacionada; las
+  relaciones editables cuyo destino no tiene recurso/política fallan cerrado;
+  las opciones de relación/filtros se cargan con la política del recurso
+  relacionado. `dashild doctor` informa de relaciones editables cuyo destino no
+  tiene recurso Dashild.
+- **Plantillas/ejemplos:** los ejemplos `blog` y `vet-clinic` mantienen cerrado
+  el registro público (`ALLOW_SIGNUP=false`, `REQUIRE_EMAIL_VERIFICATION=true`);
+  los seeds habilitan signup solo durante el proceso de seed. `dashild init`
+  añade los mismos valores seguros. El starter `demo` limita posts/perfil al
+  usuario autenticado.
+
+Ejecuta `pnpm prisma generate`, `pnpm dashild doctor` y tus pruebas tras
+actualizar.
+
 ## Política alpha
 
 Mientras Dashild está en alpha, cada release documenta los breaking changes en

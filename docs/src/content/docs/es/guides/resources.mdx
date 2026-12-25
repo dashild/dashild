@@ -149,7 +149,7 @@ tiene scope.
 
 Los campos usan el tipo de Prisma por defecto. `rules` añade `required`, `min`,
 `max` o un `pattern`; `component` apunta a un campo registrado con
-`registerField`; `default` fija un valor inicial.
+`registerField`; `default` fija un valor inicial **solo al crear**. Al editar, un `null`/`undefined` almacenado nunca se sustituye por `field.default`.
 
 ```ts
 form: {
@@ -289,10 +289,13 @@ relación se pueden vaciar desde la edición: enviar el control vacío (o un `nu
 explícito al runtime) persiste `NULL`/desconecta la relación, mientras que omitir
 el campo en una actualización parcial conserva el valor guardado. Los campos
 obligatorios siguen rechazando cadenas vacías y `null` explícito.
-`createdAt` y `deletedAt` aparecen en la tabla; `updatedAt`, `id` y las claves
-foráneas de relación se omiten de la tabla y del formulario. `make:resource`
-tampoco incluye los campos de auditoría (`createdAt`, `updatedAt`, `deletedAt`)
-en el formulario.
+`ResourceForm` y `PageForm` envían solo los campos modificados al editar (patch)
+y conservan `null`, `0`, `false` y `""`; los controles `datetime` mantienen
+segundos y convierten la hora local con la zona horaria del panel. Un booleano
+nullable sin valor sigue siendo `null` si no se toca. `createdAt` y `deletedAt`
+aparecen en la tabla; `updatedAt`, `id` y las claves foráneas de relación se
+omiten de la tabla y del formulario. `make:resource` tampoco incluye los campos
+de auditoría (`createdAt`, `updatedAt`, `deletedAt`) en el formulario.
 
 ## Relaciones
 
@@ -308,11 +311,15 @@ El modelo hijo necesita su propio recurso en `panel.resources`, y el manager
 necesita `relationAction` cableada en la ruta (el scaffold lo hace). Sin filas o
 sin esa acción, el manager no se renderiza.
 
-Los ids de relación se vuelven a comprobar en el servidor. Un formulario o un
-import CSV no puede conectar un registro con una fila fuera del scope de
-política del recurso relacionado, aunque el id se adivine; el guardado devuelve
-un error de campo. Asociar/desasociar requiere permiso de actualización sobre el
-hijo, y desasociar o2m también verifica que el hijo pertenece a ese padre.
+Los ids de relación se vuelven a comprobar en el servidor contra la política del
+recurso relacionado, usando los valores finales normalizados después de los
+hooks. Un formulario o un import CSV no puede conectar un registro con una fila
+fuera del scope de política del recurso relacionado, aunque el id se adivine; el
+guardado devuelve un error de campo. Una relación cuyo modelo destino no tiene
+recurso/política Dashild falla cerrado. Asociar/desasociar requiere permiso de
+actualización sobre el hijo, y desasociar o2m también verifica que el hijo
+pertenece a ese padre. Las opciones de relación y filtros se cargan con la
+política del recurso relacionado.
 
 ## Acciones
 

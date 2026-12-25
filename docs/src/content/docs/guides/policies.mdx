@@ -50,18 +50,32 @@ a valid definition, and `doctor` looks for that property when it checks
 (`update`, `updateMany`, `upsert`), and deletes. It is also applied to relation
 managers in the panel.
 
-It does **not** cover:
+Security boundaries enforced by the runtime and scoped client:
 
-- `create` / `createMany` — an insert cannot be constrained by a read filter,
-  which is why creating a scoped row requires an explicit `can.create`.
-- Rows loaded through an `include`: Prisma resolves them in the same query, so
-  they are not filtered by the related model's policy. Query the related model
-  directly (or through `runtime.client(user)`) when that matters.
-
-The runtime does not copy a tenant id from the scope into inserted data. Your
-server-side create flow must set tenant ownership from the authenticated
-`PolicyContext` (or another trusted server-side source), and must not trust a
-tenant id sent by the browser.
+- **Authorization uses final normalized values.** `save()` runs hooks and
+  normalization first, then evaluates `can.*` against the final input-shaped
+  values that will be persisted. `runAction()` parses and normalizes declared
+  action forms before checking `requires`.
+- **Relations are checked on both ends.** Editable relation ids must resolve
+  inside the related resource's policy. A relation whose target model has no
+  Dashild resource/policy fails closed instead of being skipped. Relation
+  options and filter options are loaded through the related policy.
+- **Includes are sanitized.** Runtime list/record/relation-manager queries
+  filter included relations against the related resource's policy, hiding
+  values outside it. Prisma `include`s executed outside the runtime are still
+  resolved in the parent query and are not filtered automatically.
+- **Scoped creates require explicit authorization.** `create`, `createMany`
+  and the create branch of `upsert` on the scoped client evaluate `can.create`
+  against the final Prisma data; without a predicate a scoped create is denied.
+  The runtime does not copy a tenant id from the scope into inserted data: your
+  server-side create flow must set ownership from the trusted server context,
+  never from a browser value.
+- **Scoped clients fail closed.** Models without a Dashild resource/policy
+  throw `PolicyDeniedError` through `runtime.client(user)` /
+  `withDashildScope()` unless the application explicitly opts in with
+  `allowUnmanagedModels: true`. If Prisma does not support `$extends`, the
+  runtime uses a fail-closed fallback wrapper instead of returning plain
+  Prisma.
 
 ## Organization and roles
 
@@ -142,8 +156,11 @@ const customers = await client.customer.findMany();
 ```
 
 `runtime.client` is typed as `unknown` so `@dashild/core` does not depend on
-your generated Prisma client; cast it once, as above. If your client does not
-support `$extends`, the runtime returns the plain Prisma client.
+your generated Prisma client; cast it once, as above. It enforces operation
+predicates and scoping on top-level operations and fails closed for models
+without a Dashild resource unless `allowUnmanagedModels: true` is passed to
+`createDashildRuntime` (or `withDashildScope`). If Prisma does not support
+`$extends`, the runtime uses its own fail-closed scoped wrapper.
 
 For a direct extension:
 

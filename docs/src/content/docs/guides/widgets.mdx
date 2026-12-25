@@ -234,8 +234,8 @@ client. Cast it to the delegates the widget uses, like the action handlers do.
 
 **Security:** `db` applies the same policy scope as the resource tables. A widget
 that counts orders counts only the orders the user can read. Models without a
-Dashild resource pass through unchanged; a resource with a missing policy fails
-closed.
+Dashild resource fail closed unless `allowUnmanagedModels: true` is explicitly
+configured; a resource with a missing policy also fails closed.
 
 `canView` hides a widget for some users before `data()` runs:
 

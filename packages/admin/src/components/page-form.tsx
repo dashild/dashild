@@ -6,6 +6,12 @@ import { useMemo, useState, useTransition } from "react";
 import { translate, type FieldDefinition, type Locale } from "@dashild/core";
 
 import { buildFieldsSchema } from "../forms/schema.js";
+import {
+  initialFormValue,
+  prepareSubmitValues,
+  type FormMode,
+} from "../forms/values.js";
+import { useTimezone } from "../timezone-context.js";
 import { Button } from "../ui/button.js";
 import { Field, FieldError, FieldGroup, FieldLabel } from "../ui/field.js";
 import { Spinner } from "../ui/spinner.js";
@@ -13,22 +19,6 @@ import { useRegistry } from "../registry.js";
 import type { FormOption } from "../types.js";
 
 import { renderControl } from "./resource-form.js";
-
-function initialValue(field: FieldDefinition, value: unknown): unknown {
-  if (value !== undefined) {
-    if (field.type === "boolean") return Boolean(value);
-    if (value === null) return "";
-    if (field.type === "relation" && field.multiple) {
-      return Array.isArray(value) ? value : [];
-    }
-    return String(value);
-  }
-  if (field.type === "boolean") return Boolean(field.default ?? false);
-  if (field.type === "relation" && field.multiple) return [];
-  return field.default === null || field.default === undefined
-    ? ""
-    : String(field.default);
-}
 
 /**
  * Reusable form for custom pages, wired to a Server Action.
@@ -46,6 +36,8 @@ export function PageForm({
   cancelHref,
   locale,
   successMessage,
+  mode,
+  submitMode,
 }: {
   fields: FieldDefinition[];
   action: (formData: FormData) => unknown | Promise<unknown>;
@@ -55,19 +47,38 @@ export function PageForm({
   cancelHref?: string;
   locale?: Locale;
   successMessage?: string;
+  /** Editing preserves defaults/stored values; defaults to edit when defaultValues is provided. */
+  mode?: FormMode;
+  /** `patch` sends only changed fields on edit; `full` sends every field. */
+  submitMode?: "patch" | "full";
 }) {
   const registry = useRegistry();
+  const timezone = useTimezone();
+  const resolvedMode: FormMode =
+    mode ?? (defaultValues === undefined ? "create" : "edit");
+  const resolvedSubmitMode =
+    submitMode ?? (resolvedMode === "edit" ? "patch" : "full");
   const schema = useMemo(
     () => buildFieldsSchema(fields, locale),
     [fields, locale],
   );
+  const initialValues = useMemo(
+    () =>
+      Object.fromEntries(
+        fields.map((field) => [
+          field.field,
+          initialFormValue(
+            field,
+            defaultValues?.[field.field],
+            resolvedMode,
+            timezone,
+          ),
+        ]),
+      ),
+    [fields, defaultValues, resolvedMode, timezone],
+  );
   const [values, setValues] = useState<Record<string, unknown>>(() =>
-    Object.fromEntries(
-      fields.map((field) => [
-        field.field,
-        initialValue(field, defaultValues?.[field.field]),
-      ]),
-    ),
+    ({ ...initialValues }),
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [rootError, setRootError] = useState<string | null>(null);
@@ -90,10 +101,20 @@ export function PageForm({
     }
     setErrors({});
 
+    const submitValues = prepareSubmitValues(
+      fields,
+      parsed.data as Record<string, unknown>,
+      values,
+      initialValues,
+      resolvedMode,
+      timezone,
+      resolvedSubmitMode,
+    );
     const formData = new FormData();
     for (const field of fields) {
-      let value = parsed.data[field.field];
-      if (value === null && values[field.field] === "") value = "";
+      if (!(field.field in submitValues)) continue;
+      let value = submitValues[field.field];
+      if (value === null) value = "";
       if (value === undefined) continue;
       if (Array.isArray(value)) {
         formData.set(field.field, JSON.stringify(value));

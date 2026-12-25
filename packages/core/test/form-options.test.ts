@@ -71,6 +71,14 @@ const resource: ResourceDefinition = {
   policy: { scope: "public" },
 };
 
+const userResource: ResourceDefinition = {
+  model: "User",
+  navigation: { label: "Users", slug: "users" },
+  table: { columns: [] },
+  form: { fields: [] },
+  policy: { scope: "public" },
+};
+
 function metadata(users: ModelMetadata): DashildMetadata {
   return {
     formatVersion: 1,
@@ -94,9 +102,12 @@ test("formOptions lists relation options without a tenant", async () => {
   const runtime = createDashildRuntime({
     prisma,
     metadata: metadata(user),
-    resources: [resource],
+    resources: [resource, userResource],
     policies: definePolicies({
-      resources: { Post: { scope: () => ({}) } },
+      resources: {
+        Post: { scope: () => ({}) },
+        User: { scope: () => ({}) },
+      },
     }),
   });
 
@@ -129,9 +140,12 @@ test("formOptions leaves tenant relations empty without an organization", async 
   const runtime = createDashildRuntime({
     prisma,
     metadata: metadata(userWithOrganization),
-    resources: [resource],
+    resources: [resource, userResource],
     policies: definePolicies({
-      resources: { Post: { scope: () => ({}) } },
+      resources: {
+        Post: { scope: () => ({}) },
+        User: { scope: () => ({}) },
+      },
     }),
   });
 

@@ -92,15 +92,19 @@ Devolver `null` deniega el recurso para una sesión sin organización, que es lo
 que quieres antes de resolver la primera petición.
 
 `create` no queda limitado por un scope de lectura: un recurso scopeado no puede
-crear salvo que `can.create` sea explícito. Las filas cargadas con `include`
-tampoco se filtran por la política del modelo relacionado; consulta el modelo
-relacionado directamente cuando importe.
+crear salvo que `can.create` sea explícito, y las creaciones con cliente
+scopeado evalúan `can.create` sobre los datos Prisma finales. Los `include` de
+listado/registro/relation manager del runtime se sanean contra la política del
+recurso relacionado; los `include` Prisma directos fuera del runtime no se
+filtran automáticamente, así que consulta el modelo relacionado directamente
+cuando importe.
 
 Una inserción debe recibir la pertenencia al tenant desde un contexto fiable del
 servidor. Dashild no copia `organizationId` del scope a los datos nuevos. Antes
 de habilitar la creación, asegúrate de que tu flujo de servidor establece la
 organización activa; no confíes en un campo oculto ni en un valor enviado por el
-navegador.
+navegador. El cliente scopeado falla cerrado para modelos sin recurso/política
+Dashild salvo `allowUnmanagedModels: true` explícito.
 
 ## Auth propia
 

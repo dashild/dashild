@@ -51,18 +51,33 @@ una definición válida, y `doctor` busca esa propiedad cuando revisa
 (`update`, `updateMany`, `upsert`) y borrados. También se aplica a los relation
 managers del panel.
 
-**No** cubre:
+Fronteras de seguridad aplicadas por el runtime y el cliente scopeado:
 
-- `create` / `createMany`: un insert no se puede limitar con un filtro de
-  lectura, por eso crear una fila scopeada exige `can.create` explícito.
-- Filas cargadas con un `include`: Prisma las resuelve en la misma consulta, así
-  que no se filtran por la política del modelo relacionado. Consulta el modelo
-  relacionado directamente (o con `runtime.client(user)`) cuando importe.
-
-El runtime no copia el id del tenant del scope a los datos insertados. Tu flujo
-de creación en el servidor debe asignar la pertenencia al tenant desde el
-`PolicyContext` autenticado (u otra fuente fiable del servidor), nunca confiar
-en un id de tenant enviado por el navegador.
+- **La autorización usa los valores finales normalizados.** `save()` ejecuta
+  hooks y normalización primero y después evalúa `can.*` contra los valores
+  finales que se persistirán. `runAction()` valida y normaliza los formularios
+  declarados antes de comprobar `requires`.
+- **Las relaciones se validan en ambos extremos.** Los ids editables deben
+  resolverse dentro de la política del recurso relacionado. Una relación cuyo
+  modelo destino no tiene recurso/política Dashild falla cerrado en vez de
+  omitirse. Las opciones de relación y filtros se cargan con la política del
+  recurso relacionado.
+- **Los includes se sanean.** Las consultas de listado/registro/relation
+  manager filtran las relaciones incluidas contra la política del recurso
+  relacionado y ocultan lo que quede fuera. Los `include` Prisma ejecutados
+  fuera del runtime se siguen resolviendo en la consulta padre y no se filtran
+  automáticamente.
+- **Las creaciones scopeadas exigen autorización explícita.** `create`,
+  `createMany` y la rama create de `upsert` en el cliente scopeado evalúan
+  `can.create` sobre los datos Prisma finales; sin predicado se deniegan. El
+  runtime no copia un id de tenant del scope a los datos insertados: tu flujo
+  de creación debe asignar la propiedad desde contexto fiable del servidor,
+  nunca desde un valor del navegador.
+- **El cliente scopeado falla cerrado.** Los modelos sin recurso/política
+  Dashild lanzan `PolicyDeniedError` en `runtime.client(user)` /
+  `withDashildScope()` salvo opt-in explícito con `allowUnmanagedModels: true`.
+  Si Prisma no soporta `$extends`, el runtime usa un wrapper fail-closed propio
+  en lugar de devolver Prisma plano.
 
 ## Organización y roles
 

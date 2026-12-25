@@ -51,6 +51,8 @@ export interface ResourceReport {
   slug?: string;
   slugLine?: number;
   actions: ResourceAction[];
+  /** Editable relation form fields and their target model. */
+  formRelations?: Array<{ field: string; target: string; line?: number }>;
   issues: DoctorIssue[];
 }
 
@@ -540,6 +542,7 @@ export function analyzeResourceSource(
   }
 
   const actions: ResourceAction[] = [];
+  const formRelations: Array<{ field: string; target: string; line?: number }> = [];
 
   if (model) {
     const fields = new Map(model.fields.map((field) => [field.name, field]));
@@ -707,6 +710,13 @@ export function analyzeResourceSource(
           ),
         );
       }
+      if (type === "relation" && field.kind === "object") {
+        formRelations.push({
+          field: fieldName,
+          target: field.type,
+          line: lineOf(fieldNode ?? entry),
+        });
+      }
       if (
         type !== "relation" &&
         field.kind === "object" &&
@@ -769,6 +779,7 @@ export function analyzeResourceSource(
     ...(slug ? { slug } : {}),
     ...(lineOf(slugNode) ? { slugLine: lineOf(slugNode) } : {}),
     actions,
+    ...(formRelations.length > 0 ? { formRelations } : {}),
     issues,
   };
 }
@@ -1092,6 +1103,25 @@ export function runDoctor(options: {
               "Add the predicate under the model's can object in policies.ts.",
           });
         }
+      }
+    }
+  }
+
+  const resourceModels = new Set(
+    resources
+      .map((resource) => resource.model)
+      .filter((model): model is string => Boolean(model)),
+  );
+  for (const resource of resources) {
+    for (const relation of resource.formRelations ?? []) {
+      if (!resourceModels.has(relation.target)) {
+        resource.issues.push({
+          severity: "error",
+          file: resource.file,
+          ...(relation.line ? { line: relation.line } : {}),
+          message: `Editable relation "${relation.field}" targets model "${relation.target}", which has no Dashild resource; saves will fail closed.`,
+          suggestion: `Add a resource for ${relation.target} and a policies.ts entry, or remove the relation field from the form.`,
+        });
       }
     }
   }

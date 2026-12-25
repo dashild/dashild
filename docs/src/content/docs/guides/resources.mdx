@@ -144,7 +144,8 @@ respect the active scope where that relation is scoped.
 
 Fields use the Prisma type by default. `rules` adds `required`, `min`, `max`, or
 a `pattern` string; `component` points to a field registered with
-`registerField`; `default` sets an initial value.
+`registerField`; `default` sets an initial value **only on create**. On edit a
+stored `null`/`undefined` is never replaced by `field.default`.
 
 ```ts
 form: {
@@ -279,10 +280,14 @@ Optional text, textarea, email, select, date, JSON and relation controls can be
 cleared from an edit form: submitting the empty control (or an explicit `null`
 to the runtime) persists `NULL`/disconnects the relation, while omitting the
 field from a partial update leaves the stored value unchanged. Required fields
-still reject empty strings and explicit `null`. `createdAt` and
-`deletedAt` are shown in the table; `updatedAt`, `id`, and relation-owned
-foreign keys are omitted from the table and the form. `make:resource` also
-leaves audit fields (`createdAt`, `updatedAt`, `deletedAt`) out of the form.
+still reject empty strings and explicit `null`. `ResourceForm` and `PageForm`
+send only fields changed on edit (a patch) and preserve stored `null`, `0`,
+`false` and `""`; `datetime` controls keep seconds and convert wall time with
+the panel timezone. A nullable boolean without a value stays `null` when
+untouched. `createdAt` and `deletedAt` are shown in the table; `updatedAt`,
+`id`, and relation-owned foreign keys are omitted from the table and the form.
+`make:resource` also leaves audit fields (`createdAt`, `updatedAt`,
+`deletedAt`) out of the form.
 
 ## Relations
 
@@ -297,10 +302,14 @@ The child model needs its own resource in `panel.resources`, and the manager
 needs `relationAction` wired in the route (the scaffold does it). Without rows
 or without that action, the manager is not rendered.
 
-Relation ids are re-checked on the server. A form or CSV import cannot connect a
-record to a row outside the related resource's policy scope, even if the id is
-guessed; the save returns a field error. Attach/detach requires update permission
-on the child, and o2m detach also verifies that the child belongs to that parent.
+Relation ids are re-checked on the server against the related resource's
+policy, using the final normalized values after hooks. A form or CSV import
+cannot connect a record to a row outside the related resource's policy scope,
+even if the id is guessed; the save returns a field error. A relation whose
+target model has no Dashild resource/policy fails closed. Attach/detach requires
+update permission on the child, and o2m detach also verifies that the child
+belongs to that parent. Relation and filter options are loaded under the
+related resource's policy.
 
 ## Actions
 

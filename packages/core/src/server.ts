@@ -617,7 +617,16 @@ export interface WriteFieldErrors {
 }
 
 export type WriteParseResult =
-  | { ok: true; data: Record<string, unknown> }
+  | {
+      ok: true;
+      /** Prisma payload ready to persist. */
+      data: Record<string, unknown>;
+      /**
+       * Final normalized field values used for authorization. Relational
+       * values keep the form shape (id(s) or null), not Prisma connect/set.
+       */
+      values: Record<string, unknown>;
+    }
   | { ok: false; fieldErrors: WriteFieldErrors };
 
 export interface WriteError {
@@ -967,10 +976,46 @@ export function parseWriteInput(
     return { ok: false, fieldErrors: flattenZodError(parsed.error) };
   }
 
+  const values = normalizedFinalValues(model, parsed.data);
   return {
     ok: true,
     data: toPrismaData(resource, model, context, parsed.data, operation),
+    values,
   };
+}
+
+/**
+ * Input-shaped values after validation and normalization, used to authorize
+ * the exact values that will be persisted. Undefined fields are omitted so an
+ * update patch only carries what it actually changes.
+ */
+function normalizedFinalValues(
+  model: ModelMetadata,
+  parsed: Record<string, unknown>,
+): Record<string, unknown> {
+  const fields = new Map(model.fields.map((field) => [field.name, field]));
+  const values: Record<string, unknown> = {};
+
+  for (const [name, value] of Object.entries(parsed)) {
+    if (value === undefined) continue;
+    const field = fields.get(name);
+    if (!field) continue;
+
+    if (field.kind === "object") {
+      if (field.isList) {
+        values[name] = Array.isArray(value)
+          ? value.map((entry) => String(entry)).filter(Boolean)
+          : [];
+      } else {
+        values[name] = value === "" || value === null ? null : value;
+      }
+      continue;
+    }
+
+    values[name] = value;
+  }
+
+  return values;
 }
 
 /**
@@ -1239,6 +1284,12 @@ export interface DashildScopeOptions<TUser extends CurrentUser> {
   resources: ResourceDefinition[];
   policies: PoliciesDefinition<TUser>;
   user: TUser;
+  /**
+   * Explicit opt-in to accessing models that have no Dashild resource through
+   * the scoped client. Off by default: a scoped client must not silently let
+   * unmanaged models bypass policies.
+   */
+  allowUnmanagedModels?: boolean;
 }
 
 interface ScopeOperationParams {
@@ -1265,6 +1316,12 @@ const UNIQUE_SCOPE_OPERATIONS = new Set([
   "upsert",
 ]);
 
+const CREATE_OPERATIONS = new Set([
+  "create",
+  "createMany",
+  "createManyAndReturn",
+]);
+
 const SCOPED_OPERATIONS = new Set([
   "findMany",
   "findFirst",
@@ -1274,12 +1331,78 @@ const SCOPED_OPERATIONS = new Set([
   "count",
   "aggregate",
   "groupBy",
+  "create",
+  "createMany",
+  "createManyAndReturn",
   "update",
   "updateMany",
   "delete",
   "deleteMany",
   "upsert",
 ]);
+
+function permissionForOperation(operation: string): string | null {
+  if (operation === "findMany" || operation === "count" || operation === "aggregate" || operation === "groupBy") {
+    return "list";
+  }
+  if (
+    operation === "findUnique" ||
+    operation === "findUniqueOrThrow" ||
+    operation === "findFirst" ||
+    operation === "findFirstOrThrow"
+  ) {
+    return "view";
+  }
+  if (CREATE_OPERATIONS.has(operation)) return "create";
+  if (operation === "update" || operation === "updateMany") return "update";
+  if (operation === "delete" || operation === "deleteMany") return "delete";
+  return null;
+}
+
+/**
+ * Evaluates the operation-level predicates before a scoped client call.
+ * `can.create` always receives the final Prisma `data` for creates and the
+ * `create` branch of upserts.
+ */
+async function authorizeScopedOperation<TUser extends CurrentUser>(
+  policy: ResolvedPolicy<TUser>,
+  operation: string,
+  args: Record<string, unknown>,
+): Promise<boolean> {
+  if (CREATE_OPERATIONS.has(operation)) {
+    const data = args.data;
+    if (operation === "create") {
+      return canPerform(policy, "create", data as Record<string, unknown>);
+    }
+    const items = Array.isArray(data) ? data : [];
+    for (const item of items) {
+      if (!(await canPerform(policy, "create", item as Record<string, unknown>))) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  if (operation === "upsert") {
+    const updateAllowed = await canPerform(
+      policy,
+      "update",
+      args.update as Record<string, unknown> | undefined,
+    );
+    if (!updateAllowed) return false;
+    return canPerform(policy, "create", args.create as Record<string, unknown>);
+  }
+
+  const permission = permissionForOperation(operation);
+  if (!permission) return false;
+  const values =
+    operation === "update" || operation === "updateMany"
+      ? (args.data as Record<string, unknown> | undefined)
+      : operation === "delete" || operation === "deleteMany"
+        ? undefined
+        : undefined;
+  return canPerform(policy, permission, values);
+}
 
 /**
  * Prisma client extension that applies the resource policy's `where` to every
@@ -1293,9 +1416,11 @@ const SCOPED_OPERATIONS = new Set([
  * const db = prisma.$extends(withDashildScope({ resources, policies, user }));
  * ```
  *
- * Models without a Dashild resource pass through unchanged. A resource with a
- * missing policy fails closed. Relation includes are not separate queries, so
- * top-level scoping is the guarantee; custom relation loaders must use `db`.
+ * Models without a Dashild resource fail closed unless the caller explicitly
+ * opts in with `allowUnmanagedModels: true`. A resource with a missing policy
+ * fails closed. Relation includes are not separate queries, so top-level
+ * scoping plus runtime include sanitization are the guarantee; custom relation
+ * loaders must use `db`.
  */
 export function withDashildScope<TUser extends CurrentUser>(
   options: DashildScopeOptions<TUser>,
@@ -1303,11 +1428,14 @@ export function withDashildScope<TUser extends CurrentUser>(
   const resources = new Map(
     options.resources.map((resource) => [resource.model, resource]),
   );
-  const cache = new Map<string, Promise<ResolvedPolicy<TUser> | null>>();
+  const cache = new Map<string, Promise<ResolvedPolicy<TUser>>>();
 
   function policyFor(model: string) {
     const resource = resources.get(model);
-    if (!resource) return Promise.resolve(null);
+    if (!resource) {
+      if (options.allowUnmanagedModels) return Promise.resolve(null);
+      return Promise.reject(new PolicyDeniedError(model));
+    }
 
     const cached = cache.get(model);
     if (cached) return cached;
@@ -1332,9 +1460,19 @@ export function withDashildScope<TUser extends CurrentUser>(
         async $allOperations({ model, operation, args, query }) {
           const policy = await policyFor(model);
           if (!policy) return query(args);
-          if (!SCOPED_OPERATIONS.has(operation)) return query(args);
+          if (!SCOPED_OPERATIONS.has(operation)) {
+            throw new PolicyDeniedError(model);
+          }
 
           const current = (args ?? {}) as Record<string, unknown>;
+          if (!(await authorizeScopedOperation(policy, operation, current))) {
+            throw new PolicyDeniedError(model);
+          }
+
+          if (CREATE_OPERATIONS.has(operation)) {
+            return query(current);
+          }
+
           const where =
             (current.where as Record<string, unknown> | undefined) ?? {};
           const scoped = UNIQUE_SCOPE_OPERATIONS.has(operation)
@@ -1498,6 +1636,11 @@ export interface DashboardRuntimeOptions<TUser extends CurrentUser> {
   /** IANA timezone for date filters; defaults to UTC. */
   timezone?: string;
   actions?: Record<string, Record<string, ActionHandler<TUser>>>;
+  /**
+   * Explicit opt-in to accessing models without a Dashild resource through
+   * `runtime.client(user)` / hooks / actions. Defaults to false (fail closed).
+   */
+  allowUnmanagedModels?: boolean;
   /** Server-only write hooks keyed by Prisma model name. */
   hooks?: WriteHooks<TUser>;
 }
@@ -1853,17 +1996,127 @@ export function createDashildRuntime<TUser extends CurrentUser>(
     return { ok: false, message: translate(locale, "error.denied") };
   }
 
+  const resourceMap = new Map(
+    options.resources.map((resource) => [resource.model, resource]),
+  );
+  const allowUnmanagedModels = options.allowUnmanagedModels === true;
+
+  function createFallbackScopedClient(user: TUser): unknown {
+    const base = options.prisma as Record<string, unknown>;
+    const policyCache = new Map<string, Promise<ResolvedPolicy<TUser>>>();
+    const delegateCache = new Map<string, unknown>();
+    const modelByDelegate = new Map(
+      options.metadata.models.map((model) => [
+        model.name.charAt(0).toLowerCase() + model.name.slice(1),
+        model.name,
+      ]),
+    );
+
+    const policyFor = (model: string) => {
+      const resource = resourceMap.get(model);
+      if (!resource) {
+        if (allowUnmanagedModels) return Promise.resolve(null);
+        return Promise.reject(new PolicyDeniedError(model));
+      }
+      const cached = policyCache.get(model);
+      if (cached) return cached;
+      const pending = resolvePolicy(resource, options.policies, user).then(
+        (result) => {
+          if (!result.ok) throw new PolicyDeniedError(model);
+          return result.policy;
+        },
+      );
+      policyCache.set(model, pending);
+      return pending;
+    };
+
+    const wrapDelegate = (model: string, delegate: Record<string, unknown>) =>
+      new Proxy(delegate, {
+        get(target, property, receiver) {
+          if (typeof property !== "string") {
+            return Reflect.get(target, property, receiver);
+          }
+          if (!SCOPED_OPERATIONS.has(property)) {
+            return (..._args: unknown[]) => {
+              throw new PolicyDeniedError(model);
+            };
+          }
+          const original = Reflect.get(target, property, receiver) as (
+            args?: Record<string, unknown>,
+          ) => Promise<unknown>;
+          return async (args?: Record<string, unknown>) => {
+            const policy = await policyFor(model);
+            if (!policy) return original.call(target, args);
+            const current = args ?? {};
+            if (!(await authorizeScopedOperation(policy, property, current))) {
+              throw new PolicyDeniedError(model);
+            }
+            if (CREATE_OPERATIONS.has(property)) {
+              return original.call(target, current);
+            }
+            const where =
+              (current.where as Record<string, unknown> | undefined) ?? {};
+            const scoped = UNIQUE_SCOPE_OPERATIONS.has(property)
+              ? { ...where, ...policy.where }
+              : withScope(where, policy.where);
+            return original.call(target, { ...current, where: scoped });
+          };
+        },
+      });
+
+    return new Proxy(
+      {},
+      {
+        get(_target, property) {
+          if (property === "then") return undefined;
+          if (typeof property !== "string") return undefined;
+          if (property === "$transaction") {
+            return async () => {
+              throw new PolicyDeniedError(
+                "transaction requires a Prisma client with $extends support",
+              );
+            };
+          }
+          if (property.startsWith("$")) {
+            return undefined;
+          }
+          const model = modelByDelegate.get(property);
+          if (!model) {
+            if (allowUnmanagedModels) return base[property];
+            throw new PolicyDeniedError(property);
+          }
+          const originalDelegate = base[property];
+          if (!originalDelegate) return undefined;
+          if (!resourceMap.has(model)) {
+            if (allowUnmanagedModels) return originalDelegate;
+            throw new PolicyDeniedError(model);
+          }
+          if (!delegateCache.has(property)) {
+            delegateCache.set(
+              property,
+              wrapDelegate(model, originalDelegate as Record<string, unknown>),
+            );
+          }
+          return delegateCache.get(property);
+        },
+      },
+    );
+  }
+
   function scopedClient(user: TUser): unknown {
     const client = options.prisma as {
       $extends?: (extension: unknown) => unknown;
     };
-    if (!client.$extends) return options.prisma;
+    if (typeof client.$extends !== "function") {
+      return createFallbackScopedClient(user);
+    }
 
     return client.$extends(
       withDashildScope({
         resources: options.resources,
         policies: options.policies,
         user,
+        allowUnmanagedModels,
       }),
     );
   }
@@ -1909,10 +2162,22 @@ export function createDashildRuntime<TUser extends CurrentUser>(
       const related = options.resources.find(
         (entry) => entry.model === field.type,
       );
-      if (!related) continue;
+      if (!related) {
+        // A relation whose target has no Dashild resource cannot be verified
+        // against a policy. Fail closed instead of silently allowing it.
+        errors[definition.field] = [
+          translate(locale, "error.relationDenied"),
+        ];
+        continue;
+      }
 
       const relatedModel = modelFor(options.metadata, field.type);
-      if (!relatedModel) continue;
+      if (!relatedModel) {
+        errors[definition.field] = [
+          translate(locale, "error.relationDenied"),
+        ];
+        continue;
+      }
 
       const policy = await resolvePolicy(related, options.policies, user);
       if (!policy.ok) {
@@ -1933,7 +2198,12 @@ export function createDashildRuntime<TUser extends CurrentUser>(
       const idFieldMetadata = relatedModel.fields.find(
         (entry) => entry.isId,
       );
-      if (!idFieldMetadata) continue;
+      if (!idFieldMetadata) {
+        errors[definition.field] = [
+          translate(locale, "error.relationDenied"),
+        ];
+        continue;
+      }
       const idField = idFieldMetadata.name;
       const ids = field.isList
         ? (Array.isArray(value) ? value : [])
@@ -1989,12 +2259,118 @@ export function createDashildRuntime<TUser extends CurrentUser>(
     return { [field.name]: coerceRecordId(field, id) };
   }
 
+  /**
+   * Filters relation objects returned by Prisma includes against the related
+   * resource's policy. Prisma resolves includes inside the parent query, so
+   * the scoped client cannot filter them; this closes that boundary.
+   */
+  async function sanitizeIncludedRelations(
+    rows: Record<string, unknown>[],
+    model: ModelMetadata,
+    user: TUser,
+  ): Promise<Record<string, unknown>[]> {
+    if (rows.length === 0) return rows;
+
+    const fields = new Map(model.fields.map((field) => [field.name, field]));
+    const relationKeys = new Set<string>();
+    for (const row of rows) {
+      for (const key of Object.keys(row)) {
+        if (fields.get(key)?.kind === "object") relationKeys.add(key);
+      }
+    }
+    if (relationKeys.size === 0) return rows;
+
+    const result = rows.map((row) => ({ ...row }));
+    for (const key of relationKeys) {
+      const field = fields.get(key)!;
+      const relatedResource = options.resources.find(
+        (entry) => entry.model === field.type,
+      );
+      const relatedModel = modelFor(options.metadata, field.type);
+      let allowed = new Set<string>();
+
+      if (relatedResource && relatedModel) {
+        const policy = await resolvePolicy(relatedResource, options.policies, user);
+        const idMeta = relatedModel.fields.find((entry) => entry.isId);
+        const delegate = runtimeDelegate(options.prisma, field.type);
+        if (
+          policy.ok &&
+          (await canPerform(policy.policy, "view")) &&
+          idMeta &&
+          delegate
+        ) {
+          const ids = new Set<string>();
+          for (const row of result) {
+            const value = row[key];
+            const entries = Array.isArray(value)
+              ? value
+              : value && typeof value === "object"
+                ? [value]
+                : [];
+            for (const entry of entries) {
+              if (entry && typeof entry === "object" && "id" in entry) {
+                const id = (entry as { id: unknown }).id;
+                if (id !== null && id !== undefined) ids.add(String(id));
+              }
+            }
+          }
+          if (ids.size > 0) {
+            try {
+              const visible = await delegate.findMany({
+                where: withScope(
+                  {
+                    [idMeta.name]: {
+                      in: [...ids].map((id) => coerceRecordId(idMeta, id)),
+                    },
+                  },
+                  policy.policy.where,
+                ),
+                select: { [idMeta.name]: true },
+              });
+              allowed = new Set(
+                visible.map((row) => String(row[idMeta.name])),
+              );
+            } catch {
+              allowed = new Set();
+            }
+          }
+        }
+      }
+
+      for (const row of result) {
+        if (!(key in row)) continue;
+        const value = row[key];
+        if (field.isList) {
+          row[key] = Array.isArray(value)
+            ? value.filter(
+                (entry) =>
+                  entry &&
+                  typeof entry === "object" &&
+                  "id" in entry &&
+                  allowed.has(String((entry as { id: unknown }).id)),
+              )
+            : [];
+        } else {
+          row[key] =
+            value &&
+            typeof value === "object" &&
+            "id" in value &&
+            allowed.has(String((value as { id: unknown }).id))
+              ? value
+              : null;
+        }
+      }
+    }
+
+    return result;
+  }
+
   async function list(
     resource: ResourceDefinition,
     raw: RawListParams,
     user: TUser,
   ): Promise<ResourceListResult> {
-    const client = scopedClient(user);
+    const client = options.prisma;
     const model = modelFor(options.metadata, resource.model);
     const delegate = runtimeDelegate(client, resource.model);
 
@@ -2015,10 +2391,11 @@ export function createDashildRuntime<TUser extends CurrentUser>(
     });
     const where = scopedWhere(client, query.where, policy.policy);
 
-    const [rows, total] = await Promise.all([
+    const [foundRows, total] = await Promise.all([
       delegate.findMany({ ...query, where }),
       delegate.count({ where }),
     ]);
+    const rows = await sanitizeIncludedRelations(foundRows, model, user);
 
     const context = listContext(options.metadata, locale);
 
@@ -2034,7 +2411,7 @@ export function createDashildRuntime<TUser extends CurrentUser>(
     id: string,
     user: TUser,
   ): Promise<Record<string, unknown> | null> {
-    const client = scopedClient(user);
+    const client = options.prisma;
     const model = modelFor(options.metadata, resource.model);
     const delegate = runtimeDelegate(client, resource.model);
     const idField = model?.fields.find((field) => field.isId);
@@ -2057,9 +2434,9 @@ export function createDashildRuntime<TUser extends CurrentUser>(
       policy.policy,
     );
 
-    let row: Record<string, unknown> | null;
+    let found: Record<string, unknown> | null;
     try {
-      row = await delegate.findFirst({
+      found = await delegate.findFirst({
         where,
         ...(include ? { include } : {}),
       });
@@ -2074,6 +2451,9 @@ export function createDashildRuntime<TUser extends CurrentUser>(
       throw error;
     }
 
+    if (!found) return null;
+
+    const [row] = await sanitizeIncludedRelations([found], model, user);
     if (!row) return null;
 
     return toDTO(
@@ -2089,7 +2469,7 @@ export function createDashildRuntime<TUser extends CurrentUser>(
     user: TUser,
     recordId?: string,
   ): Promise<Record<string, FormOption[]>> {
-    const client = scopedClient(user);
+    const client = options.prisma;
     const model = modelFor(options.metadata, resource.model);
     if (!model) return {};
 
@@ -2116,11 +2496,27 @@ export function createDashildRuntime<TUser extends CurrentUser>(
       }
 
       if (definition.type === "relation" && field.kind === "object") {
-        const related = modelFor(options.metadata, field.type);
+        const relatedModel = modelFor(options.metadata, field.type);
+        const relatedResource = options.resources.find(
+          (entry) => entry.model === field.type,
+        );
         const delegate = runtimeDelegate(client, field.type);
-        if (!related || !delegate) continue;
+        if (!relatedModel || !relatedResource || !delegate) {
+          result[definition.field] = [];
+          continue;
+        }
 
-        const relatedHasOrganization = related.fields.some(
+        const relatedPolicy = await resolvePolicy(
+          relatedResource,
+          options.policies,
+          user,
+        );
+        if (!relatedPolicy.ok || !(await canPerform(relatedPolicy.policy, "list"))) {
+          result[definition.field] = [];
+          continue;
+        }
+
+        const relatedHasOrganization = relatedModel.fields.some(
           (entry) => entry.name === "organizationId",
         );
 
@@ -2131,12 +2527,12 @@ export function createDashildRuntime<TUser extends CurrentUser>(
           continue;
         }
 
-        const idField = related.fields.find((entry) => entry.isId)?.name ?? "id";
+        const idField = relatedModel.fields.find((entry) => entry.isId)?.name ?? "id";
         const requested = definition.display;
         const display =
-          requested && related.fields.some((entry) => entry.name === requested)
+          requested && relatedModel.fields.some((entry) => entry.name === requested)
             ? requested
-            : related.fields.some((entry) => entry.name === "name")
+            : relatedModel.fields.some((entry) => entry.name === "name")
               ? "name"
               : idField;
 
@@ -2148,7 +2544,7 @@ export function createDashildRuntime<TUser extends CurrentUser>(
               : {};
 
         if (field.isList) {
-          const inverse = related.fields.find(
+          const inverse = relatedModel.fields.find(
             (entry) =>
               entry.kind === "object" &&
               !entry.isList &&
@@ -2164,7 +2560,7 @@ export function createDashildRuntime<TUser extends CurrentUser>(
           }
         }
 
-        const where = scopedWhere(client, baseWhere, policy.policy);
+        const where = withScope(baseWhere, relatedPolicy.policy.where);
         const rows = await delegate.findMany({
           where,
           select: { [idField]: true, [display]: true },
@@ -2197,7 +2593,7 @@ export function createDashildRuntime<TUser extends CurrentUser>(
     resource: ResourceDefinition,
     user: TUser,
   ): Promise<Record<string, FormOption[]>> {
-    const client = scopedClient(user);
+    const client = options.prisma;
     const model = modelFor(options.metadata, resource.model);
     if (!model) return {};
 
@@ -2226,25 +2622,42 @@ export function createDashildRuntime<TUser extends CurrentUser>(
 
       if (definition.type !== "relation" || field.kind !== "object") continue;
 
-      const related = modelFor(options.metadata, field.type);
+      const relatedModel = modelFor(options.metadata, field.type);
+      const relatedResource = options.resources.find(
+        (entry) => entry.model === field.type,
+      );
       const delegate = runtimeDelegate(client, field.type);
-      if (!related || !delegate) continue;
+      if (!relatedModel || !relatedResource || !delegate) {
+        result[definition.field] = [];
+        continue;
+      }
+
+      const relatedPolicy = await resolvePolicy(
+        relatedResource,
+        options.policies,
+        user,
+      );
+      if (!relatedPolicy.ok || !(await canPerform(relatedPolicy.policy, "list"))) {
+        result[definition.field] = [];
+        continue;
+      }
 
       const idField =
-        related.fields.find((entry) => entry.isId)?.name ?? "id";
+        relatedModel.fields.find((entry) => entry.isId)?.name ?? "id";
       const requested = definition.display;
       const display =
-        requested && related.fields.some((entry) => entry.name === requested)
+        requested && relatedModel.fields.some((entry) => entry.name === requested)
           ? requested
-          : related.fields.some((entry) => entry.name === "name")
+          : relatedModel.fields.some((entry) => entry.name === "name")
             ? "name"
             : idField;
 
-      const where =
+      const baseWhere =
         organizationId &&
-        related.fields.some((entry) => entry.name === "organizationId")
+        relatedModel.fields.some((entry) => entry.name === "organizationId")
           ? { organizationId }
           : {};
+      const where = withScope(baseWhere, relatedPolicy.policy.where);
 
       try {
         const rows = (await delegate.findMany({
@@ -2506,7 +2919,7 @@ export function createDashildRuntime<TUser extends CurrentUser>(
       if (!childPolicy.ok) continue;
       if (!(await canPerform(childPolicy.policy, "list"))) continue;
 
-      const client = scopedClient(user);
+      const client = options.prisma;
       const delegate = runtimeDelegate(client, context.child.model);
       if (!delegate) continue;
 
@@ -2525,11 +2938,16 @@ export function createDashildRuntime<TUser extends CurrentUser>(
       );
       const include = recordInclude(context.child, context.childModel);
 
-      const rows = await delegate.findMany({
+      const foundRows = await delegate.findMany({
         where,
         take: 100,
         ...(include ? { include } : {}),
       });
+      const rows = await sanitizeIncludedRelations(
+        foundRows,
+        context.childModel,
+        user,
+      );
 
       const childSlug = context.child.navigation.slug;
       const display = relationDisplay(context.child);
@@ -2633,8 +3051,8 @@ export function createDashildRuntime<TUser extends CurrentUser>(
     const childUpdate = await canPerform(childPolicy.policy, "update");
     if (!parentUpdate) return denied();
 
-    const parentClient = scopedClient(user);
-    const childClient = scopedClient(user);
+    const parentClient = options.prisma;
+    const childClient = options.prisma;
     const childDelegate = runtimeDelegate(childClient, context.child.model);
     const parentDelegate = runtimeDelegate(parentClient, parent.model);
     if (!childDelegate || !parentDelegate) return denied();
@@ -2736,7 +3154,8 @@ export function createDashildRuntime<TUser extends CurrentUser>(
     user: TUser,
     modeOverride?: WriteHookMode,
   ): Promise<RuntimeSaveResult> {
-    const client = scopedClient(user);
+    const client = options.prisma;
+    const writeClient = scopedClient(user);
     const context = resolve(input.slug, client);
     if (!context) {
       return { ok: false, message: translate(locale, "error.resourceNotFound") };
@@ -2758,7 +3177,7 @@ export function createDashildRuntime<TUser extends CurrentUser>(
         outcome = await beforeSave({
           resource,
           user,
-          db: client,
+          db: writeClient,
           values: hookValues,
           mode,
           ...(input.id ? { id: input.id } : {}),
@@ -2804,10 +3223,6 @@ export function createDashildRuntime<TUser extends CurrentUser>(
       }
     }
 
-    if (!(await canPerform(resolved.policy, operation, values))) {
-      return denied();
-    }
-
     const parsed = parseWriteInput(
       resource,
       model,
@@ -2818,10 +3233,16 @@ export function createDashildRuntime<TUser extends CurrentUser>(
 
     if (!parsed.ok) return { ok: false, fieldErrors: parsed.fieldErrors };
 
+    // Authorize the final normalized values that will be persisted, after
+    // hooks and structural normalization, not the raw payload.
+    if (!(await canPerform(resolved.policy, operation, parsed.values))) {
+      return denied();
+    }
+
     const relationErrors = await validateRelationTargets(
       resource,
       model,
-      values,
+      parsed.values,
       client,
       user,
     );
@@ -2851,7 +3272,8 @@ export function createDashildRuntime<TUser extends CurrentUser>(
     input: { slug: string; id: string },
     user: TUser,
   ): Promise<RuntimeSaveResult> {
-    const client = scopedClient(user);
+    const client = options.prisma;
+    const writeClient = scopedClient(user);
     const context = resolve(input.slug, client);
     if (!context) {
       return { ok: false, message: translate(locale, "error.resourceNotFound") };
@@ -2869,7 +3291,7 @@ export function createDashildRuntime<TUser extends CurrentUser>(
         const outcome = await beforeDelete({
           resource,
           user,
-          db: client,
+          db: writeClient,
           id: input.id,
           mode: "delete",
         });
@@ -2917,7 +3339,8 @@ export function createDashildRuntime<TUser extends CurrentUser>(
     input: RuntimeActionInput,
     user: TUser,
   ): Promise<RuntimeActionResult> {
-    const client = scopedClient(user);
+    const client = options.prisma;
+    const actionClient = scopedClient(user);
     const context = resolve(input.slug, client);
     if (!context) {
       return { ok: false, message: translate(locale, "error.resourceNotFound") };
@@ -2938,10 +3361,6 @@ export function createDashildRuntime<TUser extends CurrentUser>(
       };
     }
 
-    if (!(await canRunAction(resolved.policy, action, input.values))) {
-      return denied();
-    }
-
     let actionValues = input.values;
     if (action.form?.length) {
       const parsedValues = parseActionInput(action, input.values, locale);
@@ -2949,6 +3368,10 @@ export function createDashildRuntime<TUser extends CurrentUser>(
         return { ok: false, fieldErrors: parsedValues.fieldErrors };
       }
       actionValues = parsedValues.data;
+    }
+
+    if (!(await canRunAction(resolved.policy, action, actionValues))) {
+      return denied();
     }
 
     const handler = options.actions?.[resource.model]?.[input.name];
@@ -2970,7 +3393,7 @@ export function createDashildRuntime<TUser extends CurrentUser>(
         data: input.data ?? action.data,
         organizationId: resolved.policy.context.organizationId,
         roles: resolved.policy.context.roles,
-        db: client,
+        db: actionClient,
       });
     } catch {
       return { ok: false, message: translate(locale, "error.actionFailed") };

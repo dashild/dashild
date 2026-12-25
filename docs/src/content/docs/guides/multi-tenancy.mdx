@@ -90,15 +90,18 @@ Returning `null` denies the resource for a session without an organization,
 which is what you want before the first request resolves one.
 
 `create` is not constrained by a read scope: a scoped resource cannot create
-unless `can.create` is explicit. Rows loaded through `include` are not filtered
-by the related model's policy either; query the related model directly when
-that matters.
+unless `can.create` is explicit, and scoped-client creates evaluate `can.create`
+against the final Prisma data. Runtime list/record/relation-manager includes
+are sanitized against the related resource's policy; direct Prisma `include`s
+outside the runtime are not filtered automatically, so query the related model
+directly when that matters.
 
 An insert must receive its tenant ownership from trusted server-side context.
 Dashild does not copy `organizationId` from the scope into new data. Before
 enabling create, make sure your server-side create flow sets the active
 organization itself; do not rely on a hidden form field or a value supplied by
-the browser.
+the browser. The scoped client fails closed for models without a Dashild
+resource/policy unless `allowUnmanagedModels: true` is explicitly configured.
 
 ## Custom auth
 

@@ -69,6 +69,14 @@ const resource: ResourceDefinition = {
   policy: { scope: "organization" },
 };
 
+const organizationResource: ResourceDefinition = {
+  model: "Organization",
+  navigation: { label: "Organizations", slug: "organizations" },
+  table: { columns: [] },
+  form: { fields: [] },
+  policy: { scope: "organization" },
+};
+
 test("filterOptions resolves enum values and relation labels", async () => {
   const calls: unknown[] = [];
   const prisma = {
@@ -83,9 +91,12 @@ test("filterOptions resolves enum values and relation labels", async () => {
   const runtime = createDashildRuntime({
     prisma,
     metadata,
-    resources: [resource],
+    resources: [resource, organizationResource],
     policies: definePolicies({
-      resources: { User: { scope: () => ({}) } },
+      resources: {
+        User: { scope: () => ({}) },
+        Organization: { scope: () => ({}) },
+      },
     }),
   });
 
@@ -129,10 +140,13 @@ test("filterOptions filters relation options by the active organization", async 
   const runtime = createDashildRuntime({
     prisma,
     metadata: { ...metadata, models: [user, scopedOrganization] },
-    resources: [resource],
+    resources: [resource, organizationResource],
     policies: definePolicies({
       organizationOf: async () => "org-9",
-      resources: { User: { scope: () => ({}) } },
+      resources: {
+        User: { scope: () => ({}) },
+        Organization: { scope: () => ({}) },
+      },
     }),
   });
 
@@ -160,9 +174,12 @@ test("filterOptions keeps a broken relation from failing the list", async () => 
   const runtime = createDashildRuntime({
     prisma,
     metadata,
-    resources: [resource],
+    resources: [resource, organizationResource],
     policies: definePolicies({
-      resources: { User: { scope: () => ({}) } },
+      resources: {
+        User: { scope: () => ({}) },
+        Organization: { scope: () => ({}) },
+      },
     }),
   });
 

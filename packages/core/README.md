@@ -65,10 +65,15 @@ example, `BigInt` as a string).
 A subpath with the server surface. Never import it from a client component:
 
 - `createDashildRuntime({ prisma, metadata, resources, policies, actions })`:
-  list, detail, options, writes, and actions.
-- `withDashildScope({ resources, policies, user })`: a Prisma extension that
-  applies the policy `where` to direct queries.
-- `runtime.client(user)`: a Prisma client already extended for your own code.
+  list, detail, options, writes, and actions. Writes authorize the final
+  normalized values after hooks; includes are sanitized against related
+  policies; editable relation targets without a resource/policy fail closed.
+- `withDashildScope({ resources, policies, user })`: a fail-closed Prisma
+  extension that applies the policy `where` and operation predicates to direct
+  queries. Scoped creates require explicit `can.create`; models without a
+  Dashild resource fail closed unless `allowUnmanagedModels: true` is passed.
+- `runtime.client(user)`: a fail-closed scoped client for your own server code.
+  It never silently falls back to plain Prisma when `$extends` is unavailable.
 - `runtime.relationManagers(...)` and `runtime.relationAction(...)`: o2m/m2m
   relation manager (list, associate, detach, attach, delete).
 - `canPerform`, `resolvePolicy`, `withScope`, and DTO conversion.

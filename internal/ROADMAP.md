@@ -41,18 +41,20 @@
 
 **Objetivo:** eliminar defectos de integridad de datos y de autorización que permitan leer o escribir datos sin permiso o alterar datos no modificados.
 
+**Estado de la entrega:** completada y publicada en `0.1.0-alpha.23` (2026-12-25).
+
 ### 2.1 Tareas
 
 | ID | Tarea | Prioridad | Dependencias | Estado |
 |---|---|---|---|---|
-| **DSH-A-01** | Centralizar inicialización modo-aware (`create` vs `edit`) compartida por `ResourceForm` y `PageForm`; `field.default` solo en creación; `undefined` en edición no inventa valor | P0 | Ninguna | Pendiente |
-| **DSH-A-02** | Conservar `null`, `0`, `false` y `""` en edición; enviar solo cambios explícitos o mecanismo equivalente; omitir campos no tocados y enviar `null` explícito al limpiar nullable; compatibilidad de hooks con actualizaciones parciales | P0 | A-01 | Pendiente |
-| **DSH-A-03** | Corregir precisión y zona horaria de `date`/`datetime` (sin truncar a minutos; conversión coherente con timezone; omitir si no cambia) | P0 | A-01 | Pendiente |
-| **DSH-A-04** | Autorización sobre valores normalizados y **finales** que se escriben; revalidar si hooks/handlers transforman antes de persistir; ordenar pipeline transformar → validar → autorizar → validar relaciones → escribir | P0 | Ninguna | Pendiente |
-| **DSH-A-05** | Proteger `include`/relaciones: aplicar o bloquear políticas del modelo relacionado; fail-closed si una relación editable apunta a modelo sin recurso/política; mantener validación de ambos extremos en `save`, CSV y `relationAction` | P0 | Ninguna | Pendiente |
-| **DSH-A-06** | Ownership/scope seguro en `create`, `createMany` y rama `create` de `upsert`; impedir inserciones sin ownership verificable; cliente scopeado fail-closed si no hay `$extends` efectivo o sobre modelos fuera de política; no devolver cliente sin scope silenciosamente | P0 | Ninguna | Pendiente |
-| **DSH-A-07** | Corregir plantillas y ejemplos distribuidos con configuraciones inseguras (shop, blog, playground y generadores/scaffolds); mantener neutralización de fórmulas CSV y regresiones de relaciones; pruebas de seguridad del framework | P0 | A-04, A-05, A-06 | Pendiente |
-| **DSH-A-08** | Diagnóstico y documentación de seguridad: avisos en `dashild doctor` cuando aplique, guía de actualización EN/ES con cambios de comportamiento y adaptaciones obligatorias, changelog | P0 | A-01..A-07 | Pendiente |
+| **DSH-A-01** | Centralizar inicialización modo-aware (`create` vs `edit`) compartida por `ResourceForm` y `PageForm`; `field.default` solo en creación; `undefined` en edición no inventa valor | P0 | Ninguna | Hecho en `0.1.0-alpha.23` |
+| **DSH-A-02** | Conservar `null`, `0`, `false` y `""` en edición; enviar solo cambios explícitos o mecanismo equivalente; omitir campos no tocados y enviar `null` explícito al limpiar nullable; compatibilidad de hooks con actualizaciones parciales | P0 | A-01 | Hecho en `0.1.0-alpha.23` |
+| **DSH-A-03** | Corregir precisión y zona horaria de `date`/`datetime` (sin truncar a minutos; conversión coherente con timezone; omitir si no cambia) | P0 | A-01 | Hecho en `0.1.0-alpha.23` |
+| **DSH-A-04** | Autorización sobre valores normalizados y **finales** que se escriben; revalidar si hooks/handlers transforman antes de persistir; ordenar pipeline transformar → validar → autorizar → validar relaciones → escribir | P0 | Ninguna | Hecho en `0.1.0-alpha.23` |
+| **DSH-A-05** | Proteger `include`/relaciones: aplicar o bloquear políticas del modelo relacionado; fail-closed si una relación editable apunta a modelo sin recurso/política; mantener validación de ambos extremos en `save`, CSV y `relationAction` | P0 | Ninguna | Hecho en `0.1.0-alpha.23` |
+| **DSH-A-06** | Ownership/scope seguro en `create`, `createMany` y rama `create` de `upsert`; impedir inserciones sin ownership verificable; cliente scopeado fail-closed si no hay `$extends` efectivo o sobre modelos fuera de política; no devolver cliente sin scope silenciosamente | P0 | Ninguna | Hecho en `0.1.0-alpha.23` |
+| **DSH-A-07** | Corregir plantillas y ejemplos distribuidos con configuraciones inseguras (shop, blog, playground y generadores/scaffolds); mantener neutralización de fórmulas CSV y regresiones de relaciones; pruebas de seguridad del framework | P0 | A-04, A-05, A-06 | Hecho en `0.1.0-alpha.23` |
+| **DSH-A-08** | Diagnóstico y documentación de seguridad: avisos en `dashild doctor` cuando aplique, guía de actualización EN/ES con cambios de comportamiento y adaptaciones obligatorias, changelog | P0 | A-01..A-07 | Hecho en `0.1.0-alpha.23` |
 
 ### 2.2 Criterios de aceptación
 

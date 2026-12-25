@@ -1,9 +1,10 @@
 import "dotenv/config";
 
-import { auth } from "../src/lib/auth";
 import { prisma } from "../src/lib/prisma";
 
 const PASSWORD = "dashild123";
+
+let auth: typeof import("../src/lib/auth").auth;
 
 async function createUser(input: {
   email: string;
@@ -23,6 +24,11 @@ async function createUser(input: {
 }
 
 async function main() {
+  // The committed .env.example keeps public signup closed; the seed enables
+  // it only for this process so Better Auth can create demo accounts.
+  process.env.ALLOW_SIGNUP = "true";
+  process.env.REQUIRE_EMAIL_VERIFICATION = "false";
+  ({ auth } = await import("../src/lib/auth"));
   await prisma.comment.deleteMany();
   await prisma.post.deleteMany();
   await prisma.tag.deleteMany();
