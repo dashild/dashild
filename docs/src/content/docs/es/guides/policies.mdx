@@ -120,6 +120,29 @@ autenticación, la resolución de la política del recurso, la validación de da
 ni el scope del tenant. El scope limita qué filas existentes se encuentran o
 modifican; no elige la organización de una fila nueva.
 
+## Scope asíncrono, adaptadores y predicados por registro
+
+`scope` puede devolver una Promise para resolver el ámbito con un proveedor
+externo. `policies.ts` puede definir un adaptador global `authorize`
+`(request) => boolean | Promise<boolean>` que se evalúa en cada operación. Las
+políticas de recurso admiten `canRecord.view/update/delete`, que reciben el
+registro cargado después del scope para autorizar por fila más allá de
+`where`/`can`.
+
+```ts
+export const policies = definePolicies<CurrentUser>({
+  authorize: async ({ resource, operation, roles }) => checkExternal(resource, operation, roles),
+  resources: {
+    Invoice: {
+      scope: async (ctx) => ({ organizationId: ctx.organizationId }),
+      canRecord: {
+        update: (ctx, record) => record.ownerId === ctx.user.id,
+      },
+    },
+  },
+});
+```
+
 ## Acciones
 
 Las acciones pueden exigir un permiso declarado aquí:

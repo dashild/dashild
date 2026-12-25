@@ -638,10 +638,9 @@ function displayName(
   value: string,
 ): string {
   try {
+    const language = locale.split("-")[0] || "en";
     return (
-      new Intl.DisplayNames([locale === "es" ? "es" : "en"], { type }).of(
-        value,
-      ) ?? value
+      new Intl.DisplayNames([language], { type }).of(value) ?? value
     );
   } catch {
     return value;

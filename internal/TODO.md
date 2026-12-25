@@ -16,11 +16,9 @@ Este archivo conserva el historial verificado y las deudas operativas; `ROADMAP.
 
 ## Siguiente paso
 
-**DSH-A (`0.1.0-alpha.23`), DSH-B (`0.1.0-alpha.24`), DSH-C (`0.1.0-alpha.25`) y DSH-D (`0.1.0-alpha.26`) completadas y publicadas (2026-12-25).** Todas las entregas obligatorias para BookingCore 1.0 están implementadas y verificadas; queda DSH-E como mejoras posteriores opcionales.
+**DSH-A (`0.1.0-alpha.23`), DSH-B (`0.1.0-alpha.24`), DSH-C (`0.1.0-alpha.25`), DSH-D (`0.1.0-alpha.26`) y DSH-E opcional (`0.1.0-alpha.27`) completadas y publicadas (2026-12-25).** Las cuatro entregas obligatorias para BookingCore 1.0 y las mejoras posteriores planificadas están implementadas y verificadas.
 
-Próxima entrega posible en `internal/ROADMAP.md`:
-
-- **DSH-E (P2, opcional):** filtros globales, preferencias nativas de widgets, slot de cabecera, autorización avanzada y mejoras de presentación.
+No quedan etapas DSH pendientes en el roadmap. Las deudas no bloqueantes (dominio propio, deploy automático de Vercel, Astro 7 por AVX2, catálogos adicionales de idioma, Dashild Pro) permanecen fuera del roadmap de auditoría.
 
 Quedan además las deudas no bloqueantes existentes (dominio propio, deploy automático de Vercel bloqueado por la GitHub App, Astro 7 por AVX2) y **Dashild Pro**, fuera del gate de BookingCore 1.0. El procedimiento de release está en `internal/Releasing.md`.
 

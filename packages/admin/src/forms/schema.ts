@@ -72,7 +72,7 @@ function buildFieldSchema(
   field: FieldDefinition,
   locale: Locale,
 ): z.ZodTypeAny {
-  const messages = MESSAGES[locale];
+  const messages = locale === "es" ? MESSAGES.es : MESSAGES.en;
   let schema: z.ZodTypeAny;
 
   if (isCommonFieldType(field.type) || isSpecialFieldType(field.type)) {

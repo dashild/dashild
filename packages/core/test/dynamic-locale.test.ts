@@ -119,6 +119,7 @@ test("runtime accepts nullable boolean values with tri-state payloads", async ()
   const runtime = createDashildRuntime({
     prisma: {
       flag: {
+        findFirst: async () => ({ id: "1", enabled: false }),
         create: async (args: { data: unknown }) => {
           writes.push(args.data);
           return {};

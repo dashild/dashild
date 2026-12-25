@@ -6,16 +6,37 @@
  * additional locale. More locales can be added without touching runtime code.
  */
 
-export type Locale = "en" | "es";
+export type Locale = "en" | "es" | (string & {});
 
 /** A label that is either a plain string or localized per panel language. */
 export type LocalizedText = string | Partial<Record<Locale, string>>;
 
 export const DEFAULT_LOCALE: Locale = "en";
 
+const formatLocaleDefaults: Record<string, string> = {
+  en: "en-US",
+  es: "es-ES",
+};
+
+/** Registers an additional message catalog for an application language. */
+export function registerLocaleMessages(
+  locale: string,
+  catalog: Partial<Record<MessageKey, string>>,
+  formatLocale?: string,
+): void {
+  const key = locale.trim();
+  if (!key) return;
+  messages[key] = { ...en, ...catalog };
+  if (formatLocale?.trim()) formatLocaleDefaults[key] = formatLocale.trim();
+  else if (!formatLocaleDefaults[key]) formatLocaleDefaults[key] = key;
+}
+
 /** Default regional locale used by Intl formatters when none is configured. */
 export function defaultFormatLocale(locale: Locale = DEFAULT_LOCALE): string {
-  return locale === "es" ? "es-ES" : "en-US";
+  return (
+    formatLocaleDefaults[locale] ??
+    (locale === "es" ? "es-ES" : locale === "en" ? "en-US" : locale)
+  );
 }
 
 /** Resolves an explicit format locale, falling back to the language default. */
@@ -202,6 +223,11 @@ const en = {
 
   "widget.empty": "No data yet.",
   "widget.error": "This widget could not be loaded.",
+  "widget.customize": "Customize dashboard",
+  "widget.order": "Order",
+  "widget.width": "Width",
+  "widget.hidden": "Hidden",
+  "widget.visible": "Visible",
 
   "relation.title": "Related records",
   "relation.searchPlaceholder": "Search related records…",
@@ -372,6 +398,11 @@ const es: Record<MessageKey, string> = {
 
   "widget.empty": "Todavía no hay datos.",
   "widget.error": "No se pudo cargar este widget.",
+  "widget.customize": "Personalizar dashboard",
+  "widget.order": "Orden",
+  "widget.width": "Ancho",
+  "widget.hidden": "Oculto",
+  "widget.visible": "Visible",
 
   "relation.title": "Registros relacionados",
   "relation.searchPlaceholder": "Buscar registros relacionados…",
@@ -389,7 +420,7 @@ const es: Record<MessageKey, string> = {
   "relation.page": "Página {page} de {total}",
 };
 
-export const messages: Record<Locale, Record<MessageKey, string>> = {
+export const messages: Record<string, Record<MessageKey, string>> = {
   en,
   es,
 };
@@ -397,7 +428,17 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
 /** Returns the supported locale whose language matches, if any. */
 export function matchLocale(value: unknown): Locale | undefined {
   if (typeof value !== "string") return undefined;
-  const language = value.trim().toLowerCase().split(/[-_]/)[0];
+  const requested = value.trim().toLowerCase();
+  if (!requested) return undefined;
+  const exact = Object.keys(messages).find(
+    (locale) => locale.toLowerCase() === requested,
+  );
+  if (exact) return exact;
+  const language = requested.split(/[-_]/)[0];
+  const byLanguage = Object.keys(messages).find(
+    (locale) => locale.toLowerCase().split(/[-_]/)[0] === language,
+  );
+  if (byLanguage) return byLanguage;
   if (language === "es") return "es";
   if (language === "en") return "en";
   return undefined;
@@ -419,7 +460,7 @@ export function translate(
   params?: Record<string, string | number>,
 ): string {
   const catalog = messages[normalizeLocale(locale)];
-  const template = catalog[key] ?? messages.en[key] ?? key;
+  const template = catalog?.[key] ?? messages.en?.[key] ?? key;
 
   return template.replace(/\{(\w+)\}/g, (_match, name: string) =>
     String(params?.[name] ?? ""),

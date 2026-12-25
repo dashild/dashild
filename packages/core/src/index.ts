@@ -14,7 +14,10 @@ import type { Locale, LocalizedText } from "./messages.js";
 
 import type { FieldFormat, FieldType } from "./mapping.js";
 
-import type { WidgetDefinition } from "./widgets.js";
+import type {
+  WidgetDefinition,
+  WidgetPreferences,
+} from "./widgets.js";
 import type { PageDefinition } from "./pages.js";
 
 export interface NavigationDefinition {
@@ -369,6 +372,34 @@ export interface PanelAuth<TUser extends CurrentUser = CurrentUser> {
   signOut?: () => Promise<void>;
 }
 
+export interface DashboardFilterDefinition {
+  field: string;
+  type: "dateRange" | "text" | "select" | "boolean";
+  label?: LocalizedText;
+  /** Static options for select filters. */
+  options?: Array<string | { value: string; label?: LocalizedText }>;
+  defaultValue?: string;
+}
+
+export interface PanelHeaderContext {
+  user: CurrentUser;
+  locale: Locale;
+  formatLocale: string;
+  db: unknown;
+}
+
+export interface WidgetPreferencesAdapter {
+  load: (context: {
+    user: CurrentUser;
+    db: unknown;
+  }) => WidgetPreferences | null | Promise<WidgetPreferences | null>;
+  save?: (context: {
+    user: CurrentUser;
+    db: unknown;
+    preferences: WidgetPreferences;
+  }) => void | Promise<void>;
+}
+
 export interface PanelDefinition<TUser extends CurrentUser = CurrentUser> {
   title: LocalizedText;
   /** UI language for built-in labels and validation messages. Defaults to `en`. */
@@ -391,6 +422,12 @@ export interface PanelDefinition<TUser extends CurrentUser = CurrentUser> {
   home?: PanelHomeDefinition;
   /** Sidebar customization (dashboard entry and group order). */
   navigation?: PanelNavigationDefinition;
+  /** Dashboard-wide filters shared with widgets through WidgetContext.filters. */
+  dashboardFilters?: DashboardFilterDefinition[];
+  /** Optional per-user widget order/width/visibility persistence adapter. */
+  widgetPreferences?: WidgetPreferencesAdapter;
+  /** Optional server-rendered header slot (for example a notification bell). */
+  headerSlot?: (context: PanelHeaderContext) => unknown | Promise<unknown>;
   /** Maximum content width, like Filament. */
   maxContentWidth?: "sm" | "md" | "lg" | "xl" | "full";
   resources: ResourceDefinition[];
@@ -431,20 +468,53 @@ export function hasRole(
 export type PolicyPredicate<TUser extends CurrentUser = CurrentUser> = (
   ctx: PolicyContext<TUser>,
   values?: Record<string, unknown>,
+  record?: Record<string, unknown>,
 ) => boolean | Promise<boolean>;
+
+export type PolicyRecordOperation = "view" | "update" | "delete";
+
+export interface PolicyAuthorizationRequest<TUser extends CurrentUser = CurrentUser> {
+  user: TUser;
+  organizationId: string | null;
+  roles: string[];
+  /** Prisma model name of the resource. */
+  resource: string;
+  operation: string;
+  values?: Record<string, unknown>;
+  record?: Record<string, unknown>;
+}
 
 export interface ResourcePolicy<TUser extends CurrentUser = CurrentUser> {
   /**
    * Prisma `where` fragment applied to every read and write. Returning `null`
-   * denies the whole resource.
+   * denies the whole resource. May be async for external authorization sources.
    */
-  scope?: (ctx: PolicyContext<TUser>) => Record<string, unknown> | null;
+  scope?: (
+    ctx: PolicyContext<TUser>,
+  ) =>
+    | Record<string, unknown>
+    | null
+    | Promise<Record<string, unknown> | null>;
   can?: Record<string, PolicyPredicate<TUser>>;
+  /** Optional per-record predicates evaluated after the row is loaded. */
+  canRecord?: Partial<
+    Record<
+      PolicyRecordOperation,
+      (
+        ctx: PolicyContext<TUser>,
+        record: Record<string, unknown>,
+      ) => boolean | Promise<boolean>
+    >
+  >;
 }
 
 export interface PoliciesDefinition<TUser extends CurrentUser = CurrentUser> {
   organizationOf?: (user: TUser) => Promise<string | null>;
   rolesOf?: (user: TUser) => Promise<string[]>;
+  /** Optional global authorization adapter evaluated for every operation. */
+  authorize?: (
+    request: PolicyAuthorizationRequest<TUser>,
+  ) => boolean | Promise<boolean>;
   resources: Record<string, ResourcePolicy<TUser>>;
 }
 

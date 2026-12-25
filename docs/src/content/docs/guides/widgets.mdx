@@ -256,8 +256,22 @@ labels. Resolution follows the active `locale`.
 - `width`: `full` (default for stats and tables), `half` (default for charts),
   `third`, or `two-thirds`.
 - `sort`: lower numbers render first; ties keep the panel order.
+- `id`: stable widget identifier used by persisted per-user preferences;
+  defaults to `type-index`.
+- `refreshSeconds`: optional client polling interval that refreshes the
+  dashboard data.
 - Stats widgets lay their cards out automatically: one to four fit in a row on
   wide screens and stack on mobile.
+
+### Dashboard filters and user preferences
+
+Declare shared filters in `panel.dashboardFilters` (`dateRange`, `text`,
+`select` or `boolean`); values are normalized into `WidgetContext.filters` (for
+`dateRange`, `${field}From`, `${field}To` and `${field} = "from..to"`).
+`panel.widgetPreferences` can load/save per-user `order`, `widths` and `hidden`
+ids; when `widgetPreferencesAction` is wired (generated routes do it), the
+dashboard exposes a native customize form. `applyWidgetPreferences` is exported
+for custom dashboards.
 
 ## Limits in this alpha
 

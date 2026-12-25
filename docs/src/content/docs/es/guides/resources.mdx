@@ -163,8 +163,8 @@ Los filtros declarados se renderizan en una barra sobre la tabla: selects para
 `enum`, `relation` y `boolean`, inputs para `text`, `number` y `date`. Al
 aplicarlos se envía un formulario GET, así que los valores quedan en la URL y
 puedes enlazar a una tabla filtrada (`?status=ACTIVE`). Los aplica el servidor;
-`relation` solo soporta relaciones many-to-one, y `enum`/`text` comparan valores
-exactos. Las opciones `enum` salen de los valores de los metadatos de Prisma y
+`relation` soporta relaciones many-to-one y de lista (`some`), y
+`enum`/`text` comparan valores exactos. Las opciones `enum` salen de los valores de los metadatos de Prisma y
 son iguales para todos los usuarios. Las opciones de relación se cargan en el
 servidor para el usuario actual y respetan el scope activo cuando esa relación
 tiene scope.

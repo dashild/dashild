@@ -3,9 +3,13 @@ import { test } from "node:test";
 
 import {
   commonFieldOptions,
+  defaultFormatLocale,
   definePolicies,
+  matchLocale,
+  registerLocaleMessages,
   resolveFormatLocale,
   resolveLocalized,
+  translate,
   type DashildMetadata,
   type FieldMetadata,
   type ModelMetadata,
@@ -24,6 +28,19 @@ const field = (overrides: Partial<FieldMetadata>): FieldMetadata => ({
   isReadOnly: false,
   hasDefaultValue: false,
   ...overrides,
+});
+
+test("additional language catalogs can be registered without touching runtime", () => {
+  registerLocaleMessages(
+    "de",
+    { "action.save": "Speichern", "shell.dashboard": "Übersicht" },
+    "de-DE",
+  );
+  assert.equal(matchLocale("de-AT"), "de");
+  assert.equal(translate("de", "action.save"), "Speichern");
+  assert.equal(translate("de", "action.cancel"), "Cancel");
+  assert.equal(defaultFormatLocale("de"), "de-DE");
+  assert.equal(resolveFormatLocale("de", undefined), "de-DE");
 });
 
 test("resolveLocalized keeps strings and resolves maps with deterministic fallback", () => {

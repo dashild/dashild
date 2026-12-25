@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { Check, ChevronDown, Monitor, Moon, Sun } from "lucide-react";
 
 import { translate, type Locale } from "@dashild/core";
@@ -35,6 +35,7 @@ interface SiteHeaderProps {
   nextPath: string;
   themeAction?: (formData: FormData) => Promise<void>;
   locale?: Locale;
+  headerSlot?: ReactNode;
 }
 
 const THEME_OPTIONS = [
@@ -55,6 +56,7 @@ export function SiteHeader({
   nextPath,
   themeAction,
   locale,
+  headerSlot,
 }: SiteHeaderProps) {
   const formId = useId();
   const current = THEME_OPTIONS.find((option) => option.value === theme) ?? THEME_OPTIONS[0];
@@ -78,12 +80,13 @@ export function SiteHeader({
         </BreadcrumbList>
       </Breadcrumb>
 
-      {themeToggle && themeAction ? (
-        <>
-          <form id={formId} action={themeAction} className="hidden">
-            <input type="hidden" name="next" value={nextPath} />
-          </form>
-          <div className="ml-auto">
+      <div className="ml-auto flex items-center gap-2">
+        {headerSlot}
+        {themeToggle && themeAction ? (
+          <>
+            <form id={formId} action={themeAction} className="hidden">
+              <input type="hidden" name="next" value={nextPath} />
+            </form>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -127,9 +130,9 @@ export function SiteHeader({
                 })}
               </DropdownMenuContent>
             </DropdownMenu>
-          </div>
-        </>
-      ) : null}
+          </>
+        ) : null}
+      </div>
     </header>
   );
 }

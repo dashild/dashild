@@ -229,6 +229,7 @@ no hay filas.
 | `user` | El usuario autenticado (`id`, `email`, `name`, `organizationId`, `roles`) |
 | `locale` | `en` o `es` |
 | `formatLocale` | Locale regional BCP 47 para formato Intl |
+| `filters` | Valores normalizados de filtros globales declarados en `panel.dashboardFilters` |
 | `now` | Un `Date` estable para rangos como “los últimos 30 días” |
 
 `db` está tipado como `unknown` porque core no depende del cliente Prisma
@@ -263,6 +264,15 @@ el `locale` activo.
   orden del panel.
 - Los widgets de stats colocan sus tarjetas automáticamente: de una a cuatro por
   fila en pantallas anchas y apiladas en móvil.
+
+### Filtros globales y preferencias
+
+Declara filtros compartidos en `panel.dashboardFilters` (`dateRange`, `text`,
+`select` o `boolean`); los valores se normalizan en `WidgetContext.filters`
+(para `dateRange`: `${field}From`, `${field}To` y `${field} = "desde..hasta"`).
+`panel.widgetPreferences` permite cargar/guardar por usuario `order`, `widths`
+y `hidden`; si se conecta `widgetPreferencesAction` (las rutas generadas lo
+hacen), el dashboard muestra un formulario nativo de personalización.
 
 ## Límites en esta alpha
 

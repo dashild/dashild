@@ -144,6 +144,21 @@ const theme: ThemeMode =
 `DEFAULT_THEME_MODE` is `dark`. With `system`, the server cannot know the
 user's preference, so the `dark` class is applied on the client after hydration.
 
+### Dashboard filters and widget preferences
+
+`panel.dashboardFilters` declares GET filters shared by all widgets;
+`panel.widgetPreferences` is an optional server adapter with `load` and `save`
+for per-user `{ order, widths, hidden }` widget preferences keyed by stable
+widget `id`. The generated route exposes `saveWidgetPreferences` as
+`widgetPreferencesAction`, rendering a native customize form on the dashboard.
+
+### Header slot
+
+`panel.headerSlot({ user, locale, formatLocale, db })` is an optional
+server-rendered extension point in the panel header (for a notification bell
+or other app component). Dashild only provides the slot; the data and behavior
+belong to the app and are not a notification engine.
+
 ## Cells and fields
 
 Cells and fields are React components registered on the client:

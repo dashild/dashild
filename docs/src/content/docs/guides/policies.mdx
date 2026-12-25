@@ -119,6 +119,29 @@ resource policy resolution, input validation, or the tenant scope. The scope
 limits which existing rows can be found or changed; it does not choose the
 organization for a newly inserted row.
 
+## Async scope, adapters and record predicates
+
+`scope` may return a Promise, so external authorization providers can resolve
+the scope asynchronously. `policies.ts` may also define a global `authorize`
+adapter `(request) => boolean | Promise<boolean>` that is evaluated for every
+operation. Resource policies can define `canRecord.view/update/delete`
+predicates that receive the loaded record after the scope, enabling per-record
+authorization beyond `where`/`can`.
+
+```ts
+export const policies = definePolicies<CurrentUser>({
+  authorize: async ({ resource, operation, roles }) => checkExternal(resource, operation, roles),
+  resources: {
+    Invoice: {
+      scope: async (ctx) => ({ organizationId: ctx.organizationId }),
+      canRecord: {
+        update: (ctx, record) => record.ownerId === ctx.user.id,
+      },
+    },
+  },
+});
+```
+
 ## Actions
 
 Actions can require a permission declared here:

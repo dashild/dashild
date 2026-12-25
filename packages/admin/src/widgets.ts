@@ -4,6 +4,7 @@ import type {
   ColumnDefinition,
   MobileCardLayout,
   StatWidgetItem,
+  WidgetPreferences,
   WidgetWidth,
 } from "@dashild/core";
 
@@ -19,6 +20,7 @@ interface DashboardWidgetBase {
   description?: string;
   width: WidgetWidth;
   sort: number;
+  refreshSeconds?: number;
 }
 
 export interface DashboardStatsWidget extends DashboardWidgetBase {
@@ -61,3 +63,33 @@ export type DashboardWidget =
   | DashboardTableWidget
   | DashboardCustomWidget
   | DashboardWidgetError;
+
+/** Applies persisted per-user order, width and visibility to loaded widgets. */
+export function applyWidgetPreferences(
+  widgets: DashboardWidget[],
+  preferences: WidgetPreferences | null | undefined,
+): DashboardWidget[] {
+  if (!preferences) return widgets;
+  const hidden = new Set(preferences.hidden ?? []);
+  const widths = preferences.widths ?? {};
+  const widthValues = new Set<WidgetWidth>(["full", "half", "third", "two-thirds"]);
+  const prepared = widgets
+    .filter((widget) => !hidden.has(widget.id))
+    .map((widget) => {
+      const width = widths[widget.id];
+      return width && widthValues.has(width) ? { ...widget, width } : widget;
+    });
+  const order = preferences.order ?? [];
+  if (order.length === 0) return prepared;
+  const positions = new Map(order.map((id, index) => [id, index]));
+  return [...prepared].sort((left, right) => {
+    const leftOrder = positions.get(left.id);
+    const rightOrder = positions.get(right.id);
+    if (leftOrder !== undefined && rightOrder !== undefined) {
+      return leftOrder - rightOrder;
+    }
+    if (leftOrder !== undefined) return -1;
+    if (rightOrder !== undefined) return 1;
+    return left.sort - right.sort;
+  });
+}

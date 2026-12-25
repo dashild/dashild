@@ -1452,6 +1452,47 @@ export async function runResourceAction(
   return requestRuntime.runAction(input, user);
 }
 
+export async function saveWidgetPreferences(
+  formData: FormData,
+): Promise<void> {
+  const user = await panel.auth.getCurrentUser();
+  if (!user || !panel.widgetPreferences?.save) return;
+
+  const rawIds = formData.get("widgetIds");
+  let ids: string[] = [];
+  try {
+    const parsed = JSON.parse(typeof rawIds === "string" ? rawIds : "[]");
+    if (Array.isArray(parsed)) {
+      ids = parsed.filter((entry): entry is string => typeof entry === "string");
+    }
+  } catch {
+    return;
+  }
+
+  const hidden = ids.filter((id) => formData.get(\`hidden:\${id}\`) === "on");
+  const widths: Record<string, "full" | "half" | "third" | "two-thirds"> = {};
+  const allowedWidths = new Set(["full", "half", "third", "two-thirds"]);
+  for (const id of ids) {
+    const width = formData.get(\`width:\${id}\`);
+    if (typeof width === "string" && allowedWidths.has(width)) {
+      widths[id] = width as "full" | "half" | "third" | "two-thirds";
+    }
+  }
+  const order = [...ids].sort((left, right) => {
+    const leftOrder = Number(formData.get(\`order:\${left}\`) ?? 0);
+    const rightOrder = Number(formData.get(\`order:\${right}\`) ?? 0);
+    return leftOrder - rightOrder || ids.indexOf(left) - ids.indexOf(right);
+  });
+
+  const { runtime: requestRuntime } = scopedRuntime(user);
+  await panel.widgetPreferences.save({
+    user,
+    db: requestRuntime.client(user),
+    preferences: { order, widths, hidden },
+  });
+  revalidatePath(panel.path);
+}
+
 export async function mutateRelation(
   input: RuntimeRelationMutationInput,
 ): Promise<RuntimeRelationMutationResult> {
@@ -1657,6 +1698,7 @@ import {
   importResource,
   mutateRelation,
   runRelationAction,
+  saveWidgetPreferences,
   runResourceAction,
   saveResource,
   toggleTheme,
@@ -1700,6 +1742,9 @@ ${organizationBody}
         runAction={runResourceAction}
         relationAction={runRelationAction}
         relationMutationAction={mutateRelation}
+        widgetPreferencesAction={
+          panel.widgetPreferences?.save ? saveWidgetPreferences : undefined
+        }
         IconProvider={AppIconProvider}
         params={params}
         searchParams={searchParams}

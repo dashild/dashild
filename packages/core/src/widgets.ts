@@ -37,8 +37,19 @@ export interface WidgetContext {
   locale: Locale;
   /** Regional locale for Intl formatting (numbers, dates, currencies). */
   formatLocale: string;
+  /** Normalized dashboard-wide filter values (declared in panel.dashboardFilters). */
+  filters: Record<string, string>;
   /** Stable timestamp for ranges such as “the last 30 days”. */
   now: Date;
+}
+
+export interface WidgetPreferences {
+  /** Stable widget ids in display order. */
+  order?: string[];
+  /** Per-widget width overrides. */
+  widths?: Partial<Record<string, WidgetWidth>>;
+  /** Stable widget ids hidden for this user. */
+  hidden?: string[];
 }
 
 export interface StatWidgetItem {
@@ -67,8 +78,12 @@ export interface ChartData {
 }
 
 export interface WidgetBase {
+  /** Stable id used by widget preferences; defaults to the panel position. */
+  id?: string;
   title?: LocalizedText;
   description?: LocalizedText;
+  /** Client-side refresh interval in seconds; omitted means no polling. */
+  refreshSeconds?: number;
   /** Defaults to `full` for stats/table and `half` for charts. */
   width?: WidgetWidth;
   /** Lower numbers render first. Defaults to `0`. */

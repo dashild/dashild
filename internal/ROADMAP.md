@@ -261,7 +261,7 @@ Orden propuesto sin fechas:
 
 ## 9. DSH-E — Mejoras posteriores (no obligatorias para BookingCore 1.0)
 
-Se mantienen fuera de las entregas A–D y no deben retrasar la ruta crítica:
+Se mantienen fuera de las entregas A–D y no deben retrasar la ruta crítica. Implementadas como mejoras opcionales en `0.1.0-alpha.27` (filtros globales, preferencias persistentes de widgets, slot de cabecera, autorización asíncrona/por registro, filtros de relación lista, `registerLocaleMessages` y refresco de widgets):
 
 - **DSH-E-01:** filtros globales del dashboard y parámetros compartidos entre widgets.
 - **DSH-E-02:** preferencias nativas persistentes de widgets (orden, tamaño, visibilidad por usuario; IDs estables).

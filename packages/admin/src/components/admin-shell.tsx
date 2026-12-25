@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 
 import { cn } from "cn";
 
@@ -38,6 +38,8 @@ export interface AdminShellProps {
   locale?: Locale;
   /** Regional BCP 47 locale for Intl formatting. */
   formatLocale?: string;
+  /** Optional server-rendered header extension (notifications, search, ...). */
+  headerSlot?: ReactNode;
   /** IANA timezone used to format dates consistently on server and client. */
   timezone?: string;
   accountHref?: string;
@@ -71,6 +73,7 @@ export function AdminShell({
   themeAction,
   locale,
   formatLocale,
+  headerSlot,
   timezone,
   accountHref,
   brand,
@@ -106,6 +109,7 @@ export function AdminShell({
               nextPath={nextPath}
               themeAction={themeAction}
               locale={locale}
+              headerSlot={headerSlot}
             />
             <div
               className={cn(

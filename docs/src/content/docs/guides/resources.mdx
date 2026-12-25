@@ -159,7 +159,8 @@ Declared filters render as a bar above the table: selects for `enum`,
 `relation`, and `boolean`, inputs for `text`, `number`, and `date`. Applying
 them submits a GET form, so the values stay in the URL and you can link to a
 filtered table (`?status=ACTIVE`). The server applies them; `relation` filters
-support many-to-one relations only, and `enum`/`text` compare exact values.
+support many-to-one and list relations (`some`), and `enum`/`text` compare
+exact values.
 Enum options come from the values in Prisma metadata; they are the same for all
 users. Relation options are loaded on the server for the current user and
 respect the active scope where that relation is scoped.

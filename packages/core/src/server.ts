@@ -238,9 +238,11 @@ export function buildListQuery(
     if (value === undefined) continue;
 
     if (field.kind === "object") {
-      // m2o: the filter arrives as an id and Prisma expects a relation condition.
-      // o2m/m2m no se filtran en v1.
-      if (!field.isList) where[filter.field] = { id: value };
+      // Relation filters receive related ids. To-one matches the relation;
+      // to-many requires at least one related row with that id.
+      where[filter.field] = field.isList
+        ? { some: { id: value } }
+        : { id: value };
       continue;
     }
 
@@ -1176,9 +1178,20 @@ export function formatPrismaError(
 // ---------------------------------------------------------------------------
 
 export interface ResolvedPolicy<TUser extends CurrentUser = CurrentUser> {
+  model: string;
   context: PolicyContext<TUser>;
   where: Record<string, unknown>;
   can: Record<string, PolicyPredicate<TUser>>;
+  canRecord: Partial<
+    Record<
+      "view" | "update" | "delete",
+      (
+        ctx: PolicyContext<TUser>,
+        record: Record<string, unknown>,
+      ) => boolean | Promise<boolean>
+    >
+  >;
+  authorize?: PoliciesDefinition<TUser>["authorize"];
 }
 
 export type PolicyResolution<TUser extends CurrentUser = CurrentUser> =
@@ -1218,7 +1231,7 @@ export async function resolvePolicy<TUser extends CurrentUser>(
 
   const context: PolicyContext<TUser> = { user, organizationId, roles };
   const scope = resourcePolicy.scope
-    ? resourcePolicy.scope(context)
+    ? await resourcePolicy.scope(context)
     : {};
 
   if (scope === null) return { ok: false, reason: "scope-denied" };
@@ -1226,9 +1239,12 @@ export async function resolvePolicy<TUser extends CurrentUser>(
   return {
     ok: true,
     policy: {
+      model: resource.model,
       context,
       where: scope,
       can: resourcePolicy.can ?? {},
+      canRecord: resourcePolicy.canRecord ?? {},
+      ...(policies.authorize ? { authorize: policies.authorize } : {}),
     },
   };
 }
@@ -1243,9 +1259,24 @@ export async function canPerform<TUser extends CurrentUser>(
   policy: ResolvedPolicy<TUser>,
   operation: string,
   values?: Record<string, unknown>,
+  record?: Record<string, unknown>,
 ): Promise<boolean> {
+  if (policy.authorize) {
+    const allowed = await policy.authorize({
+      user: policy.context.user,
+      organizationId: policy.context.organizationId,
+      roles: policy.context.roles,
+      resource: policy.model,
+      operation,
+      ...(values !== undefined ? { values } : {}),
+      ...(record !== undefined ? { record } : {}),
+    });
+    if (!allowed) return false;
+  }
   const predicate = policy.can[operation];
-  if (predicate) return Boolean(await predicate(policy.context, values));
+  if (predicate) {
+    return Boolean(await predicate(policy.context, values, record));
+  }
 
   if (operation === "create" && Object.keys(policy.where).length > 0) {
     return false;
@@ -1271,6 +1302,20 @@ export async function canRunAction<TUser extends CurrentUser>(
   if (!predicate) return false;
 
   return Boolean(await predicate(policy.context, values));
+}
+
+/** Checks an optional per-record predicate plus the operation predicate. */
+export async function canPerformRecord<TUser extends CurrentUser>(
+  policy: ResolvedPolicy<TUser>,
+  operation: "view" | "update" | "delete",
+  record: Record<string, unknown>,
+  values?: Record<string, unknown>,
+): Promise<boolean> {
+  const recordPredicate = policy.canRecord[operation];
+  if (recordPredicate && !(await recordPredicate(policy.context, record))) {
+    return false;
+  }
+  return canPerform(policy, operation, values, record);
 }
 
 /** Merges a policy scope into a query `where`. */
@@ -1625,6 +1670,7 @@ export interface RelationEditorData {
   orderBy?: string;
   searchable: string[];
   search: string;
+  childSearch: string;
   page: number;
   perPage: number;
   total: number;
@@ -2601,6 +2647,9 @@ export function createDashildRuntime<TUser extends CurrentUser>(
     }
 
     if (!found) return null;
+    if (!(await canPerformRecord(policy.policy, "view", found))) {
+      return null;
+    }
 
     const [row] = await sanitizeIncludedRelations([found], model, user);
     if (!row) return null;
@@ -3439,12 +3488,38 @@ export function createDashildRuntime<TUser extends CurrentUser>(
       editor.permissions?.[operation] ?? editor.permissions?.[canonical];
     if (configured) {
       const predicate = parentPolicy.can[configured];
-      return predicate ? Boolean(await predicate(parentPolicy.context)) : false;
+      let allowed = predicate
+        ? Boolean(await predicate(parentPolicy.context))
+        : false;
+      if (allowed && parentPolicy.authorize) {
+        allowed = Boolean(
+          await parentPolicy.authorize({
+            user: parentPolicy.context.user,
+            organizationId: parentPolicy.context.organizationId,
+            roles: parentPolicy.context.roles,
+            resource: parentPolicy.model,
+            operation: configured,
+          }),
+        );
+      }
+      return allowed;
     }
     const defaultKey = `relation.${canonical}`;
     const predicate = parentPolicy.can[defaultKey];
     if (predicate) {
-      return Boolean(await predicate(parentPolicy.context));
+      let allowed = Boolean(await predicate(parentPolicy.context));
+      if (allowed && parentPolicy.authorize) {
+        allowed = Boolean(
+          await parentPolicy.authorize({
+            user: parentPolicy.context.user,
+            organizationId: parentPolicy.context.organizationId,
+            roles: parentPolicy.context.roles,
+            resource: parentPolicy.model,
+            operation: canonical,
+          }),
+        );
+      }
+      return allowed;
     }
     return canPerform(parentPolicy, "update");
   }
@@ -3720,6 +3795,7 @@ export function createDashildRuntime<TUser extends CurrentUser>(
       ...(context.orderField ? { orderBy: context.orderField.name } : {}),
       searchable: editor.searchable ?? [],
       search: search ?? "",
+      childSearch: params.childSearch?.trim() ?? "",
       page,
       perPage,
       total,
@@ -3952,7 +4028,19 @@ export function createDashildRuntime<TUser extends CurrentUser>(
             const existingRow = await loadVisiblePivot(id);
             const normalized = normalizeEditorValues(values, "update");
             const finalValues = { ...existingRow, ...normalized.values };
-            if (!(await canPerform(pivotPolicy.policy, "update", finalValues))) {
+            if (
+              !(await canPerform(
+                pivotPolicy.policy,
+                "update",
+                finalValues,
+                existingRow,
+              )) ||
+              (pivotPolicy.policy.canRecord.update &&
+                !(await pivotPolicy.policy.canRecord.update(
+                  pivotPolicy.policy.context,
+                  existingRow,
+                )))
+            ) {
               throw new PolicyDeniedError(context.pivotModel.name);
             }
             const updated = (await pivotDelegate.update({
@@ -3972,7 +4060,14 @@ export function createDashildRuntime<TUser extends CurrentUser>(
           },
           async delete({ id }) {
             const existingRow = await loadVisiblePivot(id);
-            if (!(await canPerform(pivotPolicy.policy, "delete", existingRow))) {
+            if (
+              !(await canPerform(pivotPolicy.policy, "delete", undefined, existingRow)) ||
+              (pivotPolicy.policy.canRecord.delete &&
+                !(await pivotPolicy.policy.canRecord.delete(
+                  pivotPolicy.policy.context,
+                  existingRow,
+                )))
+            ) {
               throw new PolicyDeniedError(context.pivotModel.name);
             }
             await pivotDelegate.delete({
@@ -4351,9 +4446,35 @@ export function createDashildRuntime<TUser extends CurrentUser>(
 
     if (!parsed.ok) return { ok: false, fieldErrors: parsed.fieldErrors };
 
+    let existingRecord: Record<string, unknown> | undefined;
+    if (operation === "update") {
+      const existing = await delegate.findFirst({
+        where: scopedWhere(
+          client,
+          idFilter(idField, input.id as string),
+          resolved.policy,
+        ),
+      });
+      if (!existing) {
+        return { ok: false, message: translate(locale, "error.notFound") };
+      }
+      existingRecord = existing;
+    }
+
     // Authorize the final normalized values that will be persisted, after
     // hooks and structural normalization, not the raw payload.
-    if (!(await canPerform(resolved.policy, operation, parsed.values))) {
+    if (operation === "update" && existingRecord) {
+      if (
+        !(await canPerformRecord(
+          resolved.policy,
+          "update",
+          existingRecord,
+          parsed.values,
+        ))
+      ) {
+        return denied();
+      }
+    } else if (!(await canPerform(resolved.policy, operation, parsed.values))) {
       return denied();
     }
 
@@ -4401,7 +4522,19 @@ export function createDashildRuntime<TUser extends CurrentUser>(
 
     const resolved = await resolvePolicy(resource, options.policies, user);
     if (!resolved.ok) return denied();
-    if (!(await canPerform(resolved.policy, "delete"))) return denied();
+    const existing = await delegate.findFirst({
+      where: scopedWhere(
+        client,
+        idFilter(idField, input.id),
+        resolved.policy,
+      ),
+    });
+    if (!existing) {
+      return { ok: false, message: translate(locale, "error.notFound") };
+    }
+    if (!(await canPerformRecord(resolved.policy, "delete", existing))) {
+      return denied();
+    }
 
     const beforeDelete = options.hooks?.[resource.model]?.beforeDelete;
     if (beforeDelete) {

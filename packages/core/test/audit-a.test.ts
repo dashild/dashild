@@ -49,6 +49,7 @@ test("save authorizes the final value after hook transformation", async () => {
   const updates: unknown[] = [];
   const prisma = {
     customer: {
+      findFirst: async () => ({ id: "c1", name: "Ana", status: "allowed" }),
       update: async (args: unknown) => {
         updates.push(args);
         return {};

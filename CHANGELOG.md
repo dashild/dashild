@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.0-alpha.27 — 2026-12-25
+
+- DSH-E optional improvements:
+  - Dashboard-wide filters (`panel.dashboardFilters`, `WidgetContext.filters`) with normalized dateRange/text/select/boolean values and a shared GET filter bar.
+  - Persistent per-user widget preferences (`panel.widgetPreferences` load/save adapter, stable widget `id`, `applyWidgetPreferences`, native customize form via `widgetPreferencesAction` / generated `saveWidgetPreferences`).
+  - Generic server-rendered header slot (`panel.headerSlot`) for app components such as notification bells; no notification engine added.
+  - Advanced authorization: async `scope`, global `policies.authorize` adapter, per-record `canRecord.view/update/delete` predicates and record-aware `canPerform`/`canPerformRecord`.
+  - Relation scalability: o2m/m2m list relation filters (`some`), relation editor child candidate search support, widget polling via `refreshSeconds`.
+  - Additional languages can register catalogs with `registerLocaleMessages(locale, catalog, formatLocale?)`.
+- Tests for dashboard filters/widget preferences, async/record authorization, relation filters and locale registration; docs EN/ES updated.
+
 ## 0.1.0-alpha.26 — 2026-12-25
 
 - Native relation editor for explicit intermediate entities: `ResourceDefinition.relations` declares pivot model, child relation, editable fields (nullable/tri-state), ordering, search/pagination, per-operation permissions and domain handler key. Supports create/update/reorder/delete and attach/detach semantics.

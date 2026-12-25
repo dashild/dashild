@@ -148,6 +148,21 @@ const theme: ThemeMode =
 preferencia del usuario, así que la clase `dark` se aplica en el cliente tras
 hidratar.
 
+### Filtros y preferencias de widgets
+
+`panel.dashboardFilters` declara filtros GET compartidos por todos los widgets;
+`panel.widgetPreferences` es un adaptador opcional de servidor con `load` y
+`save` para preferencias por usuario `{ order, widths, hidden }` indexadas por
+el `id` estable del widget. La ruta generada expone `saveWidgetPreferences` en
+`widgetPreferencesAction` y muestra un formulario nativo de personalización.
+
+### Slot de cabecera
+
+`panel.headerSlot({ user, locale, formatLocale, db })` es un punto de extensión
+opcional renderizado en servidor en la cabecera del panel (campana de
+notificaciones u otro componente). Dashild solo aporta el slot; los datos y el
+comportamiento pertenecen a la aplicación y no es un motor de notificaciones.
+
 ## Celdas y campos
 
 Las celdas y los campos son componentes React registrados en el cliente:

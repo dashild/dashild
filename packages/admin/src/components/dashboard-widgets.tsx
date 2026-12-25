@@ -24,6 +24,7 @@ import { CellValue } from "./cell-value.js";
 import { CustomWidgetSlot } from "./custom-widget-slot.js";
 import { resolveIcon } from "./icon-map.js";
 import { WidgetChart } from "./widget-chart.js";
+import { WidgetRefresh } from "./widget-refresh.js";
 
 const WIDTH_CLASS: Record<DashboardWidget["width"], string> = {
   full: "md:col-span-2 xl:col-span-6",
@@ -64,7 +65,9 @@ export function DashboardWidgets({
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-6">
       {widgets.map((widget) => (
         <div key={widget.id} className={WIDTH_CLASS[widget.width]}>
-          <WidgetBlock widget={widget} locale={locale} />
+          <WidgetRefresh seconds={widget.refreshSeconds}>
+            <WidgetBlock widget={widget} locale={locale} />
+          </WidgetRefresh>
         </div>
       ))}
     </div>

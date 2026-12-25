@@ -28,6 +28,9 @@ import {
   type DashboardRuntime,
 } from "@dashild/core/server";
 
+import { parseDashboardFilters } from "./dashboard-filters.js";
+import { applyWidgetPreferences } from "./widgets.js";
+
 import { AdminShell } from "./components/admin-shell.js";
 import { DashboardHome } from "./components/dashboard-home.js";
 import { ResourceDetail } from "./components/resource-detail.js";
@@ -57,6 +60,7 @@ export interface AdminPageProps<TUser extends CurrentUser> {
   runAction: RunAction;
   relationAction?: RelationAction;
   relationMutationAction?: RelationMutationAction;
+  widgetPreferencesAction?: (formData: FormData) => Promise<void>;
   exportAction?: ExportAction;
   importAction?: ImportAction;
   /** A client component that mounts the app's icon registry. */
@@ -95,6 +99,7 @@ export async function AdminPage<TUser extends CurrentUser>({
   importAction,
   relationAction,
   relationMutationAction,
+  widgetPreferencesAction,
   IconProvider,
   params,
   searchParams,
@@ -136,6 +141,19 @@ export async function AdminPage<TUser extends CurrentUser>({
     typeof runtime.withLocale === "function"
       ? runtime.withLocale(locale, formatLocale)
       : runtime;
+  let headerSlot: ReactNode = null;
+  if (panel.headerSlot) {
+    try {
+      headerSlot = (await panel.headerSlot({
+        user,
+        locale,
+        formatLocale,
+        db: requestRuntime.client(user),
+      })) as ReactNode;
+    } catch (error) {
+      console.error("[dashild] header slot failed", error);
+    }
+  }
   const pageEntries: {
     definition: PageDefinition;
     visible: boolean;
@@ -155,16 +173,33 @@ export async function AdminPage<TUser extends CurrentUser>({
   if (slug && !resource && !page) notFound();
   if (page && second) notFound();
 
-  const widgets =
-    !resource && !page
-      ? await loadDashboardWidgets(
-          panel.widgets ?? [],
-          runtime,
-          user,
-          locale,
-          formatLocale,
-        )
-      : [];
+  const dashboardFilters = panel.dashboardFilters ?? [];
+  const filterValues = parseDashboardFilters(dashboardFilters, raw);
+  let widgetPreferences = null;
+  if (!resource && !page && panel.widgetPreferences) {
+    try {
+      widgetPreferences = await panel.widgetPreferences.load({
+        user,
+        db: requestRuntime.client(user),
+      });
+    } catch (error) {
+      console.error("[dashild] widget preferences failed to load", error);
+      widgetPreferences = null;
+    }
+  }
+  let widgetCatalog: DashboardWidget[] = [];
+  let widgets: DashboardWidget[] = [];
+  if (!resource && !page) {
+    widgetCatalog = await loadDashboardWidgets(
+      panel.widgets ?? [],
+      requestRuntime,
+      user,
+      locale,
+      formatLocale,
+      filterValues,
+    );
+    widgets = applyWidgetPreferences(widgetCatalog, widgetPreferences);
+  }
   const section = page
     ? resolveLocalized(page.label, locale)
     : !resource
@@ -334,6 +369,7 @@ export async function AdminPage<TUser extends CurrentUser>({
         locale={locale}
         formatLocale={formatLocale}
         timezone={panel.timezone}
+        headerSlot={headerSlot}
         accountHref={accountHref}
         brand={panel.brand}
       >
@@ -343,6 +379,11 @@ export async function AdminPage<TUser extends CurrentUser>({
           <DashboardHome
             resources={panel.resources}
             widgets={widgets}
+            widgetCatalog={widgetCatalog}
+            widgetPreferences={widgetPreferences}
+            widgetPreferencesAction={widgetPreferencesAction}
+            filters={dashboardFilters}
+            filterValues={filterValues}
             path={panel.path}
             locale={locale}
             home={panel.home}
@@ -418,6 +459,7 @@ async function loadDashboardWidgets<TUser extends CurrentUser>(
   user: TUser,
   locale: Locale,
   formatLocale: string,
+  filters: Record<string, string>,
 ): Promise<DashboardWidget[]> {
   if (definitions.length === 0) return [];
 
@@ -430,7 +472,10 @@ async function loadDashboardWidgets<TUser extends CurrentUser>(
 
   for (const [index, definition] of ordered.entries()) {
     const base = {
-      id: `${definition.type}-${index}`,
+      id: definition.id ?? `${definition.type}-${index}`,
+      ...(definition.refreshSeconds !== undefined
+        ? { refreshSeconds: definition.refreshSeconds }
+        : {}),
       title: definition.title
         ? resolveLocalized(definition.title, locale)
         : undefined,
@@ -452,13 +497,13 @@ async function loadDashboardWidgets<TUser extends CurrentUser>(
       }
 
       if (definition.type === "stats") {
-        const items = await definition.data({ user, db, locale, formatLocale, now });
+        const items = await definition.data({ user, db, locale, formatLocale, filters, now });
         widgets.push({ ...base, type: "stats", items });
         continue;
       }
 
       if (definition.type === "chart") {
-        const data = await definition.data({ user, db, locale, formatLocale, now });
+        const data = await definition.data({ user, db, locale, formatLocale, filters, now });
         widgets.push({
           ...base,
           type: "chart",
@@ -470,13 +515,13 @@ async function loadDashboardWidgets<TUser extends CurrentUser>(
 
       if (definition.type === "custom") {
         if (definition.render) {
-          const content = await definition.render({ user, db, locale, formatLocale, now });
+          const content = await definition.render({ user, db, locale, formatLocale, filters, now });
           widgets.push({ ...base, type: "custom", content });
           continue;
         }
         if (definition.component) {
           const data = definition.data
-            ? await definition.data({ user, db, locale, formatLocale, now })
+            ? await definition.data({ user, db, locale, formatLocale, filters, now })
             : {};
           widgets.push({
             ...base,
@@ -491,7 +536,7 @@ async function loadDashboardWidgets<TUser extends CurrentUser>(
         );
       }
 
-      const rows = await definition.data({ user, db, locale, formatLocale, now });
+      const rows = await definition.data({ user, db, locale, formatLocale, filters, now });
       widgets.push({
         ...base,
         type: "table",
@@ -802,6 +847,7 @@ async function ResourceViewPage<TUser extends CurrentUser>({
         relationEditors.push(
           await runtime.relationEditor(resource, id, editor.relation, user, {
             search: param(raw[`re_${editor.relation}_q`]),
+            childSearch: param(raw[`re_${editor.relation}_child`]),
             page: param(raw[`re_${editor.relation}_page`]),
           }),
         );

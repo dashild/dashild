@@ -28,7 +28,7 @@ function fallbackCountry(
   const allowed = new Set(options.map((option) => option.value));
   const configured = field.defaultCountry?.trim().toUpperCase();
   if (configured && allowed.has(configured)) return configured;
-  const localeCountry = locale === "es" ? "ES" : "US";
+  const localeCountry = (locale?.split("-")[0] ?? "en") === "es" ? "ES" : "US";
   if (allowed.has(localeCountry)) return localeCountry;
   return options[0]?.value ?? "";
 }

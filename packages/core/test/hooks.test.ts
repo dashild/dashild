@@ -77,8 +77,11 @@ function fakeRuntime() {
         calls.push({ op: "delete", where: args.where });
         return {};
       },
-      async findFirst() {
-        return null;
+      async findFirst(args: { where?: { AND?: Array<{ id?: string }>; id?: string } }) {
+        const id =
+          args?.where?.id ??
+          args?.where?.AND?.find((entry) => typeof entry.id === "string")?.id;
+        return id === "c1" || id === "locked" ? { id } : null;
       },
     },
   };
