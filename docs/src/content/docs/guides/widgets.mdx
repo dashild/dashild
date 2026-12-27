@@ -157,7 +157,8 @@ export const ordersChartWidget = defineWidget({
 
 - `chart`: `line`, `area`, `bar`, `pie`, or `doughnut`.
 - `labels`: one label per data point.
-- `datasets`: each dataset has a `label`, a `data` array, and an optional
+- `datasets`: each dataset has a `label` (a string or `LocalizedText` map
+  resolved with the active panel locale), a `data` array, and an optional
   `color`. Without a color, the theme's chart palette is used.
 - Pie and doughnut charts use the first dataset; each label becomes a slice.
 
@@ -228,6 +229,7 @@ are no rows.
 | `user` | The signed-in user (`id`, `email`, `name`, `organizationId`, `roles`) |
 | `locale` | `en` or `es` |
 | `formatLocale` | Regional BCP 47 locale for Intl formatting |
+| `filters` | Normalized dashboard-wide filter values declared in `panel.dashboardFilters` |
 | `now` | A stable `Date` for ranges such as “the last 30 days” |
 
 `db` is typed as `unknown` because core does not depend on a generated Prisma
@@ -247,9 +249,11 @@ canView: ({ user }) => user.roles?.includes("ADMIN") ?? false,
 It is a UI convenience, not a security boundary. The scope on `db` is the
 security boundary.
 
-Widget `title`, `description`, `empty` and `StatWidgetItem` labels/descriptions
-accept `LocalizedText` (`string` or `{ en, es }`), as do table-widget column
-labels. Resolution follows the active `locale`.
+Widget `title`, `description`, `empty`, `StatWidgetItem`
+labels/descriptions, table-widget column labels, and chart dataset labels accept
+`LocalizedText` (`string` or `{ en, es }`); resolution follows the active
+`locale`. Chart dataset labels are also used for the legend and the accessible
+data table.
 
 ## Layout
 
@@ -267,16 +271,52 @@ labels. Resolution follows the active `locale`.
 
 Declare shared filters in `panel.dashboardFilters` (`dateRange`, `text`,
 `select` or `boolean`); values are normalized into `WidgetContext.filters` (for
-`dateRange`, `${field}From`, `${field}To` and `${field} = "from..to"`).
+`dateRange`, `${field}From`, `${field}To` and `${field} = "from..to"`). The
+dashboard renders one GET filter bar shared by all widgets.
+
 `panel.widgetPreferences` can load/save per-user `order`, `widths` and `hidden`
-ids; when `widgetPreferencesAction` is wired (generated routes do it), the
-dashboard exposes a native customize form. `applyWidgetPreferences` is exported
-for custom dashboards.
+ids. Use the built-in safe per-user JSON field helper for the common case:
+
+```ts
+import { definePanel, jsonFieldWidgetPreferences } from "@dashild/core";
+
+export const panel = definePanel({
+  // ...
+  widgetPreferences: jsonFieldWidgetPreferences({
+    model: "User",
+    field: "dashboardPreferences",
+  }),
+});
+```
+
+The runtime executes this helper against its base Prisma client and forces
+`where: { [userField]: user.id }` (`userField` defaults to `"id"`, useful for a
+separate row keyed by `userId`). Adapters never receive an unconstrained Prisma
+client, so any panel role can persist its own preferences without broadening its
+resource policies. A custom load/save adapter receives the policy-scoped
+`{ user, db, preferences }` context as before; use the JSON-field helper when
+preferences live outside resource policies.
+
+When `widgetPreferencesAction` is wired (generated routes do it), the dashboard
+exposes a native customize form with accessible success/error feedback. The
+action may return `WidgetPreferencesSaveResult` (`{ ok, message? }`); a legacy
+`void` action is treated as success, and thrown errors become a generic error.
+Generated `saveWidgetPreferences` returns the typed result. The action and form
+use `status`/`alert` live regions, so saved and rejected layouts are announced.
+`applyWidgetPreferences` and `normalizeWidgetPreferences` are exported for
+custom dashboards.
+
+## Accessibility
+
+Chart widgets render with a localized `role="img"` summary and an expandable
+“Chart data” table fallback (caption, `scope="col"`, `scope="row"`). Table
+widgets emit a caption and scoped row/column headers, so screen readers can
+navigate both built-in widget types. Dashboard preferences feedback is exposed
+through `role="status"`/`role="alert"` live regions.
 
 ## Limits in this alpha
 
-- Widgets load on every dashboard request; there is no polling or lazy loading.
-- Dashboard-wide filters are not available yet; query the range inside `data()`.
+- Widgets load on every dashboard request; use `refreshSeconds` for polling.
 - A widget error shows a generic “could not be loaded” card and logs the error on
   the server, so one broken widget does not take down the dashboard.
 

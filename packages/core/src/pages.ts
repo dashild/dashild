@@ -2,8 +2,10 @@ import type { Locale, LocalizedText } from "./messages.js";
 import type { CurrentUser, PanelDefinition } from "./index.js";
 
 /** Context passed to a custom page's server-side renderer. */
-export interface PageRenderContext {
-  user: CurrentUser;
+export interface PageRenderContext<
+  TUser extends CurrentUser = CurrentUser,
+> {
+  user: TUser;
   locale: Locale;
   /** Regional locale for Intl formatting (numbers, dates, currencies). */
   formatLocale: string;
@@ -16,8 +18,10 @@ export interface PageRenderContext {
 }
 
 /** Context used to decide whether a page is visible and reachable. */
-export interface PageAuthorizationContext {
-  user: CurrentUser;
+export interface PageAuthorizationContext<
+  TUser extends CurrentUser = CurrentUser,
+> {
+  user: TUser;
   locale: Locale;
 }
 
@@ -29,7 +33,9 @@ export interface PageAuthorizationContext {
  * called only after authentication and `canView` succeed; a denied or unknown
  * slug resolves to Next's `notFound()`.
  */
-export interface PageDefinition {
+export interface PageDefinition<
+  TUser extends CurrentUser = CurrentUser,
+> {
   /** URL segment under `panel.path`; must be unique across resources and pages. */
   slug: string;
   /** Sidebar and page title label. */
@@ -43,13 +49,17 @@ export interface PageDefinition {
    * and to reject direct requests to its URL. Defaults to allowing any signed-in
    * user.
    */
-  canView?: (context: PageAuthorizationContext) => boolean | Promise<boolean>;
+  canView?: (
+    context: PageAuthorizationContext<TUser>,
+  ) => boolean | Promise<boolean>;
   /** Server renderer. It may load data and return Server Components. */
-  render: (context: PageRenderContext) => unknown | Promise<unknown>;
+  render: (context: PageRenderContext<TUser>) => unknown | Promise<unknown>;
 }
 
 /** Declares a custom panel page. Identity function: only types at runtime. */
-export function definePage(definition: PageDefinition): PageDefinition {
+export function definePage<TUser extends CurrentUser = CurrentUser>(
+  definition: PageDefinition<TUser>,
+): PageDefinition<TUser> {
   return definition;
 }
 
@@ -57,8 +67,10 @@ export function definePage(definition: PageDefinition): PageDefinition {
  * Fails fast when a resource and a page (or two entries) claim the same slug,
  * instead of silently shadowing one of them.
  */
-export function assertUniquePanelSlugs(
-  panel: Pick<PanelDefinition, "resources" | "pages">,
+export function assertUniquePanelSlugs<
+  TUser extends CurrentUser = CurrentUser,
+>(
+  panel: Pick<PanelDefinition<TUser>, "resources" | "pages">,
 ): void {
   const seen = new Map<string, string>();
 

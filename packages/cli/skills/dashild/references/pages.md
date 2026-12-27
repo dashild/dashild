@@ -28,6 +28,10 @@ Register it in `panel.ts` under `pages: [calendarPage]` (separate from
 
 ## Contract
 
+- `PageDefinition<TUser>`, `PageRenderContext<TUser>` and
+  `PageAuthorizationContext<TUser>` preserve an extended `CurrentUser`; call
+  `definePage<AppUser>({...})` / `definePanel<AppUser>({...})` when `canView` or
+  `render` needs app-only user fields. The default is `CurrentUser`.
 - `slug` is one URL segment under `panel.path` (`/admin/<slug>`).
 - `label`, `icon`, `group`, `order` feed the sidebar; pages share resource
   groups and merge with Dashboard/resources in the same group.
@@ -63,8 +67,10 @@ export async function updateClinicSettings(formData: FormData) {
 
 ## Form helpers
 
-Use `defineFormPage` / `PageForm` from `@dashild/admin` for settings and
-singleton forms instead of hand-writing markup. The action receives `FormData`
+Use `defineFormPage<TUser>` / `PageForm` from `@dashild/admin` for settings and
+singleton forms instead of hand-writing markup. `defineFormPage<TUser>` returns a
+typed `PageDefinition<TUser>` and passes that user through `canView`/`load`. The
+action receives `FormData`
 and must authorize on the server; it may return `void`, redirect, or
 `SaveResult` for field/root errors and success feedback. `defineFormPage`
 resolves options for common fields (`locale`, `timezone`, `country`, `phone`)

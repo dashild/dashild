@@ -157,7 +157,8 @@ export const ordersChartWidget = defineWidget({
 
 - `chart`: `line`, `area`, `bar`, `pie` o `doughnut`.
 - `labels`: una etiqueta por punto de datos.
-- `datasets`: cada dataset tiene `label`, un array `data` y un `color`
+- `datasets`: cada dataset tiene `label` (cadena o mapa `LocalizedText`
+  resuelto con el locale activo del panel), un array `data` y un `color`
   opcional. Sin color se usa la paleta de gráficos del tema.
 - Los gráficos de tarta y dona usan el primer dataset; cada etiqueta es un
   sector.
@@ -251,10 +252,11 @@ canView: ({ user }) => user.roles?.includes("ADMIN") ?? false,
 Es una comodidad de UI, no una frontera de seguridad. El scope de `db` es la
 frontera.
 
-El título, la descripción, `empty` y las etiquetas/descripciones de
-`StatWidgetItem` de un widget aceptan `LocalizedText` (`string` o `{ en, es }`),
-igual que las etiquetas de columna de los widgets de tabla. La resolución sigue
-el `locale` activo.
+El título, la descripción, `empty`, las etiquetas/descripciones de
+`StatWidgetItem`, las etiquetas de columna de los widgets de tabla y las
+etiquetas de dataset de los gráficos aceptan `LocalizedText` (`string` o
+`{ en, es }`); la resolución sigue el `locale` activo. Las etiquetas de dataset
+también alimentan la leyenda y la tabla de datos accesible.
 
 ## Layout
 
@@ -270,16 +272,55 @@ el `locale` activo.
 Declara filtros compartidos en `panel.dashboardFilters` (`dateRange`, `text`,
 `select` o `boolean`); los valores se normalizan en `WidgetContext.filters`
 (para `dateRange`: `${field}From`, `${field}To` y `${field} = "desde..hasta"`).
+El dashboard muestra una barra GET compartida por todos los widgets.
+
 `panel.widgetPreferences` permite cargar/guardar por usuario `order`, `widths`
-y `hidden`; si se conecta `widgetPreferencesAction` (las rutas generadas lo
-hacen), el dashboard muestra un formulario nativo de personalización.
+y `hidden`. Para el caso común de un campo JSON por usuario usa el helper seguro
+integrado:
+
+```ts
+import { definePanel, jsonFieldWidgetPreferences } from "@dashild/core";
+
+export const panel = definePanel({
+  // ...
+  widgetPreferences: jsonFieldWidgetPreferences({
+    model: "User",
+    field: "dashboardPreferences",
+  }),
+});
+```
+
+El runtime ejecuta este helper contra su cliente Prisma base e impone
+`where: { [userField]: user.id }` (`userField` vale `"id"` por defecto, útil
+para una fila separada indexada por `userId`). Los adaptadores nunca reciben un
+cliente Prisma sin restricciones, así que cualquier rol del panel puede
+persistir sus propias preferencias sin ampliar sus políticas de recurso. Un
+adaptador load/save propio recibe el contexto `{ user, db, preferences }` con
+`db` scopeado por políticas como antes; usa el helper de campo JSON cuando las
+preferencias vivan fuera de las políticas de recurso.
+
+Cuando se conecta `widgetPreferencesAction` (las rutas generadas lo hacen), el
+dashboard muestra un formulario nativo de personalización con feedback
+accesible de éxito/error. La acción puede devolver
+`WidgetPreferencesSaveResult` (`{ ok, message? }`); una acción antigua que
+devuelva `void` se trata como éxito, y un error lanzado muestra el mensaje
+genérico. El `saveWidgetPreferences` generado devuelve el resultado tipado y el
+formulario anuncia guardado/rechazo con regiones `status`/`alert`.
+`applyWidgetPreferences` y `normalizeWidgetPreferences` se exportan para
+dashboards propios.
+
+## Accesibilidad
+
+Los widgets de gráfico renderizan un resumen localizado con `role="img"` y una
+tabla de datos expandible como alternativa (caption, `scope="col"`,
+`scope="row"`). Los widgets de tabla emiten caption y cabeceras con scope para
+que los lectores de pantalla naveguen ambos tipos integrados. El feedback de
+preferencias usa regiones en vivo `role="status"`/`role="alert"`.
 
 ## Límites en esta alpha
 
-- Los widgets cargan en cada petición del dashboard; no hay polling ni lazy
-  loading.
-- No hay filtros globales del dashboard todavía; consulta el rango dentro de
-  `data()`.
+- Los widgets cargan en cada petición del dashboard; usa `refreshSeconds` para
+  polling.
 - Un error de un widget muestra una tarjeta genérica de “no se pudo cargar” y
   registra el error en el servidor, así que un widget roto no tumba el dashboard.
 

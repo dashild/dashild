@@ -16,7 +16,7 @@ export interface FormPageOptions<TUser extends CurrentUser = CurrentUser> {
   label: LocalizedText;
   icon?: string;
   group?: LocalizedText;
-  canView?: PageDefinition["canView"];
+  canView?: PageDefinition<TUser>["canView"];
   fields: FieldDefinition[];
   /** Server Action receiving the form data; authorize it on the server. */
   action: (formData: FormData) => unknown | Promise<unknown>;
@@ -24,7 +24,7 @@ export interface FormPageOptions<TUser extends CurrentUser = CurrentUser> {
   defaultValues?: Record<string, unknown>;
   /** Optional server loader for singleton defaults. */
   load?: (
-    context: PageRenderContext,
+    context: PageRenderContext<TUser>,
   ) =>
     | Record<string, unknown>
     | null
@@ -42,7 +42,7 @@ export interface FormPageOptions<TUser extends CurrentUser = CurrentUser> {
  */
 export function defineFormPage<TUser extends CurrentUser = CurrentUser>(
   options: FormPageOptions<TUser>,
-): PageDefinition {
+): PageDefinition<TUser> {
   return {
     slug: options.slug,
     label: options.label,

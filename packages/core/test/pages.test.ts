@@ -88,3 +88,26 @@ test("panel slugs are unique across resources and pages", () => {
   });
   assert.throws(() => assertUniquePanelSlugs(nested), /invalid panel slug/);
 });
+
+test("page definitions preserve an extended CurrentUser type", () => {
+  interface AppUser extends CurrentUser {
+    permissions: string[];
+    role: string | null;
+  }
+
+  const page = definePage<AppUser>({
+    slug: "reports",
+    label: { en: "Reports", es: "Informes" },
+    canView: ({ user }) => user.permissions.includes("report.view"),
+    render: ({ user }) => user.role ?? user.permissions.length,
+  });
+
+  const panel = definePanel<AppUser>({
+    title: "Admin",
+    path: "/admin",
+    resources: [],
+    pages: [page],
+    auth: { getCurrentUser: async () => null },
+  });
+  assert.doesNotThrow(() => assertUniquePanelSlugs(panel));
+});

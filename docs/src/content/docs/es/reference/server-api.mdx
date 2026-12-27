@@ -51,6 +51,8 @@ export const runtime = createDashildRuntime({
 | `relationMutation(input, user)` | Ejecuta un plan de mutación de relación en una transacción con handlers de dominio, autorización del writer y rollback efectivo. |
 | `relationImportCsv(parent, id, relation, csv, user)` | Importa filas del pivote por el contrato de mutación de relaciones (todo o nada). |
 | `client(user)` | Cliente Prisma fail-closed con scope de políticas y predicados por operación; tipado `unknown`. |
+| `loadWidgetPreferences(user, adapter)` | Carga/sanea `panel.widgetPreferences`; ejecuta `jsonFieldWidgetPreferences` con un `where` de usuario forzado. |
+| `saveWidgetPreferences(user, adapter, preferences)` | Guarda/sanea preferencias de widgets; ejecuta adaptadores de campo JSON sin exponer un cliente base. |
 | `withLocale(locale, formatLocale?)` | Vista ligera del runtime ligada a una petición; comparte Prisma, metadatos, recursos, políticas, acciones y hooks. |
 
 Usa `runtime.withLocale(locale, formatLocale?)` para idioma por petición sin
@@ -64,6 +66,29 @@ Haz el cast una vez en el código de la app:
 ```ts
 const client = runtime.client(user) as typeof prisma;
 ```
+
+## Preferencias de widgets
+
+Los adaptadores propios de `panel.widgetPreferences` reciben
+`{ user, db, preferences }` con el cliente `db` scopeado por políticas. Para
+campos JSON por usuario, el runtime ejecuta el helper seguro contra su cliente
+Prisma base sin entregar un cliente sin restricciones al adaptador:
+
+```ts
+import { jsonFieldWidgetPreferences } from "@dashild/core";
+
+const preferences = jsonFieldWidgetPreferences({
+  model: "User",
+  field: "dashboardPreferences",
+});
+```
+
+Impone `where: { [userField]: user.id }` (`userField` vale `"id"` por defecto),
+así que los roles normales del panel pueden leer y guardar sus propias
+preferencias sin debilitar las políticas de recurso. `normalizeWidgetPreferences`
+sanea los valores guardados/enviados. La acción de guardado puede devolver
+`WidgetPreferencesSaveResult` (`{ ok, message? }`) para mostrar feedback
+accesible; `void` sigue aceptándose en acciones antiguas.
 
 ## Políticas
 
@@ -123,8 +148,12 @@ de formulario localizadas y filtros de fecha; `runAction` valida y normaliza los
 de acción declarados con `parseActionInput` antes de llamar al handler. `DashboardRuntimeOptions`, `DashboardRuntime`,
 `ResolvedPolicy`, `PolicyResolution`, `NormalizedListParams`, `ListQuery`,
 `FormOption` (con `group` opcional para agrupar listas largas),
-`RelationManagerData`, `RelationActionInput`, `RuntimeSaveResult` y `WriteError`
-se exportan desde el mismo entry point.
+`RelationManagerData`, `RelationActionInput`, `RuntimeSaveResult`,
+`WidgetPreferencesContext`, `WidgetPreferencesAdapter<TUser>`,
+`WidgetPreferencesSaveResult` y `WriteError` se exportan desde el mismo entry
+point. `PageDefinition<TUser>`, `PageRenderContext<TUser>` y
+`PageAuthorizationContext<TUser>` conservan un `CurrentUser` extendido;
+`ChartDataset.label` acepta `LocalizedText`.
 
 `@dashild/core` exporta helpers de campos comunes (`commonFieldOptions`,
 `commonFieldOptionsFor`, `actionFormOptions`, `resolveFormFieldOptions`,

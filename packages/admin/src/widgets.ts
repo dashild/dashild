@@ -1,11 +1,14 @@
-import type {
-  ChartData,
-  ChartType,
-  ColumnDefinition,
-  MobileCardLayout,
-  StatWidgetItem,
-  WidgetPreferences,
-  WidgetWidth,
+import {
+  resolveLocalized,
+  translate,
+  type ChartData,
+  type ChartType,
+  type ColumnDefinition,
+  type Locale,
+  type MobileCardLayout,
+  type StatWidgetItem,
+  type WidgetPreferences,
+  type WidgetWidth,
 } from "@dashild/core";
 
 /**
@@ -63,6 +66,30 @@ export type DashboardWidget =
   | DashboardTableWidget
   | DashboardCustomWidget
   | DashboardWidgetError;
+
+/** Chart data with dataset labels resolved for the active UI language. */
+export interface ResolvedChartData {
+  labels: string[];
+  datasets: Array<{ label: string; data: number[]; color?: string }>;
+}
+
+/** Resolves localized dataset labels before the client chart renders them. */
+export function resolveChartData(
+  data: ChartData,
+  locale?: Locale,
+): ResolvedChartData {
+  return {
+    labels: data.labels,
+    datasets: data.datasets.map((dataset, index) => ({
+      ...dataset,
+      label: resolveLocalized(
+        dataset.label,
+        locale,
+        translate(locale, "widget.series", { number: index + 1 }),
+      ),
+    })),
+  };
+}
 
 /** Applies persisted per-user order, width and visibility to loaded widgets. */
 export function applyWidgetPreferences(

@@ -66,3 +66,19 @@ test("applyWidgetPreferences orders, resizes and hides widgets by stable id", ()
   );
   assert.equal(applyWidgetPreferences(widgets, null), widgets);
 });
+
+test("resolveChartData resolves localized dataset labels", async () => {
+  const { resolveChartData } = await import("../src/widgets.js");
+  const resolved = resolveChartData(
+    {
+      labels: ["Jan"],
+      datasets: [
+        { label: { en: "Bookings", es: "Reservas" }, data: [1] },
+        { label: {}, data: [2] },
+      ],
+    },
+    "es",
+  );
+  assert.equal(resolved.datasets[0]?.label, "Reservas");
+  assert.equal(resolved.datasets[1]?.label, "Serie 2");
+});

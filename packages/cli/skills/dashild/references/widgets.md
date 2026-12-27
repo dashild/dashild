@@ -65,7 +65,11 @@ export const ordersChartWidget = defineWidget({
 ```
 
 `chart` is `line`, `area`, `bar`, `pie` or `doughnut`. Pie/doughnut use the first
-dataset. A dataset `color` is optional; omit it to use the palette.
+dataset. A dataset `color` is optional; omit it to use the palette. Dataset
+`label` accepts `LocalizedText` (`string | { en, es }`) and is resolved with the
+active panel locale for legends and the accessible chart data table. Chart
+widgets expose a localized `role="img"` summary plus an expandable data table;
+table widgets emit a caption and scoped row/column headers.
 
 **Table** returns columns and rows:
 
@@ -93,17 +97,46 @@ Columns use resource formats (`text`, `number`, `currency`, `date`, `datetime`,
 
 ## Context and security
 
-`data({ db, user, locale, now })`:
+`data({ db, user, locale, formatLocale, filters, now })`:
 
 - `db` is Prisma extended with the user's policy scope. It is `unknown`; cast it
   to the delegates you use, exactly like an action handler. Never import Prisma
   directly for tenant data.
 - `user` is the generic `CurrentUser` (cast for custom fields).
+- `formatLocale` is the regional BCP 47 locale for `Intl` formatting.
+- `filters` contains normalized values declared in `panel.dashboardFilters`.
 - `now` is stable for ranges.
 
 `canView: ({ user }) => boolean` hides a widget before `data()` runs. It is UI
 only; the scope on `db` is the security boundary. A thrown error becomes a
 generic “could not be loaded” card and is logged server-side.
+
+## Dashboard filters and preferences
+
+`panel.dashboardFilters` declares shared filters (`dateRange`, `text`, `select`,
+`boolean`). For per-user `order`/`widths`/`hidden`, prefer the safe JSON-field
+helper instead of passing an unconstrained base client:
+
+```ts
+import { definePanel, jsonFieldWidgetPreferences } from "@dashild/core";
+
+export const panel = definePanel({
+  // ...
+  widgetPreferences: jsonFieldWidgetPreferences({
+    model: "User",
+    field: "dashboardPreferences",
+  }),
+});
+```
+
+The runtime executes it against its base Prisma client and enforces
+`where: { [userField]: user.id }` (`userField` defaults to `"id"`), so every
+role can save its own row without receiving a raw client. Custom adapters
+receive the policy-scoped `{ user, db, preferences }` context.
+`widgetPreferencesAction` may return `WidgetPreferencesSaveResult`
+(`{ ok, message? }`); the customize form shows accessible status/alert feedback.
+Legacy `void` actions are treated as success. `applyWidgetPreferences` and
+`normalizeWidgetPreferences` are exported.
 
 ## Layout
 

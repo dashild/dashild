@@ -381,23 +381,47 @@ export interface DashboardFilterDefinition {
   defaultValue?: string;
 }
 
-export interface PanelHeaderContext {
-  user: CurrentUser;
+export interface PanelHeaderContext<
+  TUser extends CurrentUser = CurrentUser,
+> {
+  user: TUser;
   locale: Locale;
   formatLocale: string;
   db: unknown;
 }
 
-export interface WidgetPreferencesAdapter {
-  load: (context: {
-    user: CurrentUser;
-    db: unknown;
-  }) => WidgetPreferences | null | Promise<WidgetPreferences | null>;
-  save?: (context: {
-    user: CurrentUser;
-    db: unknown;
-    preferences: WidgetPreferences;
-  }) => void | Promise<void>;
+export interface WidgetPreferencesContext<
+  TUser extends CurrentUser = CurrentUser,
+> {
+  user: TUser;
+  /** Policy-scoped runtime client. */
+  db: unknown;
+}
+
+export interface WidgetPreferencesJsonFieldStore {
+  model: string;
+  field: string;
+  /** Field matched to `user.id`; defaults to `"id"`. */
+  userField: string;
+}
+
+export interface WidgetPreferencesAdapter<
+  TUser extends CurrentUser = CurrentUser,
+> {
+  load: (
+    context: WidgetPreferencesContext<TUser>,
+  ) => WidgetPreferences | null | Promise<WidgetPreferences | null>;
+  save?: (
+    context: WidgetPreferencesContext<TUser> & {
+      preferences: WidgetPreferences;
+    },
+  ) => void | Promise<void>;
+  /**
+   * Internal descriptor set by `jsonFieldWidgetPreferences`. The runtime
+   * executes the user-scoped query itself; adapters do not receive a base
+   * Prisma client.
+   */
+  jsonField?: WidgetPreferencesJsonFieldStore;
 }
 
 export interface PanelDefinition<TUser extends CurrentUser = CurrentUser> {
@@ -425,9 +449,9 @@ export interface PanelDefinition<TUser extends CurrentUser = CurrentUser> {
   /** Dashboard-wide filters shared with widgets through WidgetContext.filters. */
   dashboardFilters?: DashboardFilterDefinition[];
   /** Optional per-user widget order/width/visibility persistence adapter. */
-  widgetPreferences?: WidgetPreferencesAdapter;
+  widgetPreferences?: WidgetPreferencesAdapter<TUser>;
   /** Optional server-rendered header slot (for example a notification bell). */
-  headerSlot?: (context: PanelHeaderContext) => unknown | Promise<unknown>;
+  headerSlot?: (context: PanelHeaderContext<TUser>) => unknown | Promise<unknown>;
   /** Maximum content width, like Filament. */
   maxContentWidth?: "sm" | "md" | "lg" | "xl" | "full";
   resources: ResourceDefinition[];
@@ -440,7 +464,7 @@ export interface PanelDefinition<TUser extends CurrentUser = CurrentUser> {
    * Custom pages rendered in the panel shell beside resources. Like widgets,
    * a page carries server-only functions (`canView`, `render`).
    */
-  pages?: PageDefinition[];
+  pages?: PageDefinition<TUser>[];
   auth: PanelAuth<TUser>;
 }
 

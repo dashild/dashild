@@ -46,6 +46,7 @@ import type {
   RelationMutationAction,
   RunAction,
   SaveAction,
+  WidgetPreferencesAction,
 } from "./types.js";
 import type { DashboardWidget } from "./widgets.js";
 
@@ -60,7 +61,7 @@ export interface AdminPageProps<TUser extends CurrentUser> {
   runAction: RunAction;
   relationAction?: RelationAction;
   relationMutationAction?: RelationMutationAction;
-  widgetPreferencesAction?: (formData: FormData) => Promise<void>;
+  widgetPreferencesAction?: WidgetPreferencesAction;
   exportAction?: ExportAction;
   importAction?: ImportAction;
   /** A client component that mounts the app's icon registry. */
@@ -155,7 +156,7 @@ export async function AdminPage<TUser extends CurrentUser>({
     }
   }
   const pageEntries: {
-    definition: PageDefinition;
+    definition: PageDefinition<TUser>;
     visible: boolean;
   }[] = [];
   for (const definition of panel.pages ?? []) {
@@ -178,10 +179,10 @@ export async function AdminPage<TUser extends CurrentUser>({
   let widgetPreferences = null;
   if (!resource && !page && panel.widgetPreferences) {
     try {
-      widgetPreferences = await panel.widgetPreferences.load({
+      widgetPreferences = await requestRuntime.loadWidgetPreferences(
         user,
-        db: requestRuntime.client(user),
-      });
+        panel.widgetPreferences,
+      );
     } catch (error) {
       console.error("[dashild] widget preferences failed to load", error);
       widgetPreferences = null;

@@ -149,8 +149,15 @@ user's preference, so the `dark` class is applied on the client after hydration.
 `panel.dashboardFilters` declares GET filters shared by all widgets;
 `panel.widgetPreferences` is an optional server adapter with `load` and `save`
 for per-user `{ order, widths, hidden }` widget preferences keyed by stable
-widget `id`. The generated route exposes `saveWidgetPreferences` as
-`widgetPreferencesAction`, rendering a native customize form on the dashboard.
+widget `id`. Use `jsonFieldWidgetPreferences({ model: "User", field: "dashboardPreferences" })`
+for the common JSON-field case; the runtime executes it with
+`where: { id: user.id }` (or `userField`) against its base client without
+exposing that client to adapters, so every panel role can save its own row
+without broad resource policies. The generated route exposes
+`saveWidgetPreferences` as `widgetPreferencesAction`, rendering a native
+customize form with accessible success/error feedback. The action may return
+`WidgetPreferencesSaveResult` (`{ ok, message? }`); returning `void` is still
+accepted for earlier generated glue.
 
 ### Header slot
 
@@ -266,9 +273,14 @@ Existing custom cell overrides keep working and take precedence.
 ## Accessibility, overrides and direct composition
 
 The sidebar navigation is wrapped in a landmark `<nav>` with a localized
-`aria-label`, and `CardTitle` supports `asChild` so generated sign-in pages can
-render a semantic `<h1>` (for example `<CardTitle asChild><h1>Sign in</h1></CardTitle>`).
-Prefer these declarative APIs before copying the shell: `panel.home`,
+`aria-label`, `AdminShell` renders a localized skip link to `#dashild-main-content`
+(the `<main>` target is focusable), and `CardTitle` supports `asChild` so
+generated sign-in pages can render a semantic `<h1>` (for example
+`<CardTitle asChild><h1>Sign in</h1></CardTitle>`). Dashboard table widgets
+emit captions and scoped row/column headers; charts expose a localized summary
+and an expandable data table; dateRange inputs are programmatically labeled.
+Built-in primary palettes and widget semantic tones meet WCAG AA contrast in
+light and dark modes. Prefer these declarative APIs before copying the shell: `panel.home`,
 `panel.navigation`, `labels`/`tone`, and custom cells/fields. If you need a
 fully custom layout, `@dashild/admin` exports `AdminShell`, `DashboardHome`,
 `AppSidebar`, `NavMain`, `ResourceTable`, `ResourceForm`, `ActionForm`, and

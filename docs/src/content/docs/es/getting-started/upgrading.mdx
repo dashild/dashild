@@ -124,6 +124,36 @@ compatibilidad opcionales:
 Ejecuta `pnpm prisma generate`, `pnpm dashild doctor` y tus pruebas tras
 actualizar.
 
+## Preferencias de widgets, páginas tipadas y accesibilidad (alpha.28)
+
+- **Adaptador de preferencias:** `panel.widgetPreferences` es genérico sobre
+  `TUser` y el runtime añade `loadWidgetPreferences` / `saveWidgetPreferences`.
+  Usa `jsonFieldWidgetPreferences({ model: "User", field:
+  "dashboardPreferences" })` para imponer `where: { id: user.id }` (o
+  `userField`) a cualquier rol; el runtime lo ejecuta con su cliente Prisma base
+  y nunca expone ese cliente a los adaptadores. Los adaptadores propios siguen
+  recibiendo `db` con scope de políticas. `normalizeWidgetPreferences` se
+  exporta para sanear valores cargados.
+- **Feedback al guardar:** `widgetPreferencesAction` puede devolver
+  `WidgetPreferencesSaveResult` (`{ ok, message? }`). `ok: false` muestra un
+  error accesible y el éxito un mensaje de estado. Las acciones que devuelven
+  `void` siguen funcionando (se tratan como éxito). Regenera o actualiza
+  `saveWidgetPreferences` generado para devolver el resultado tipado y llamar a
+  `runtime.saveWidgetPreferences(user, panel.widgetPreferences, preferences)`.
+- **Páginas tipadas:** `definePage<TUser>`, `PageDefinition<TUser>`,
+  `PageRenderContext<TUser>`, `PageAuthorizationContext<TUser>` y
+  `defineFormPage<TUser>` conservan un `CurrentUser` extendido. El código sin
+  genéricos usa `CurrentUser` por defecto y no necesita cambios.
+- **Etiquetas de gráficos:** `ChartDataset.label` acepta `LocalizedText`; el
+  renderizador la resuelve con el locale activo y la usa también en la tabla de
+  datos accesible.
+- **Accesibilidad por defecto:** `AdminShell` añade un enlace de salto
+  localizado a `#dashild-main-content`; los widgets de tabla incluyen caption y
+  cabeceras con scope; los gráficos exponen resumen y tabla alternativa; los
+  inputs dateRange del dashboard tienen nombres accesibles; los foregrounds de
+  las paletas claras y los tonos semánticos de widgets se ajustaron para
+  cumplir WCAG AA.
+
 ## Política alpha
 
 Mientras Dashild está en alpha, cada release documenta los breaking changes en

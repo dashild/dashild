@@ -119,6 +119,35 @@ flags:
 
 Run `pnpm prisma generate`, `pnpm dashild doctor` and your tests after updating.
 
+## Widget preferences, typed pages and accessibility (alpha.28)
+
+- **Widget preferences adapter:** `panel.widgetPreferences` is generic over
+  `TUser` and gains `loadWidgetPreferences` / `saveWidgetPreferences` runtime
+  methods. Use `jsonFieldWidgetPreferences({ model: "User", field:
+  "dashboardPreferences" })` to enforce `where: { id: user.id }` (or
+  `userField`) for every panel role; the runtime executes it with its base
+  Prisma client and never exposes that client to adapters. Custom adapters keep
+  receiving the policy-scoped `db`. `normalizeWidgetPreferences` is exported
+  for loaded values.
+- **Save feedback:** `widgetPreferencesAction` may now return
+  `WidgetPreferencesSaveResult` (`{ ok, message? }`). Returned `ok: false`
+  renders an accessible error, and success shows a status message. Existing
+  actions returning `void` still work (treated as success). Regenerate or update
+  the generated `saveWidgetPreferences` to return a typed result and call
+  `runtime.saveWidgetPreferences(user, panel.widgetPreferences, preferences)`.
+- **Typed pages:** `definePage<TUser>`, `PageDefinition<TUser>`,
+  `PageRenderContext<TUser>`, `PageAuthorizationContext<TUser>` and
+  `defineFormPage<TUser>` preserve an extended `CurrentUser`. Existing code
+  without generics defaults to `CurrentUser` and needs no changes.
+- **Chart labels:** `ChartDataset.label` accepts `LocalizedText`; the chart
+  renderer resolves it with the active locale and also uses it in the accessible
+  data table.
+- **Accessibility defaults:** `AdminShell` adds a localized skip link to
+  `#dashild-main-content`; dashboard table widgets include captions and scoped
+  headers; charts expose a summary and data-table fallback; dashboard dateRange
+  inputs have accessible names; built-in light palette foregrounds and widget
+  semantic tones were adjusted to meet WCAG AA.
+
 ## Alpha policy
 
 While Dashild is alpha, every release documents breaking changes in the

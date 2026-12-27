@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.1.0-alpha.28 — 2026-12-27
+
+- Widget preferences save contract: `widgetPreferencesAction` accepts
+  `WidgetPreferencesSaveResult` (`{ ok, message? }`) or a legacy `void`; the
+  dashboard customize form now renders accessible `status`/`alert` feedback and
+  the generated `saveWidgetPreferences` returns a typed result with localized
+  validation/save errors.
+- Safe per-user preference persistence: `WidgetPreferencesAdapter` is generic
+  over `TUser`; `runtime.loadWidgetPreferences` / `saveWidgetPreferences`
+  execute the new `jsonFieldWidgetPreferences({ model, field, userField? })`
+  descriptor with `where: { [userField]: user.id }` against the base Prisma
+  client without exposing that client to adapters. Custom adapters keep their
+  policy-scoped `db`; loaded preferences are sanitized by
+  `normalizeWidgetPreferences` (with size limits), and generated actions ignore
+  widget ids outside the panel catalogue.
+- `ChartDataset.label` (and chart legends/accessibility tables) accepts
+  `LocalizedText` and resolves with the active locale.
+- `PageDefinition`, `PageRenderContext`, `PageAuthorizationContext`,
+  `definePage<TUser>` and `defineFormPage<TUser>` preserve extended
+  `CurrentUser` types.
+- Accessibility: dashboard table widgets emit captions and scoped row/column
+  headers; charts expose a localized `role="img"` summary plus a data-table
+  alternative; dashboard dateRange `to` inputs are programmatically labeled;
+  built-in primary palettes and widget semantic tones meet WCAG AA contrast in
+  light/dark modes; `AdminShell` adds a localized skip link to the focusable
+  main content.
+- Tests, EN/ES docs, upgrading guide, agent skill and examples updated to
+  alpha.28.
+
 ## 0.1.0-alpha.27 — 2026-12-25
 
 - DSH-E optional improvements:

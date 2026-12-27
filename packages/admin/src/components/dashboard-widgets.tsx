@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "../ui/card.js";
 import {
   Table,
   TableBody,
+  TableCaption,
   TableCell,
   TableHead,
   TableHeader,
@@ -35,18 +36,18 @@ const WIDTH_CLASS: Record<DashboardWidget["width"], string> = {
 
 const COLOR_VALUE: Record<WidgetColor, string> = {
   default: "text-foreground",
-  info: "text-sky-600 dark:text-sky-400",
-  success: "text-emerald-600 dark:text-emerald-400",
-  warning: "text-amber-600 dark:text-amber-400",
-  danger: "text-red-600 dark:text-red-400",
+  info: "text-sky-700 dark:text-sky-300",
+  success: "text-emerald-700 dark:text-emerald-300",
+  warning: "text-amber-700 dark:text-amber-300",
+  danger: "text-red-700 dark:text-red-300",
 };
 
 const COLOR_DESCRIPTION: Record<WidgetColor, string> = {
   default: "text-muted-foreground",
-  info: "text-sky-600 dark:text-sky-400",
-  success: "text-emerald-600 dark:text-emerald-400",
-  warning: "text-amber-600 dark:text-amber-400",
-  danger: "text-red-600 dark:text-red-400",
+  info: "text-sky-700 dark:text-sky-300",
+  success: "text-emerald-700 dark:text-emerald-300",
+  warning: "text-amber-700 dark:text-amber-300",
+  danger: "text-red-700 dark:text-red-300",
 };
 
 interface DashboardWidgetsProps {
@@ -110,7 +111,12 @@ function WidgetBlock({
       ) : null}
       <CardContent className={widget.title ? "" : "pt-0"}>
         {widget.type === "chart" ? (
-          <WidgetChart data={widget.data} type={widget.chart} locale={locale} />
+          <WidgetChart
+            data={widget.data}
+            type={widget.chart}
+            locale={locale}
+            title={widget.title}
+          />
         ) : widget.type === "custom" ? (
           widget.content !== undefined ? (
             (widget.content as ReactNode)
@@ -242,7 +248,7 @@ function StatSparkline({ values }: { values: number[] }) {
   );
 }
 
-function TableWidgetTable({
+export function TableWidgetTable({
   widget,
   locale,
 }: {
@@ -259,10 +265,13 @@ function TableWidgetTable({
 
   const table = (
     <Table>
+      <TableCaption className="sr-only">
+        {widget.title ?? translate(locale, "widget.tableCaption")}
+      </TableCaption>
       <TableHeader>
         <TableRow>
           {widget.columns.map((column) => (
-            <TableHead key={column.field}>
+            <TableHead key={column.field} scope="col">
               {resolveLocalized(column.label, locale, column.field)}
             </TableHead>
           ))}
@@ -271,16 +280,31 @@ function TableWidgetTable({
       <TableBody>
         {widget.rows.map((row, index) => (
           <TableRow key={String(row.id ?? index)}>
-            {widget.columns.map((column) => (
-              <TableCell key={column.field}>
-                <CellValue
-                  value={row[column.field]}
-                  row={row}
-                  column={column}
-                  locale={locale}
-                />
-              </TableCell>
-            ))}
+            {widget.columns.map((column, columnIndex) =>
+              columnIndex === 0 ? (
+                <TableHead
+                  key={column.field}
+                  scope="row"
+                  className="h-auto font-medium"
+                >
+                  <CellValue
+                    value={row[column.field]}
+                    row={row}
+                    column={column}
+                    locale={locale}
+                  />
+                </TableHead>
+              ) : (
+                <TableCell key={column.field}>
+                  <CellValue
+                    value={row[column.field]}
+                    row={row}
+                    column={column}
+                    locale={locale}
+                  />
+                </TableCell>
+              ),
+            )}
           </TableRow>
         ))}
       </TableBody>

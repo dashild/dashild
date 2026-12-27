@@ -50,6 +50,34 @@ Components. The page's mutations use their own Server Actions.
   `formatLocale` is the regional BCP 47 locale for Intl formatting. Page
   `label`/`group` accept `LocalizedText` maps.
 
+`PageDefinition`, `PageRenderContext` and `PageAuthorizationContext` are generic
+over `TUser extends CurrentUser`, matching `PanelDefinition<TUser>`. Pass your
+extended user type so `canView`, `render`, and `defineFormPage` `load` keep app
+fields without casts:
+
+```ts
+interface AppUser extends CurrentUser {
+  permissions: string[];
+  role: string | null;
+}
+
+const reportsPage = definePage<AppUser>({
+  slug: "reports",
+  label: { en: "Reports", es: "Informes" },
+  canView: ({ user }) => user.permissions.includes("report.view"),
+  render: ({ user }) => <Reports role={user.role} />,
+});
+
+const panel = definePanel<AppUser>({
+  // ...
+  pages: [reportsPage],
+  auth: { getCurrentUser },
+});
+```
+
+Omitted generic arguments default to `CurrentUser`, so existing pages keep
+compiling unchanged.
+
 Unauthenticated requests are redirected to the login page by `AdminPage` before
 routing. Unknown slugs and unauthorized page slugs return Next's 404. A hidden
 navigation link is not the security boundary: each Server Action must authorize
@@ -140,8 +168,10 @@ export const settingsPage = defineFormPage({
 });
 ```
 
-The action receives a `FormData` and remains responsible for server
-authorization. It can return `void`, a redirect, or `SaveResult`
-(`{ ok: false, fieldErrors, message }`) to show field/root errors and success
-feedback. For fully custom layouts, compose `<PageForm fields={...}
-action={...} defaultValues={...} />` yourself; `render` stays unchanged.
+`defineFormPage<TUser>({...})` returns a typed `PageDefinition<TUser>` and its
+`canView`/`load` contexts receive that same user type. The action receives a
+`FormData` and remains responsible for server authorization. It can return
+`void`, a redirect, or `SaveResult` (`{ ok: false, fieldErrors, message }`) to
+show field/root errors and success feedback. For fully custom layouts, compose
+`<PageForm fields={...} action={...} defaultValues={...} />` yourself; `render`
+stays unchanged.

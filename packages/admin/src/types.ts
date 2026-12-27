@@ -1,3 +1,5 @@
+import type { WidgetPreferencesSaveResult } from "@dashild/core";
+
 /**
  * Contracts shared by the shell and the app's server runtime.
  *
@@ -40,6 +42,13 @@ export interface SaveInput {
   id?: string;
   values: Record<string, unknown>;
 }
+
+export type WidgetPreferencesAction = (
+  formData: FormData,
+) =>
+  | WidgetPreferencesSaveResult
+  | void
+  | Promise<WidgetPreferencesSaveResult | void>;
 
 export type SaveAction = (input: SaveInput) => Promise<SaveResult>;
 export type DeleteAction = (input: { slug: string; id: string }) => Promise<SaveResult>;

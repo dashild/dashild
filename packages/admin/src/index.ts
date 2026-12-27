@@ -75,6 +75,7 @@ export type {
   RunActionInput,
   RunActionResult,
   SaveAction,
+  WidgetPreferencesAction,
   FormOption,
   SaveInput,
   SaveResult,

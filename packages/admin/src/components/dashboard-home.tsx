@@ -27,6 +27,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "../ui/empty.js";
+import type { WidgetPreferencesAction } from "../types.js";
 import type { DashboardWidget } from "../widgets.js";
 
 import {
@@ -34,6 +35,7 @@ import {
   dashboardFilterOptionLabels,
 } from "../dashboard-filters.js";
 import { DashboardWidgets } from "./dashboard-widgets.js";
+import { WidgetPreferencesForm } from "./widget-preferences-form.js";
 import { Input } from "../ui/input.js";
 
 interface DashboardHomeProps {
@@ -47,7 +49,7 @@ interface DashboardHomeProps {
   filterValues?: Record<string, string>;
   widgetCatalog?: DashboardWidget[];
   widgetPreferences?: WidgetPreferences | null;
-  widgetPreferencesAction?: (formData: FormData) => Promise<void>;
+  widgetPreferencesAction?: WidgetPreferencesAction;
 }
 
 export function DashboardHome({
@@ -127,13 +129,21 @@ export function DashboardHome({
                       id={id}
                       name={`${filter.field}From`}
                       type="date"
+                      aria-label={`${label} ${translate(locale, "shell.from")}`}
                       defaultValue={filterValues[`${filter.field}From`] ?? ""}
                       className="min-h-11 min-w-36 sm:min-h-9 sm:h-9"
                     />
-                    <span className="text-xs text-muted-foreground">–</span>
+                    <span
+                      aria-hidden="true"
+                      className="text-xs text-muted-foreground"
+                    >
+                      –
+                    </span>
                     <Input
+                      id={`${id}-to`}
                       name={`${filter.field}To`}
                       type="date"
+                      aria-label={`${label} ${translate(locale, "shell.to")}`}
                       defaultValue={filterValues[`${filter.field}To`] ?? ""}
                       className="min-h-11 min-w-36 sm:min-h-9 sm:h-9"
                     />
@@ -197,69 +207,12 @@ export function DashboardHome({
       ) : null}
 
       {widgetPreferencesAction && widgetCatalog.length > 0 ? (
-        <details className="rounded-xl border p-3">
-          <summary className="cursor-pointer text-sm font-medium">
-            {translate(locale, "widget.customize")}
-          </summary>
-          <form action={widgetPreferencesAction} className="mt-3 flex flex-col gap-3">
-            <input
-              type="hidden"
-              name="widgetIds"
-              value={JSON.stringify(widgetCatalog.map((widget) => widget.id))}
-            />
-            {widgetCatalog.map((widget, index) => {
-              const order = widgetPreferences?.order?.indexOf(widget.id) ?? -1;
-              const hidden = widgetPreferences?.hidden?.includes(widget.id) ?? false;
-              const width = widgetPreferences?.widths?.[widget.id] ?? widget.width;
-              return (
-                <div
-                  key={widget.id}
-                  className="flex flex-wrap items-end gap-3 border-t pt-3 first:border-t-0 first:pt-0"
-                >
-                  <p className="min-w-40 flex-1 text-sm font-medium">
-                    {widget.title ?? widget.id}
-                  </p>
-                  <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-                    {translate(locale, "widget.order")}
-                    <Input
-                      type="number"
-                      name={`order:${widget.id}`}
-                      defaultValue={order >= 0 ? order : index}
-                      className="h-9 w-20"
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-                    {translate(locale, "widget.width")}
-                    <select
-                      name={`width:${widget.id}`}
-                      defaultValue={width}
-                      className="h-9 rounded-md border border-input bg-transparent px-2 text-sm"
-                    >
-                      {["full", "half", "third", "two-thirds"].map((option) => (
-                        <option key={option} value={option}>
-                          {option}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="flex items-center gap-2 pb-2 text-xs text-muted-foreground">
-                    <input
-                      type="checkbox"
-                      name={`hidden:${widget.id}`}
-                      defaultChecked={hidden}
-                    />
-                    {translate(locale, "widget.hidden")}
-                  </label>
-                </div>
-              );
-            })}
-            <div>
-              <Button type="submit" size="sm" variant="secondary" className="min-h-11 sm:min-h-8">
-                {translate(locale, "shell.apply")}
-              </Button>
-            </div>
-          </form>
-        </details>
+        <WidgetPreferencesForm
+          widgets={widgetCatalog}
+          preferences={widgetPreferences}
+          action={widgetPreferencesAction}
+          locale={locale}
+        />
       ) : null}
 
       {hasWidgets ? (

@@ -30,7 +30,7 @@ const PALETTES: Record<PanelColor, Palette> = {
   amber: {
     light: "#d97706",
     dark: "#fbbf24",
-    foreground: { light: "#ffffff", dark: "#1c1917" },
+    foreground: { light: "#0a0a0a", dark: "#1c1917" },
   },
   blue: {
     light: "#2563eb",
@@ -40,12 +40,12 @@ const PALETTES: Record<PanelColor, Palette> = {
   cyan: {
     light: "#0891b2",
     dark: "#22d3ee",
-    foreground: { light: "#ffffff", dark: "#083344" },
+    foreground: { light: "#0a0a0a", dark: "#083344" },
   },
   emerald: {
     light: "#059669",
     dark: "#34d399",
-    foreground: { light: "#ffffff", dark: "#022c22" },
+    foreground: { light: "#0a0a0a", dark: "#022c22" },
   },
   fuchsia: {
     light: "#c026d3",
@@ -60,7 +60,7 @@ const PALETTES: Record<PanelColor, Palette> = {
   green: {
     light: "#16a34a",
     dark: "#4ade80",
-    foreground: { light: "#ffffff", dark: "#052e16" },
+    foreground: { light: "#0a0a0a", dark: "#052e16" },
   },
   indigo: {
     light: "#4f46e5",
@@ -70,7 +70,7 @@ const PALETTES: Record<PanelColor, Palette> = {
   lime: {
     light: "#65a30d",
     dark: "#a3e635",
-    foreground: { light: "#ffffff", dark: "#1a2e05" },
+    foreground: { light: "#0a0a0a", dark: "#1a2e05" },
   },
   neutral: {
     light: "#525252",
@@ -80,7 +80,7 @@ const PALETTES: Record<PanelColor, Palette> = {
   orange: {
     light: "#ea580c",
     dark: "#fb923c",
-    foreground: { light: "#ffffff", dark: "#1c1917" },
+    foreground: { light: "#0a0a0a", dark: "#1c1917" },
   },
   pink: {
     light: "#db2777",
@@ -100,7 +100,7 @@ const PALETTES: Record<PanelColor, Palette> = {
   sky: {
     light: "#0284c7",
     dark: "#38bdf8",
-    foreground: { light: "#ffffff", dark: "#082f49" },
+    foreground: { light: "#0a0a0a", dark: "#082f49" },
   },
   slate: {
     light: "#475569",
@@ -115,7 +115,7 @@ const PALETTES: Record<PanelColor, Palette> = {
   teal: {
     light: "#0d9488",
     dark: "#2dd4bf",
-    foreground: { light: "#ffffff", dark: "#042f2e" },
+    foreground: { light: "#0a0a0a", dark: "#042f2e" },
   },
   violet: {
     light: "#7c3aed",
@@ -125,7 +125,7 @@ const PALETTES: Record<PanelColor, Palette> = {
   yellow: {
     light: "#ca8a04",
     dark: "#facc15",
-    foreground: { light: "#ffffff", dark: "#422006" },
+    foreground: { light: "#0a0a0a", dark: "#422006" },
   },
   zinc: {
     light: "#52525b",

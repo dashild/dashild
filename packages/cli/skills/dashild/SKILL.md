@@ -100,6 +100,12 @@ models).
 - **Dashboard/sidebar are configurable.** Prefer `panel.home` and
   `panel.navigation` plus `order`, badge `labels`/semantic `tone`, and action
   `icon` over copying `AdminPage` or the shell.
+- **Widget preferences are self-service.** Use
+  `jsonFieldWidgetPreferences({ model, field })` for per-user layouts; the
+  runtime executes it with `where: { [userField]: user.id }` and never exposes a
+  raw Prisma client. Return `WidgetPreferencesSaveResult` from the
+  save action so failures are shown accessibly. Custom pages can use
+  `definePage<AppUser>` to preserve extended user fields.
 - **The resource is data.** Logic belongs in policies, actions, or registered
   components.
 - **Use the scoped client** (`db` in action handlers and widget `data()`,

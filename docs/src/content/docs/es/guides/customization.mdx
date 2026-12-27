@@ -153,8 +153,15 @@ hidratar.
 `panel.dashboardFilters` declara filtros GET compartidos por todos los widgets;
 `panel.widgetPreferences` es un adaptador opcional de servidor con `load` y
 `save` para preferencias por usuario `{ order, widths, hidden }` indexadas por
-el `id` estable del widget. La ruta generada expone `saveWidgetPreferences` en
-`widgetPreferencesAction` y muestra un formulario nativo de personalización.
+el `id` estable del widget. Para el caso común de un campo JSON usa
+`jsonFieldWidgetPreferences({ model: "User", field: "dashboardPreferences" })`:
+el runtime lo ejecuta con `where: { id: user.id }` (o `userField`) contra su
+cliente base sin exponerlo a los adaptadores, así que cualquier rol del panel
+puede guardar su propia fila sin ampliar políticas de recurso. La ruta generada expone `saveWidgetPreferences` en
+`widgetPreferencesAction` y muestra un formulario nativo con feedback accesible
+de éxito/error. La acción puede devolver `WidgetPreferencesSaveResult`
+(`{ ok, message? }`); devolver `void` sigue aceptándose para glue generado
+anteriormente.
 
 ### Slot de cabecera
 
@@ -272,10 +279,15 @@ Las celdas personalizadas existentes siguen funcionando y tienen prioridad.
 ## Accesibilidad, overrides y composición directa
 
 La navegación lateral queda envuelta en un landmark `<nav>` con
-`aria-label` localizado, y `CardTitle` acepta `asChild` para que las páginas de
-acceso generadas rendericen un `<h1>` semántico (por ejemplo
-`<CardTitle asChild><h1>Sign in</h1></CardTitle>`). Prefiere estas APIs
-declarativas antes de copiar el shell: `panel.home`, `panel.navigation`,
+`aria-label` localizado, `AdminShell` renderiza un enlace de salto localizado a
+`#dashild-main-content` (el `<main>` destino es enfocable) y `CardTitle` acepta
+`asChild` para que las páginas de acceso generadas rendericen un `<h1>`
+semántico (por ejemplo `<CardTitle asChild><h1>Sign in</h1></CardTitle>`). Los
+widgets de tabla del dashboard emiten caption y cabeceras con scope; los
+gráficos exponen un resumen localizado y una tabla de datos expandible; los
+inputs dateRange tienen etiquetas programáticas. Las paletas primarias y los
+tonos semánticos de widgets cumplen contraste WCAG AA en claro y oscuro.
+Prefiere estas APIs declarativas antes de copiar el shell: `panel.home`, `panel.navigation`,
 `labels`/`tone`, y celdas/campos propios. Si necesitas un layout totalmente
 propio, `@dashild/admin` exporta `AdminShell`, `DashboardHome`, `AppSidebar`,
 `NavMain`, `ResourceTable`, `ResourceForm`, `ActionForm` y `PageForm`, así que

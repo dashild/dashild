@@ -4,7 +4,12 @@ import { Suspense, type ReactNode } from "react";
 
 import { cn } from "cn";
 
-import type { Locale, PanelBrand, PanelColor } from "@dashild/core";
+import {
+  translate,
+  type Locale,
+  type PanelBrand,
+  type PanelColor,
+} from "@dashild/core";
 
 import { SidebarInset, SidebarProvider } from "../ui/sidebar.js";
 import { Toaster } from "../ui/sonner.js";
@@ -85,6 +90,12 @@ export function AdminShell({
     <PanelTheme mode={theme} primary={primary}>
       <TooltipProvider>
         <SidebarProvider>
+          <a
+            href="#dashild-main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground focus:shadow-lg focus:ring-2 focus:ring-foreground focus:ring-offset-2 focus:ring-offset-background focus:outline-none"
+          >
+            {translate(locale, "shell.skipToContent")}
+          </a>
           <AppSidebar
             title={title}
             path={path}
@@ -100,7 +111,7 @@ export function AdminShell({
             brand={brand}
             nextPath={nextPath}
           />
-          <SidebarInset>
+          <SidebarInset id="dashild-main-content" tabIndex={-1}>
             <SiteHeader
               section={section}
               path={path}

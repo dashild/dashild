@@ -51,6 +51,8 @@ export const runtime = createDashildRuntime({
 | `relationMutation(input, user)` | Runs a relation mutation plan in one transaction with domain handlers, writer authorization and effective rollback. |
 | `relationImportCsv(parent, id, relation, csv, user)` | Imports pivot rows through the relation mutation contract (all-or-nothing). |
 | `client(user)` | Fail-closed Prisma client with policy scope and operation predicates; typed `unknown`. |
+| `loadWidgetPreferences(user, adapter)` | Loads/sanitizes `panel.widgetPreferences`; executes `jsonFieldWidgetPreferences` with a forced user `where`. |
+| `saveWidgetPreferences(user, adapter, preferences)` | Saves/sanitizes widget preferences; executes JSON-field adapters without exposing a base client. |
 | `withLocale(locale, formatLocale?)` | Lightweight runtime view bound to one request; shares Prisma, metadata, resources, policies, actions and hooks. |
 
 Use `runtime.withLocale(locale, formatLocale?)` for per-request language without
@@ -63,6 +65,29 @@ Cast it once in app code:
 ```ts
 const client = runtime.client(user) as typeof prisma;
 ```
+
+## Widget preferences
+
+`panel.widgetPreferences` custom adapters receive `{ user, db, preferences }`
+with the policy-scoped `db` client. For per-user JSON fields the runtime
+executes the safe helper itself against its base Prisma client, with no
+unconstrained client passed to the adapter:
+
+```ts
+import { jsonFieldWidgetPreferences } from "@dashild/core";
+
+const preferences = jsonFieldWidgetPreferences({
+  model: "User",
+  field: "dashboardPreferences",
+});
+```
+
+It enforces `where: { [userField]: user.id }` (`userField` defaults to `"id"`),
+so normal panel roles can read and save their own preferences without weakening
+resource policies. `normalizeWidgetPreferences` sanitizes
+stored/submitted values. The save action may return
+`WidgetPreferencesSaveResult` (`{ ok, message? }`) for accessible form
+feedback; `void` remains accepted for legacy actions.
 
 ## Policies
 
@@ -123,8 +148,11 @@ normalizes declared action forms with `parseActionInput` before invoking
 handlers. `DashboardRuntimeOptions`, `DashboardRuntime`, `ResolvedPolicy`,
 `PolicyResolution`, `NormalizedListParams`, `ListQuery`, `FormOption` (with an
 optional `group` for grouping long lists), `RelationManagerData`,
-`RelationActionInput`, `RuntimeSaveResult`, and `WriteError` are exported from
-the same entry point.
+`RelationActionInput`, `RuntimeSaveResult`, `WidgetPreferencesContext`,
+`WidgetPreferencesAdapter<TUser>`, `WidgetPreferencesSaveResult`, and `WriteError`
+are exported from the same entry point. `PageDefinition<TUser>`,
+`PageRenderContext<TUser>`, and `PageAuthorizationContext<TUser>` preserve an
+extended `CurrentUser`; `ChartDataset.label` accepts `LocalizedText`.
 
 Common-field helpers (`commonFieldOptions`, `commonFieldOptionsFor`,
 `actionFormOptions`, `resolveFormFieldOptions`, `normalizeCommonField`,

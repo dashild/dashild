@@ -98,6 +98,18 @@ test("init: plans the panel, runtime, icons and route", () => {
     assert.match(route.content, /@dashild\/admin\/server/);
     assert.match(route.content, /AdminPage/);
     assert.match(route.content, /from "..\/..\/..\/dashild\/panel"/);
+
+    const server = plan.files.find((file) =>
+      file.path.endsWith("src/dashild/server.ts"),
+    );
+    assert.ok(server);
+    assert.match(server.content, /WidgetPreferencesSaveResult/);
+    assert.match(
+      server.content,
+      /requestRuntime\.saveWidgetPreferences\(user, adapter/,
+    );
+    assert.match(server.content, /widget\.preferencesFailed/);
+    assert.doesNotMatch(server.content, /preferencesDb|widgetPreferencesClient/);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

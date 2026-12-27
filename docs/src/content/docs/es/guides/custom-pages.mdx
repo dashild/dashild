@@ -51,6 +51,34 @@ Server Actions.
   pasan. `searchParams` ya está resuelto; `path` es el prefijo del panel
   (`/admin`); `formatLocale` es el locale regional BCP 47 para formato Intl.
 
+`PageDefinition`, `PageRenderContext` y `PageAuthorizationContext` son genéricos
+sobre `TUser extends CurrentUser`, igual que `PanelDefinition<TUser>`. Pasa tu
+tipo extendido de usuario para que `canView`, `render` y el `load` de
+`defineFormPage` conserven los campos de la app sin casts:
+
+```ts
+interface AppUser extends CurrentUser {
+  permissions: string[];
+  role: string | null;
+}
+
+const reportsPage = definePage<AppUser>({
+  slug: "reports",
+  label: { en: "Reports", es: "Informes" },
+  canView: ({ user }) => user.permissions.includes("report.view"),
+  render: ({ user }) => <Reports role={user.role} />,
+});
+
+const panel = definePanel<AppUser>({
+  // ...
+  pages: [reportsPage],
+  auth: { getCurrentUser },
+});
+```
+
+Si omites el genérico se usa `CurrentUser`, así que las páginas existentes
+siguen compilando sin cambios.
+
 Las peticiones sin sesión se redirigen al login en `AdminPage` antes de
 enrutar. Los slugs desconocidos o no autorizados devuelven el 404 de Next. Un
 enlace oculto no es la frontera de seguridad: cada Server Action debe volver a
@@ -140,8 +168,10 @@ export const settingsPage = defineFormPage({
 });
 ```
 
-La acción recibe `FormData` y sigue siendo responsable de la autorización en
-servidor. Puede devolver `void`, un redirect o `SaveResult`
-(`{ ok: false, fieldErrors, message }`) para mostrar errores y confirmación.
-Para maquetaciones propias usa `<PageForm fields={...} action={...}
-defaultValues={...} />`; `render` no cambia.
+`defineFormPage<TUser>({...})` devuelve un `PageDefinition<TUser>` tipado y sus
+contextos `canView`/`load` reciben ese mismo tipo de usuario. La acción recibe
+`FormData` y sigue siendo responsable de la autorización en servidor. Puede
+devolver `void`, un redirect o `SaveResult` (`{ ok: false, fieldErrors, message }`)
+para mostrar errores y confirmación. Para maquetaciones propias usa
+`<PageForm fields={...} action={...} defaultValues={...} />`; `render` no
+cambia.

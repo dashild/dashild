@@ -44,6 +44,10 @@ import {
   translate,
   type Locale,
 } from "./messages.js";
+import {
+  normalizeWidgetPreferences,
+  type WidgetPreferences,
+} from "./widgets.js";
 import type {
   ActionDefinition,
   ColumnDefinition,
@@ -56,6 +60,7 @@ import type {
   RelationEditorDefinition,
   RelationEditorOperation,
   ResourceDefinition,
+  WidgetPreferencesAdapter,
 } from "./index.js";
 
 const DEFAULT_PER_PAGE = 25;
@@ -1886,6 +1891,17 @@ export interface DashboardRuntime<TUser extends CurrentUser> {
   ): Promise<RuntimeImportResult>;
   /** Prisma client extended with this user's policy scope. */
   client(user: TUser): unknown;
+  /** Loads per-user widget preferences through the adapter or safe JSON store. */
+  loadWidgetPreferences(
+    user: TUser,
+    adapter: WidgetPreferencesAdapter<TUser>,
+  ): Promise<WidgetPreferences | null>;
+  /** Saves per-user widget preferences through the adapter or safe JSON store. */
+  saveWidgetPreferences(
+    user: TUser,
+    adapter: WidgetPreferencesAdapter<TUser>,
+    preferences: WidgetPreferences,
+  ): Promise<void>;
   /**
    * Returns a lightweight runtime view bound to one request's locale and
    * regional format locale. Shares prisma, metadata, resources, policies,
@@ -4651,6 +4667,68 @@ export function createDashildRuntime<TUser extends CurrentUser>(
     }
   }
 
+  async function loadWidgetPreferences(
+    user: TUser,
+    adapter: WidgetPreferencesAdapter<TUser>,
+  ): Promise<WidgetPreferences | null> {
+    if (adapter.jsonField) {
+      const store = adapter.jsonField;
+      const delegate = runtimeDelegate(options.prisma, store.model);
+      if (!delegate) {
+        throw new Error(
+          `Widget preferences model "${store.model}" is not available.`,
+        );
+      }
+      if (!user.id) {
+        throw new Error("Widget preferences need an authenticated user id.");
+      }
+      const row = await delegate.findFirst({
+        where: { [store.userField]: user.id },
+        select: { [store.field]: true },
+      });
+      if (!row || typeof row !== "object") return null;
+      return normalizeWidgetPreferences(
+        (row as Record<string, unknown>)[store.field],
+      );
+    }
+    const loaded = await adapter.load({ user, db: scopedClient(user) });
+    return normalizeWidgetPreferences(loaded);
+  }
+
+  async function saveWidgetPreferences(
+    user: TUser,
+    adapter: WidgetPreferencesAdapter<TUser>,
+    preferences: WidgetPreferences,
+  ): Promise<void> {
+    if (adapter.jsonField) {
+      const store = adapter.jsonField;
+      const delegate = runtimeDelegate(options.prisma, store.model);
+      if (!delegate) {
+        throw new Error(
+          `Widget preferences model "${store.model}" is not available.`,
+        );
+      }
+      if (!user.id) {
+        throw new Error("Widget preferences need an authenticated user id.");
+      }
+      const normalized = normalizeWidgetPreferences(preferences) ?? {};
+      await delegate.update({
+        where: { [store.userField]: user.id },
+        data: { [store.field]: normalized },
+      });
+      return;
+    }
+    if (!adapter.save) {
+      throw new Error("Widget preferences adapter has no save handler.");
+    }
+    const normalized = normalizeWidgetPreferences(preferences) ?? {};
+    await adapter.save({
+      user,
+      db: scopedClient(user),
+      preferences: normalized,
+    });
+  }
+
   return {
     list,
     record,
@@ -4667,6 +4745,8 @@ export function createDashildRuntime<TUser extends CurrentUser>(
     relationMutation,
     relationImportCsv,
     client: scopedClient,
+    loadWidgetPreferences,
+    saveWidgetPreferences,
     withLocale(nextLocale?: Locale, nextFormatLocale?: string) {
       const viewLocale = nextLocale ?? locale;
       return createDashildRuntime({

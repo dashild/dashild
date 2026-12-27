@@ -1291,7 +1291,11 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { matchLocale, translate } from "@dashild/core";
+import {
+  matchLocale,
+  translate,
+  type WidgetPreferencesSaveResult,
+} from "@dashild/core";
 import type {
   RelationActionInput,
   RuntimeActionInput,
@@ -1454,19 +1458,56 @@ export async function runResourceAction(
 
 export async function saveWidgetPreferences(
   formData: FormData,
-): Promise<void> {
+): Promise<WidgetPreferencesSaveResult> {
   const user = await panel.auth.getCurrentUser();
-  if (!user || !panel.widgetPreferences?.save) return;
+  if (!user) {
+    return {
+      ok: false,
+      message: translate(panel.locale, "error.session"),
+    };
+  }
+  const adapter = panel.widgetPreferences;
+  if (!adapter?.save) {
+    return {
+      ok: false,
+      message: translate(panel.locale, "widget.preferencesUnavailable"),
+    };
+  }
 
   const rawIds = formData.get("widgetIds");
+  if (typeof rawIds !== "string") {
+    return {
+      ok: false,
+      message: translate(panel.locale, "widget.preferencesInvalid"),
+    };
+  }
   let ids: string[] = [];
   try {
-    const parsed = JSON.parse(typeof rawIds === "string" ? rawIds : "[]");
-    if (Array.isArray(parsed)) {
-      ids = parsed.filter((entry): entry is string => typeof entry === "string");
-    }
+    const parsed = JSON.parse(rawIds);
+    if (!Array.isArray(parsed)) throw new Error("not an array");
+    const orderedDefinitions = [...(panel.widgets ?? [])].sort(
+      (left, right) => (left.sort ?? 0) - (right.sort ?? 0),
+    );
+    const allowedIds = new Set(
+      orderedDefinitions.map(
+        (definition, index) => definition.id ?? \`\${definition.type}-\${index}\`,
+      ),
+    );
+    ids = [
+      ...new Set(
+        parsed.filter(
+          (entry): entry is string =>
+            typeof entry === "string" &&
+            entry.trim() !== "" &&
+            allowedIds.has(entry),
+        ),
+      ),
+    ];
   } catch {
-    return;
+    return {
+      ok: false,
+      message: translate(panel.locale, "widget.preferencesInvalid"),
+    };
   }
 
   const hidden = ids.filter((id) => formData.get(\`hidden:\${id}\`) === "on");
@@ -1478,19 +1519,35 @@ export async function saveWidgetPreferences(
       widths[id] = width as "full" | "half" | "third" | "two-thirds";
     }
   }
+  const positions = new Map(ids.map((id, index) => [id, index]));
   const order = [...ids].sort((left, right) => {
     const leftOrder = Number(formData.get(\`order:\${left}\`) ?? 0);
     const rightOrder = Number(formData.get(\`order:\${right}\`) ?? 0);
-    return leftOrder - rightOrder || ids.indexOf(left) - ids.indexOf(right);
+    const safeLeft = Number.isFinite(leftOrder) ? leftOrder : 0;
+    const safeRight = Number.isFinite(rightOrder) ? rightOrder : 0;
+    return (
+      safeLeft -
+      safeRight ||
+      (positions.get(left) ?? 0) - (positions.get(right) ?? 0)
+    );
   });
 
-  const { runtime: requestRuntime } = scopedRuntime(user);
-  await panel.widgetPreferences.save({
-    user,
-    db: requestRuntime.client(user),
-    preferences: { order, widths, hidden },
-  });
+  const { locale, runtime: requestRuntime } = scopedRuntime(user);
+  try {
+    await requestRuntime.saveWidgetPreferences(user, adapter, {
+      order,
+      widths,
+      hidden,
+    });
+  } catch (error) {
+    console.error("[dashild] widget preferences save failed", error);
+    return {
+      ok: false,
+      message: translate(locale, "widget.preferencesFailed"),
+    };
+  }
   revalidatePath(panel.path);
+  return { ok: true };
 }
 
 export async function mutateRelation(
