@@ -196,7 +196,12 @@ Qué cambia al actualizar:
 - **Scaffolder:** las apps generadas nuevas fijan versiones transitivas
   parcheadas de Prisma 7 (`effect`, `mysql2`) y usan `shadcn@^4.24.1`, lo que
   elimina los avisos `high` de auditoría en una instalación limpia de la app
-  generada.
+  generada. Si tu app se generó antes de beta.1, tras actualizar añade los
+  mismos overrides (`overrides` para npm/Bun o `resolutions` para Yarn en
+  `package.json`; `overrides` en `pnpm-workspace.yaml` para pnpm) con
+  `effect@^3.22.6` y `mysql2@^3.27.0`; de lo contrario, las versiones
+  transitivas fijadas por `prisma@7.10.1` mantienen los cuatro avisos `high`
+  en `npm audit` / `pnpm audit`.
 - **Verificación:** la suite de integración real con PostgreSQL y la
   comprobación de superficie pública de la API forman parte del gate de beta.1.
   Actualizar una app existente no exige ejecutarlas, pero tenlas en cuenta si

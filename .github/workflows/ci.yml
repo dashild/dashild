@@ -162,8 +162,8 @@ jobs:
       - name: Build and pack
         run: pnpm build && pnpm pack:all
 
-      - name: Upgrade smoke (alpha.11 -> alpha.12)
-        run: node scripts/smoke-upgrade.mjs
+      - name: Upgrade smoke (alpha.29 -> beta.1)
+        run: node scripts/smoke-upgrade.mjs --from 0.1.0-alpha.29
 
   scaffold:
     needs: check

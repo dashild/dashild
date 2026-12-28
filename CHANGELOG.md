@@ -31,7 +31,8 @@
   Lockfile resolution and audit checks for npm and pnpm of the generated app
   reported zero findings; yarn and bun resolution also selected the patched
   versions. The clean npm smoke must be repeated for the published version.
-  New tests cover the generated manifests.
+  New tests cover the generated manifests. Existing apps upgraded to beta.1
+  should add the same overrides; the Upgrading guide documents it.
 - Testing and release tooling: added a real PostgreSQL integration suite
   (`pnpm --filter playground db:integration`) and the CI `integration-db` job;
   added the `scripts/verify-api-surface.mjs` public export snapshot check and a
@@ -39,12 +40,20 @@
   scaffold/upgrade matrix (`scripts/smoke-matrix.mjs`, 48-combination `beta`
   profile and upgrade matrix from `0.1.0-alpha.29`/`0.1.0-alpha.28` to an exact
   target); added the Playwright admin E2E harness (`scripts/e2e-admin.mjs`).
-  The full beta gate and published-package smokes remain to be run on the final
-  commit.
+  The E2E matrix passed on a generated app in English and Spanish, light and
+  dark (22 passed, 0 failed per combination; the remaining skips/observations
+  are documented). The upgrade smoke verifies `dashild doctor` and `next build`
+  from `0.1.0-alpha.29` to the target version. The full beta gate and
+  published-package smokes remain to be run on the final commit.
 - Accessibility: expanded `@dashild/admin` regression coverage (landmarks,
   localized labels, table semantics, form/field labeling, theme script and
-  widget preferences). Accessibility and performance findings from the beta.1
-  review remain tracked, including P1 items still to be resolved before stable.
+  widget preferences). Fixed the beta.1 review findings A1 (focus/border/ring
+  contrast above 3:1 in light and dark), A2/A3 (validation/alert and navigation
+  semantics) and A4/A5 (remaining hardcoded labels moved to the EN/ES message
+  catalog; contextual accessible names and `aria-current` on repeated controls).
+  Remaining accessibility and performance findings A6-A12 and R1-R8 are tracked
+  as post-beta.1 debt with priorities and validation criteria; no performance
+  optimization is applied without prior measurement.
 - Documentation: added EN/ES guidance for upgrading from `0.1.0-alpha.29` to
   `0.1.0-beta.1` and updated installation/README notes to reflect the beta
   channel and the temporary `latest` exception without rewriting historical

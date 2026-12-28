@@ -23,8 +23,10 @@
  * script verifies lockstep of the four `@dashild/*` packages, `dashild.json`,
  * the installed versions, `dashild doctor` and `next build`.
  *
- * Defaults preserve CI compatibility: without args it upgrades from
- * 0.1.0-alpha.11 to the checkout version using npm and local tarballs.
+ * Defaults preserve CI compatibility: without args it upgrades from the
+ * previous published alpha (0.1.0-alpha.29) to the checkout version using npm
+ * and local tarballs. The alpha.11 -> target path predates DSH-A, where
+ * resources must declare `policy`, so it is covered by CLI unit tests only.
  */
 import { spawnSync } from "node:child_process";
 import {
@@ -54,7 +56,7 @@ const USAGE = `Usage: node scripts/smoke-upgrade.mjs [options]
 
 Options:
   --from <version>          Exact published version to scaffold the source app with
-                            (default: 0.1.0-alpha.11, kept for CI compatibility)
+                            (default: 0.1.0-alpha.29, kept for CI compatibility)
   --to <version>            Exact target version to upgrade to
                             (default: root package.json version)
   --pm <npm|pnpm>           Package manager used by the generated app
@@ -200,7 +202,7 @@ try {
   }
 
   const rootVersion = readVersion(join(root, "package.json"));
-  const from = args.from ?? "0.1.0-alpha.11";
+  const from = args.from ?? "0.1.0-alpha.29";
   const target = args.to ?? rootVersion;
   const packageManager = resolvePackageManager(args.pm);
 

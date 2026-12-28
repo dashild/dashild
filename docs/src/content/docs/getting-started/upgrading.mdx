@@ -188,7 +188,12 @@ What changes when you upgrade:
   tag before a separate promotion step.
 - **Scaffolder:** newly generated apps pin patched transitive Prisma 7
   dependencies (`effect`, `mysql2`) and use `shadcn@^4.24.1`, which clears the
-  high-severity audit findings in a clean install of the generated app.
+  high-severity audit findings in a clean install of the generated app. If your
+  app was generated before beta.1, add the same overrides (`overrides` for
+  npm/Bun or `resolutions` for Yarn in `package.json`; `overrides` in
+  `pnpm-workspace.yaml` for pnpm) for `effect@^3.22.6` and `mysql2@^3.27.0`
+  after upgrading, otherwise the transitive pins from `prisma@7.10.1` keep the
+  four high advisories in `npm audit` / `pnpm audit`.
 - **Verification:** the real PostgreSQL integration suite and the public API
   surface check are part of the beta.1 gate. Upgrading an existing app does not
   require running them, but keep them in mind if you contribute to Dashild.
