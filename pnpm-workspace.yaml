@@ -17,3 +17,5 @@ allowBuilds:
   esbuild: true
   sharp: true
 
+minimumReleaseAgeExclude:
+  - tar@8.2.3

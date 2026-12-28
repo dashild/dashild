@@ -405,6 +405,8 @@ function sessionFile(
   if (tenancy) {
     return `import { cookies, headers } from "next/headers";
 
+import type { CurrentUser } from "@dashild/core";
+
 import { auth } from ${quote(importPath(sessionPath, authPath))};
 import { ORGANIZATION_COOKIE } from ${quote(
       importPath(sessionPath, tenancy.organizationModule),
@@ -414,7 +416,7 @@ import { prisma } from ${quote(
     )};
 
 /** The signed-in app user, with the active organization resolved. */
-export async function getCurrentUser() {
+export async function getCurrentUser(): Promise<CurrentUser | null> {
   const session = await auth.api.getSession({
     headers: await headers(),
   });
@@ -453,10 +455,12 @@ export async function getCurrentUser() {
 
   return `import { headers } from "next/headers";
 
+import type { CurrentUser } from "@dashild/core";
+
 import { auth } from ${quote(importPath(sessionPath, authPath))};
 
 /** The signed-in app user, or null. */
-export async function getCurrentUser() {
+export async function getCurrentUser(): Promise<CurrentUser | null> {
   const session = await auth.api.getSession({
     headers: await headers(),
   });
@@ -1106,7 +1110,7 @@ function panelFile(
   panelFilePath?: string,
 ): string {
   if (authProvider === "better-auth" && sessionPath && signOutPath && panelFilePath) {
-    return `import { definePanel } from "@dashild/core";
+    return `import { definePanel, type CurrentUser } from "@dashild/core";
 
 import { signOut } from ${quote(importPath(panelFilePath, signOutPath))};
 import { getCurrentUser } from ${quote(importPath(panelFilePath, sessionPath))};
@@ -1117,7 +1121,7 @@ import { getCurrentUser } from ${quote(importPath(panelFilePath, sessionPath))};
  * Better Auth is wired in lib/auth.ts. The other packages never import it:
  * the panel only needs getCurrentUser and signOut.
  */
-export const panel = definePanel({
+export const panel = definePanel<CurrentUser>({
   title: "Admin",
   path: ${quote(panelPath)},
   locale: "en",
@@ -1221,7 +1225,7 @@ function runtimeFile(
   prismaPath: string,
   runtimePath: string,
 ): string {
-  return `import type { DashildMetadata } from "@dashild/core";
+  return `import type { CurrentUser, DashildMetadata } from "@dashild/core";
 import { createDashildRuntime } from "@dashild/core/server";
 
 import metadataJson from ${quote(importPath(runtimePath, metadataPath))};
@@ -1239,7 +1243,7 @@ const metadata = metadataJson as unknown as DashildMetadata;
  * The generic query and write logic lives in @dashild/core/server. This file
  * only wires the app's Prisma client, metadata, policies and action handlers.
  */
-export const runtime = createDashildRuntime({
+export const runtime = createDashildRuntime<CurrentUser>({
   prisma,
   metadata,
   resources: panel.resources,
@@ -1294,6 +1298,7 @@ import { redirect } from "next/navigation";
 import {
   matchLocale,
   translate,
+  type CurrentUser,
   type WidgetPreferencesSaveResult,
 } from "@dashild/core";
 import type {
@@ -1314,7 +1319,7 @@ import { safeRedirectPath } from ${quote(importPath(serverPath, safeRedirectPath
 /**
  * Returns a runtime view bound to this user's language for the request.
  */
-function scopedRuntime(user: { id: string; locale?: "en" | "es" }) {
+function scopedRuntime(user: CurrentUser) {
   const locale = matchLocale(user.locale) ?? matchLocale(panel.locale) ?? "en";
   return {
     locale,

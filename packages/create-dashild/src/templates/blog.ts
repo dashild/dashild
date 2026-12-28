@@ -18,11 +18,13 @@ const files = new Map<string, string>([
     "src/lib/session.ts",
     `import { headers } from "next/headers";
 
+import type { CurrentUser } from "@dashild/core";
+
 import { auth } from "./auth";
 import { prisma } from "./prisma";
 
 /** Signed-in staff with the blog role resolved from the database. */
-export async function getCurrentUser() {
+export async function getCurrentUser(): Promise<CurrentUser | null> {
   const session = await auth.api.getSession({
     headers: await headers(),
   });

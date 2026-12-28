@@ -47,7 +47,7 @@ Una plantilla es una carpeta con `template.json` y ficheros del proyecto:
 {
   "name": "crm",
   "version": "1.0.0",
-  "dashild": ">=0.1.0-alpha.28",
+  "dashild": ">=0.1.0-alpha.29",
   "prisma": { "provider": ["postgresql"] },
   "requires": { "auth": ["better-auth"] },
   "extend": { "User": ["role Role @default(USER)"] },
@@ -102,5 +102,8 @@ Las `dependencies` de una plantilla se fusionan después de ese fijado, así que
 una plantilla puede sobrescribir `@dashild/*` y romper la garantía. No declares
 paquetes `@dashild/*` en una plantilla.
 
-`create-dashild` se publica con `latest` y `alpha`; la documentación usa
-`pnpm create dashild@latest`.
+`create-dashild` se publica con `latest` y `alpha`. `latest` se reserva para
+versiones estables; actualmente apunta a `0.1.0-alpha.28` solo como excepción
+temporal, y esa versión tiene defectos conocidos. Consulta
+[Actualizar](/es/getting-started/upgrading/) para la política de versiones antes
+de instalar un proyecto nuevo.

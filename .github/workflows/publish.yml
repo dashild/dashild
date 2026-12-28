@@ -1,26 +1,152 @@
-name: Publish alpha
+name: Publish prerelease
 
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: npm dist-tag
+        description: Git tag to publish (must be v<package version>)
+        required: true
+        type: string
+      channel:
+        description: npm prerelease dist-tag (never latest)
         required: true
         default: alpha
-        type: string
+        type: choice
+        options:
+          - alpha
+          - beta
+          - rc
+      provenance:
+        description: Publish with npm provenance (requires id-token and npm support)
+        required: false
+        default: true
+        type: boolean
 
 permissions:
   contents: read
 
 concurrency:
-  group: npm-publish
+  group: npm-release
   cancel-in-progress: false
 
 jobs:
-  publish:
+  preflight:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      sha: ${{ steps.version.outputs.sha }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
+          fetch-depth: 0
+
+      - name: Verify tag, version and channel
+        id: version
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          CHANNEL: ${{ inputs.channel }}
+        run: |
+          set -euo pipefail
+          git rev-parse --verify "refs/tags/${RELEASE_TAG}^{commit}" >/dev/null
+          SHA=$(git rev-parse "refs/tags/${RELEASE_TAG}^{commit}")
+          HEAD_SHA=$(git rev-parse HEAD)
+          if [ "$SHA" != "$HEAD_SHA" ]; then
+            echo "::error::Checked out commit ${HEAD_SHA} does not match tag ${RELEASE_TAG} (${SHA})."
+            exit 1
+          fi
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          if ! git merge-base --is-ancestor "$SHA" origin/main; then
+            echo "::error::Tag ${RELEASE_TAG} does not point to a commit on main."
+            exit 1
+          fi
+          {
+            echo "sha=${SHA}"
+          } >> "$GITHUB_OUTPUT"
+          RELEASE_TAG="$RELEASE_TAG" CHANNEL="$CHANNEL" SHA="$SHA" node <<'NODE'
+          const fs = require("node:fs");
+          const version = JSON.parse(fs.readFileSync("package.json", "utf8")).version;
+          const tag = process.env.RELEASE_TAG;
+          const channel = process.env.CHANNEL;
+          const fail = (message) => {
+            console.error(`::error::${message}`);
+            process.exit(1);
+          };
+          if (tag !== `v${version}`) {
+            fail(`Tag ${tag} does not match package version v${version}.`);
+          }
+          const match = version.match(/^(\d+\.\d+\.\d+)-(alpha|beta|rc)\.(\d+)$/);
+          if (!match) {
+            fail(`Version ${version} is not a prerelease; publish workflow only publishes alpha/beta/rc.`);
+          }
+          if (match[2] !== channel) {
+            fail(`Version ${version} belongs to channel ${match[2]}, not ${channel}.`);
+          }
+          for (const file of [
+            "packages/core/package.json",
+            "packages/prisma/package.json",
+            "packages/admin/package.json",
+            "packages/cli/package.json",
+            "packages/create-dashild/package.json",
+          ]) {
+            const manifest = JSON.parse(fs.readFileSync(file, "utf8"));
+            if (manifest.version !== version) {
+              fail(`${file} version ${manifest.version} is not lockstep with ${version}.`);
+            }
+            if (file.endsWith("create-dashild/package.json") && manifest.dashildPackages !== version) {
+              fail(`create-dashild dashildPackages is ${manifest.dashildPackages}, expected ${version}.`);
+            }
+          }
+          console.log(`Releasing ${version} from ${tag} to dist-tag ${channel}`);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `version=${version}\n`);
+          NODE
+
+      - name: Require CI green on the tagged commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.version.outputs.sha }}
+        run: |
+          set -euo pipefail
+          RUNS=$(gh run list \
+            --repo "$GITHUB_REPOSITORY" \
+            --workflow ci.yml \
+            --commit "$SHA" \
+            --limit 10 \
+            --json status,conclusion,url,createdAt)
+          echo "$RUNS"
+          SHA="$SHA" node -e '
+            const runs = JSON.parse(process.argv[1]);
+            if (!runs.length) {
+              console.error(`::error::No CI workflow run found for commit ${process.env.SHA}.`);
+              process.exit(1);
+            }
+            const latest = runs.sort(
+              (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt),
+            )[0];
+            if (latest.status !== "completed" || latest.conclusion !== "success") {
+              console.error(
+                `::error::CI for ${process.env.SHA} is not green (${latest.status}/${latest.conclusion}): ${latest.url}`,
+              );
+              process.exit(1);
+            }
+            console.log(`CI green: ${latest.url}`);
+          ' "$RUNS"
+
+  publish:
+    needs: preflight
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
+          fetch-depth: 0
 
       - uses: pnpm/action-setup@v6
         with:
@@ -45,23 +171,93 @@ jobs:
       - name: Test
         run: pnpm test
 
-      - name: Publish
+      - name: Docs
+        run: pnpm docs:build
+
+      - name: Pack tarballs
+        run: pnpm pack:all
+
+      - name: Verify local tarballs and write checksums
+        env:
+          VERSION: ${{ needs.preflight.outputs.version }}
+        run: node scripts/verify-release.mjs --local artifacts --version "$VERSION" --checksums artifacts/SHA256SUMS
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dashild-release-${{ inputs.tag }}
+          path: |
+            artifacts/*.tgz
+            artifacts/SHA256SUMS
+          if-no-files-found: error
+
+      - name: Publish tarballs
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          DIST_TAG: ${{ inputs.tag }}
+          CHANNEL: ${{ inputs.channel }}
+          VERSION: ${{ needs.preflight.outputs.version }}
+          PROVENANCE: ${{ inputs.provenance }}
         run: |
-          pnpm --filter @dashild/core publish --tag "$DIST_TAG" --access public --no-git-checks
-          pnpm --filter @dashild/prisma publish --tag "$DIST_TAG" --access public --no-git-checks
-          pnpm --filter @dashild/admin publish --tag "$DIST_TAG" --access public --no-git-checks
-          pnpm --filter @dashild/cli publish --tag "$DIST_TAG" --access public --no-git-checks
-          pnpm --filter create-dashild publish --tag "$DIST_TAG" --access public --no-git-checks
+          set -euo pipefail
+          if [ -z "${NODE_AUTH_TOKEN:-}" ]; then
+            echo "::error::Repository secret NPM_TOKEN is not configured."
+            exit 1
+          fi
+          PROVENANCE_ARGS=()
+          if [ "$PROVENANCE" = "true" ]; then
+            PROVENANCE_ARGS+=(--provenance)
+          fi
+          for package in \
+            "dashild-core-${VERSION}.tgz" \
+            "dashild-prisma-${VERSION}.tgz" \
+            "dashild-admin-${VERSION}.tgz" \
+            "dashild-cli-${VERSION}.tgz" \
+            "create-dashild-${VERSION}.tgz"; do
+            echo "Publishing ./artifacts/${package} to ${CHANNEL}"
+            npm publish "./artifacts/${package}" \
+              --tag "$CHANNEL" \
+              --access public \
+              "${PROVENANCE_ARGS[@]}"
+          done
 
-      - name: Point create-dashild latest at this version
+      - name: Verify published tarballs and dist-tag
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          VERSION: ${{ needs.preflight.outputs.version }}
+          CHANNEL: ${{ inputs.channel }}
         run: |
-          VERSION=$(node -p "require('./packages/create-dashild/package.json').version")
-          npm dist-tag add "create-dashild@$VERSION" latest
+          node scripts/verify-release.mjs \
+            --version "$VERSION" \
+            --tag "$CHANNEL" \
+            --retries 10 \
+            --retry-delay 15000
 
-      - name: Verify tarballs
-        run: pnpm release:verify
+  smoke:
+    needs:
+      - preflight
+      - publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Create-dashild exact version from npm
+        env:
+          VERSION: ${{ needs.preflight.outputs.version }}
+        run: npx --yes "create-dashild@${VERSION}" --version
+
+      - name: Scaffold smoke from npm with exact version
+        env:
+          VERSION: ${{ needs.preflight.outputs.version }}
+        run: |
+          node scripts/smoke-scaffold.mjs \
+            --source npm \
+            --version "$VERSION" \
+            --pm npm \
+            --database sqlite \
+            --template demo

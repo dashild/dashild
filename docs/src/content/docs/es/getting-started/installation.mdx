@@ -3,6 +3,17 @@ title: Instalación
 description: Crea una app Dashild nueva o añade el panel a un proyecto Next.js existente.
 ---
 
+:::caution[Defectos conocidos en 0.1.0-alpha.28]
+`0.1.0-alpha.28` tiene defectos conocidos: los proyectos generados con
+`create-dashild@0.1.0-alpha.28` no compilan por una regresión de tipos en
+`AdminPage`/`WidgetPreferencesAdapter`, y `create-dashild` incluye una
+dependencia vulnerable conocida. No se recomiendan nuevas instalaciones con
+esta versión; se está preparando `0.1.0-alpha.29` como corrección. El tag
+`latest` apunta a `0.1.0-alpha.28` solo de forma temporal, hasta que `alpha.29`
+pase los gates de publicación; no la uses en producción. Consulta
+[Actualizar](/es/getting-started/upgrading/) para la política de versiones.
+:::
+
 Dashild es una capa de administración para Next.js + Prisma. Un recurso es un
 fichero de datos; no hay páginas que generar ni ficheros que mantener en
 sincronía.

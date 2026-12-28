@@ -47,7 +47,7 @@ A template is a folder with `template.json` and project files:
 {
   "name": "crm",
   "version": "1.0.0",
-  "dashild": ">=0.1.0-alpha.28",
+  "dashild": ">=0.1.0-alpha.29",
   "prisma": { "provider": ["postgresql"] },
   "requires": { "auth": ["better-auth"] },
   "extend": { "User": ["role Role @default(USER)"] },
@@ -102,5 +102,8 @@ A template's `dependencies` are merged after that pinning, so a template can
 override `@dashild/*` and break the guarantee. Do not declare `@dashild/*`
 packages in a template.
 
-`create-dashild` is published with both `latest` and `alpha`; the docs use
-`pnpm create dashild@latest`.
+`create-dashild` is published with both `latest` and `alpha`. `latest` is
+reserved for stable releases; it currently points to `0.1.0-alpha.28` only as a
+temporary exception, and that version has known defects. See
+[Upgrading](/getting-started/upgrading/) for the versioning policy before
+installing a new project.

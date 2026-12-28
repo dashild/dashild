@@ -1,0 +1,131 @@
+name: Promote release channel
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact published version (e.g. 0.1.0-alpha.29 or 0.1.0)
+        required: true
+        type: string
+      tag:
+        description: npm dist-tag to add (latest is reserved for approved stable)
+        required: true
+        default: alpha
+        type: choice
+        options:
+          - alpha
+          - beta
+          - rc
+          - latest
+      confirm:
+        description: Type "promote <version> to <tag>" exactly
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-release
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Validate promotion policy and confirmation
+        env:
+          VERSION: ${{ inputs.version }}
+          DIST_TAG: ${{ inputs.tag }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          set -euo pipefail
+          EXPECTED="promote ${VERSION} to ${DIST_TAG}"
+          if [ "$CONFIRM" != "$EXPECTED" ]; then
+            echo "::error::Confirmation must be exactly: ${EXPECTED}"
+            exit 1
+          fi
+          VERSION="$VERSION" DIST_TAG="$DIST_TAG" node <<'NODE'
+          const version = process.env.VERSION;
+          const tag = process.env.DIST_TAG;
+          const fail = (message) => {
+            console.error(`::error::${message}`);
+            process.exit(1);
+          };
+          const stable = /^\d+\.\d+\.\d+$/.test(version);
+          const prerelease = version.match(/^(\d+\.\d+\.\d+)-(alpha|beta|rc)\.(\d+)$/);
+          if (!stable && !prerelease) {
+            fail(`Unsupported version ${version}.`);
+          }
+          if (tag === "latest") {
+            if (!stable) {
+              fail("latest is reserved for an approved stable version; prereleases cannot use it.");
+            }
+          } else if (stable || prerelease[2] !== tag) {
+            fail(`Version ${version} does not match dist-tag ${tag}.`);
+          }
+          console.log(`Promoting ${version} to dist-tag ${tag} after verification and smoke.`);
+          NODE
+
+      - name: Verify published tarballs
+        env:
+          VERSION: ${{ inputs.version }}
+        run: node scripts/verify-release.mjs --version "$VERSION" --retries 5 --retry-delay 10000
+
+      - name: Smoke test exact published version from npm
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          npx --yes "create-dashild@${VERSION}" --version
+          node scripts/smoke-scaffold.mjs \
+            --source npm \
+            --version "$VERSION" \
+            --pm npm \
+            --database sqlite \
+            --template demo
+
+  promote:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+
+      - name: Add npm dist-tags
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          VERSION: ${{ inputs.version }}
+          DIST_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [ -z "${NODE_AUTH_TOKEN:-}" ]; then
+            echo "::error::Repository secret NPM_TOKEN is not configured."
+            exit 1
+          fi
+          for package in @dashild/core @dashild/prisma @dashild/admin @dashild/cli create-dashild; do
+            echo "Promoting ${package}@${VERSION} to ${DIST_TAG}"
+            npm dist-tag add "${package}@${VERSION}" "${DIST_TAG}"
+          done
+
+      - name: Verify dist-tag points at the published version
+        env:
+          VERSION: ${{ inputs.version }}
+          DIST_TAG: ${{ inputs.tag }}
+        run: |
+          node scripts/verify-release.mjs \
+            --version "$VERSION" \
+            --tag "$DIST_TAG" \
+            --retries 10 \
+            --retry-delay 15000

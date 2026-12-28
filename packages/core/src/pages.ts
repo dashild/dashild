@@ -49,11 +49,11 @@ export interface PageDefinition<
    * and to reject direct requests to its URL. Defaults to allowing any signed-in
    * user.
    */
-  canView?: (
+  canView?(
     context: PageAuthorizationContext<TUser>,
-  ) => boolean | Promise<boolean>;
+  ): boolean | Promise<boolean>;
   /** Server renderer. It may load data and return Server Components. */
-  render: (context: PageRenderContext<TUser>) => unknown | Promise<unknown>;
+  render(context: PageRenderContext<TUser>): unknown | Promise<unknown>;
 }
 
 /** Declares a custom panel page. Identity function: only types at runtime. */

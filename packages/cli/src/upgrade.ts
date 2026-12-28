@@ -12,8 +12,13 @@ export const DASHILD_PACKAGES = [
 ] as const;
 
 export type DashildPackage = (typeof DASHILD_PACKAGES)[number];
-export type UpgradeTag = "latest" | "alpha";
+export const UPGRADE_TAGS = ["latest", "alpha", "beta", "rc"] as const;
+export type UpgradeTag = (typeof UPGRADE_TAGS)[number];
 export type PackageManager = "pnpm" | "npm" | "yarn" | "bun";
+
+export function isUpgradeTag(value: string): value is UpgradeTag {
+  return (UPGRADE_TAGS as readonly string[]).includes(value);
+}
 
 export interface GlueFile {
   path: string;
@@ -169,6 +174,9 @@ export async function upgrade(options: UpgradeOptions): Promise<UpgradeResult> {
   }
 
   const tag = options.tag ?? "latest";
+  if (!isUpgradeTag(tag)) {
+    throw new Error("Use --tag latest, alpha, beta or rc.");
+  }
   const resolveTarget = options.resolveTarget ?? fetchDistTag;
   let target = options.version;
 

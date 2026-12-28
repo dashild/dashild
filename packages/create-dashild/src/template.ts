@@ -204,6 +204,29 @@ function cacheKey(owner: string, repo: string, ref: string): string {
   return `${owner}-${repo}-${ref}`.replace(/[^a-zA-Z0-9._-]/g, "-");
 }
 
+export async function extractTemplateArchive(
+  archive: string,
+  destination: string,
+): Promise<void> {
+  await tar.x({
+    file: archive,
+    cwd: destination,
+    strict: true,
+    preservePaths: false,
+    filter: (_path, entry) => {
+      if (entry.type === "SymbolicLink" || entry.type === "Link") {
+        return false;
+      }
+      return (
+        entry.type === "File" ||
+        entry.type === "OldFile" ||
+        entry.type === "ContiguousFile" ||
+        entry.type === "Directory"
+      );
+    },
+  });
+}
+
 async function loadGitHubTemplate(
   spec: string,
   locale: Locale,
@@ -237,7 +260,7 @@ async function loadGitHubTemplate(
     }
 
     writeFileSync(archive, Buffer.from(await response.arrayBuffer()));
-    await tar.x({ file: archive, cwd: cacheDir });
+    await extractTemplateArchive(archive, cacheDir);
     rmSync(archive, { force: true });
 
     templateRoot = findTemplateRoot(cacheDir);

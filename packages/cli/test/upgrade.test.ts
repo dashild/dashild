@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { upgrade } from "../src/upgrade.js";
+import { isUpgradeTag, upgrade, type UpgradeTag } from "../src/upgrade.js";
 
 function fixture(options: { marker?: string | null } = {}): string {
   const directory = mkdtempSync(join(tmpdir(), "dashild-upgrade-"));
@@ -205,6 +205,75 @@ test("upgrade: refuses packages that are not in lockstep", async () => {
         }),
       /lockstep/,
     );
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("upgrade: accepts latest, alpha, beta and rc dist-tags", async () => {
+  assert.equal(isUpgradeTag("latest"), true);
+  assert.equal(isUpgradeTag("alpha"), true);
+  assert.equal(isUpgradeTag("beta"), true);
+  assert.equal(isUpgradeTag("rc"), true);
+  assert.equal(isUpgradeTag("next"), false);
+
+  for (const tag of ["latest", "alpha", "beta", "rc"] as const) {
+    const directory = fixture();
+    const seenTags: string[] = [];
+
+    try {
+      const result = await upgrade({
+        cwd: directory,
+        tag,
+        dryRun: true,
+        resolveTarget: async (_name, resolvedTag) => {
+          seenTags.push(resolvedTag);
+          return "0.1.0-beta.2";
+        },
+      });
+
+      assert.equal(result.target, "0.1.0-beta.2");
+      assert.deepEqual(seenTags, [tag, tag, tag, tag]);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  }
+});
+
+test("upgrade: rejects an unknown dist-tag", async () => {
+  const directory = fixture();
+
+  try {
+    await assert.rejects(
+      () =>
+        upgrade({
+          cwd: directory,
+          tag: "next" as UpgradeTag,
+          resolveTarget: target,
+        }),
+      /Use --tag latest, alpha, beta or rc/,
+    );
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("upgrade: --to exact version does not resolve a dist-tag", async () => {
+  const directory = fixture();
+
+  try {
+    const result = await upgrade({
+      cwd: directory,
+      tag: "beta",
+      version: "0.1.0-rc.1",
+      dryRun: true,
+      resolveTarget: async () => {
+        throw new Error("resolveTarget must not be called with --to");
+      },
+    });
+
+    assert.equal(result.target, "0.1.0-rc.1");
+    assert.equal(result.outdated, true);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

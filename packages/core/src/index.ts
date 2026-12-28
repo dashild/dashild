@@ -408,14 +408,14 @@ export interface WidgetPreferencesJsonFieldStore {
 export interface WidgetPreferencesAdapter<
   TUser extends CurrentUser = CurrentUser,
 > {
-  load: (
+  load(
     context: WidgetPreferencesContext<TUser>,
-  ) => WidgetPreferences | null | Promise<WidgetPreferences | null>;
-  save?: (
+  ): WidgetPreferences | null | Promise<WidgetPreferences | null>;
+  save?(
     context: WidgetPreferencesContext<TUser> & {
       preferences: WidgetPreferences;
     },
-  ) => void | Promise<void>;
+  ): void | Promise<void>;
   /**
    * Internal descriptor set by `jsonFieldWidgetPreferences`. The runtime
    * executes the user-scoped query itself; adapters do not receive a base
@@ -451,7 +451,7 @@ export interface PanelDefinition<TUser extends CurrentUser = CurrentUser> {
   /** Optional per-user widget order/width/visibility persistence adapter. */
   widgetPreferences?: WidgetPreferencesAdapter<TUser>;
   /** Optional server-rendered header slot (for example a notification bell). */
-  headerSlot?: (context: PanelHeaderContext<TUser>) => unknown | Promise<unknown>;
+  headerSlot?(context: PanelHeaderContext<TUser>): unknown | Promise<unknown>;
   /** Maximum content width, like Filament. */
   maxContentWidth?: "sm" | "md" | "lg" | "xl" | "full";
   resources: ResourceDefinition[];

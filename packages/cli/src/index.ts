@@ -17,7 +17,12 @@ import { eject } from "./eject.js";
 import { generateResourceFile } from "./generate.js";
 import { makeAction } from "./make-action.js";
 import { skillInstall, type SkillAgentOption } from "./skill-install.js";
-import { DASHILD_PACKAGES, upgrade } from "./upgrade.js";
+import {
+  DASHILD_PACKAGES,
+  isUpgradeTag,
+  upgrade,
+  type UpgradeTag,
+} from "./upgrade.js";
 import { applyInit, formatInitPlan, planInit } from "./init.js";
 import { cliMessage, resolveCliLocale } from "./messages.js";
 import { findMetadata, readMetadata } from "./metadata.js";
@@ -370,7 +375,7 @@ program
   .command("upgrade")
   .description("Update the Dashild stack and regenerate Prisma metadata")
   .option("--cwd <dir>", "project root", process.cwd())
-  .option("--tag <tag>", "npm dist-tag: latest or alpha", "latest")
+  .option("--tag <tag>", "npm dist-tag: latest, alpha, beta or rc", "latest")
   .option("--to <version>", "exact version to install")
   .option("--check", "report whether the app is up to date (exit 1 if not)")
   .option("--dry-run", "print the plan without changing anything")
@@ -387,13 +392,13 @@ program
       generate?: boolean;
     }) => {
       try {
-        if (options.tag !== "latest" && options.tag !== "alpha") {
-          throw new Error('Use --tag latest or --tag alpha.');
+        if (!isUpgradeTag(options.tag)) {
+          throw new Error("Use --tag latest, alpha, beta or rc.");
         }
 
         const result = await upgrade({
           cwd: resolve(options.cwd),
-          tag: options.tag,
+          tag: options.tag as UpgradeTag,
           version: options.to,
           check: options.check,
           dryRun: options.dryRun,
@@ -405,7 +410,9 @@ program
         console.log(
           `  ${DASHILD_PACKAGES.map((name) => `${name}@${result.current[name]}`).join("\n  ")}`,
         );
-        console.log(`  target: ${result.target} (${options.tag})`);
+        console.log(
+          `  target: ${result.target} (${options.to ? "exact version" : options.tag})`,
+        );
         console.log(`  package manager: ${result.packageManager}`);
 
         if (result.glue.length > 0) {

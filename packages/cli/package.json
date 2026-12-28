@@ -1,6 +1,6 @@
 {
   "name": "@dashild/cli",
-  "version": "0.1.0-alpha.28",
+  "version": "0.1.0-alpha.29",
   "type": "module",
   "description": "Dashild CLI: init, make:resource, doctor, upgrade, ui:add and the agent skill",
   "license": "MIT",
@@ -55,7 +55,6 @@
     "node": ">=22"
   },
   "publishConfig": {
-    "access": "public",
-    "tag": "alpha"
+    "access": "public"
   }
 }

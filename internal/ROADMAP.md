@@ -280,3 +280,19 @@ No se incorporarán motores de RBAC, CRM, notificaciones, reservas, pagos ni cal
 - Las deudas abiertas existentes no se eliminan: dominio propio, deploy Vercel/Astro por AVX2, traducción de comentarios de tests, catálogos adicionales, etc., permanecen en `internal/TODO.md` y no se mezclan con el gate de BookingCore 1.0 salvo que una tarea lo requiera.
 - Las tareas DSH-A..D se añaden como trabajo nuevo consolidado; cuando una tarea nueva solape una existente (por ejemplo documentación EN/ES o tests), se referencia la existente y se amplía su alcance sin duplicar el item.
 - Requisitos ya planteados durante la auditoría (defaults solo creación, `null`/`0`/`false`, parcial updates, datetime, i18n declarativa, locale dinámico, tri-estado, editor de relaciones con atributos, delegación transaccional, rollback, locks, autorización final, documentación bilingüe) quedan cubiertos en DSH-A a DSH-D.
+
+---
+
+## 11. Fase de estabilización y distribución (aprobada el 28/12/2026)
+
+Tras la auditoría de la tercera reunión, `0.1.0-alpha.28` queda rechazada como base de beta y se aprueba una fase de estabilidad sin funcionalidades nuevas:
+
+| Versión | Objetivo | Gate de salida |
+|---|---|---|
+| `0.1.0-alpha.29` | Corrección urgente: tipos/scaffolder, seguridad (`create-dashild`/`tar` y triaje), reforma del pipeline de publicación y avisos a consumidores | Commit definitivo + CI completa en verde + tag + publicación de artefactos verificados + smoke de instalación limpia desde npm; sin promoción a `latest` |
+| `0.1.0-beta.1` | Validación de estabilidad: integración real con bases de datos, E2E/axe, compatibilidad de tipos/exports y validación conjunta con BookingCore | Matriz acotada declarada (npm/pnpm × sqlite/postgresql/mysql × plantillas × Node 22/26), upgrades desde npm, auditoría con triaje y evidencia conjunta con BookingCore |
+| `0.1.0-beta.N` | Solo si hace falta: defectos y regresiones, sin funcionalidades nuevas | Prueba de regresión + gates de beta |
+| `0.1.0-rc.1` | Candidato definitivo con contratos congelados | Sin bloqueantes abiertos; validación completa con BookingCore; canal `rc` sin `latest` |
+| `0.1.0` | Primera versión estable (SemVer `0.x` explícito) | Todos los gates, aprobación expresa de Daljomar y promoción separada de `latest` |
+
+Reglas aprobadas: publicación y promoción son acciones separadas; `latest` solo se reserva a estables (excepción temporal actual en `alpha.28` por R3-09); ninguna publicación usa el procedimiento anterior; BookingCore 1.0 exige Dashild `0.1.0` estable; no hay nuevas funcionalidades ni motores de negocio en esta fase.

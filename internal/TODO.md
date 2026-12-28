@@ -1,7 +1,7 @@
 # Dashild — TODO operativo
 
-**Actualizado:** 25 de diciembre de 2026
-**Versión base verificada:** `0.1.0-alpha.25`
+**Actualizado:** 28 de diciembre de 2026
+**Versión base verificada:** `0.1.0-alpha.29` preparada en árbol de trabajo (pendiente de publicar)
 **Fuente de verdad:** `vision.md` (producto), `Architecture.md` (técnico), `spike.md` (validación), `ROADMAP.md` (plan consolidado de auditoría BookingCore 1.0).
 Este archivo conserva el historial verificado y las deudas operativas; `ROADMAP.md` define las entregas nuevas DSH-A a DSH-E, tareas, dependencias y criterios de aceptación.
 
@@ -16,11 +16,13 @@ Este archivo conserva el historial verificado y las deudas operativas; `ROADMAP.
 
 ## Siguiente paso
 
-**DSH-A (`0.1.0-alpha.23`), DSH-B (`0.1.0-alpha.24`), DSH-C (`0.1.0-alpha.25`), DSH-D (`0.1.0-alpha.26`) y DSH-E opcional (`0.1.0-alpha.27`) completadas y publicadas (2026-12-25).** Las cuatro entregas obligatorias para BookingCore 1.0 y las mejoras posteriores planificadas están implementadas y verificadas.
+**Fase de estabilización aprobada tras la auditoría del 28/12/2026.** DSH-A..E siguen completas, pero `0.1.0-alpha.28` quedó rechazada como base de beta (scaffold que no compila, CI rojo, `tar` vulnerable) y se decidió una secuencia `0.1.0-alpha.29` (corrección) → `0.1.0-beta.1` → `beta.N` si hace falta → `0.1.0-rc.1` → `0.1.0` estable (semver `0.x`, aprobación expresa de Daljomar).
 
-No quedan etapas DSH pendientes en el roadmap. Las deudas no bloqueantes (dominio propio, deploy automático de Vercel, Astro 7 por AVX2, catálogos adicionales de idioma, Dashild Pro) permanecen fuera del roadmap de auditoría.
+- R3-09: `latest` permanece temporalmente en `0.1.0-alpha.28`; advertir a consumidores en README/docs/CHANGELOG y no promocionar `alpha.29` hasta CI completa y smoke de instalación desde npm.
+- `0.1.0-alpha.29` está preparada en el árbol de trabajo (tipos/scaffolder, tar/seguridad, pipeline de publicación, smokes desde npm, avisos y política). Pendiente: commit definitivo, CI verde, tag `v0.1.0-alpha.29`, publicación por workflow y smoke post-publicación; después promoción de canal separada.
+- Oleada 2 para `beta.1`: integración real con bases de datos, E2E/axe de interacción, compatibilidad de tipos/exportaciones y validación conjunta con BookingCore. No hay funcionalidades nuevas en el alcance.
 
-Quedan además las deudas no bloqueantes existentes (dominio propio, deploy automático de Vercel bloqueado por la GitHub App, Astro 7 por AVX2) y **Dashild Pro**, fuera del gate de BookingCore 1.0. El procedimiento de release está en `internal/Releasing.md`.
+Las deudas no bloqueantes existentes (dominio propio, deploy automático de Vercel bloqueado por la GitHub App, Astro 7 por AVX2, catálogos adicionales de idioma, **Dashild Pro**) permanecen fuera del gate de BookingCore 1.0. El procedimiento de release está en `internal/Releasing.md`; el triaje de seguridad en `internal/reunion3/seguridad-alpha29.md` y la matriz de pruebas en `internal/reunion3/matriz-pruebas-queta.md`.
 
 ---
 

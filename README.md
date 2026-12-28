@@ -22,10 +22,22 @@ That file describes the table, form, filters, and actions. There are no pages to
 generate and no files to keep in sync. Security (authorization and data
 isolation) does not live there: the server enforces it.
 
-**Status: alpha.** Version `0.1.0-alpha.28`. It is not stable yet and the API may
-change between `alpha` releases.
+**Status: alpha.** Dashild is not stable yet and the API may change between
+`alpha` releases.
+
+> [!WARNING]
+> **Known defects in `0.1.0-alpha.28`.** Projects generated with
+> `create-dashild@0.1.0-alpha.28` fail to compile because of a type regression
+> in `AdminPage`/`WidgetPreferencesAdapter`, and `create-dashild` has a known
+> vulnerable dependency. New installs with this version are not recommended; a
+> corrective `0.1.0-alpha.29` is in preparation. The `latest` dist-tag points to
+> `0.1.0-alpha.28` only temporarily, until `alpha.29` passes the release gates;
+> do not use it in production.
 
 ## Create an app
+
+> `latest` currently resolves to `0.1.0-alpha.28`, which has the known defects
+> above; wait for `0.1.0-alpha.29` before scaffolding a new app.
 
 ```bash
 pnpm create dashild@latest my-app
@@ -67,6 +79,14 @@ Content lives in `docs/src/content/docs` (English) and
 `docs/src/content/docs/es` (Spanish).
 
 ## Manual installation
+
+Manual installs use the `alpha` prerelease tag while Dashild is pre-stable;
+`latest` is reserved for stable releases (apart from the temporary
+`0.1.0-alpha.28` exception above).
+
+> **Do not start a new install on `0.1.0-alpha.28`.** The `@alpha` tag currently
+> resolves to it. Wait for `0.1.0-alpha.29` or pin an exact version you have
+> verified; replace `@alpha` with `0.1.0-alpha.29` once it is published.
 
 ```bash
 pnpm add @dashild/core@alpha @dashild/admin@alpha @dashild/prisma@alpha
@@ -171,7 +191,11 @@ include the `.js` extension, including in source.
 - `internal/` is gitignored: planning is not published.
 - The `@dashild/*` stack shares a version; `create-dashild` may move ahead to
   ship a scaffolder fix without republishing the rest.
-- The whole stack is published with the `alpha` tag.
+- Publication channels and release rules follow `DEVELOPMENT_RULES.md` and
+  `internal/Releasing.md`: prereleases use the `alpha`, `beta` or `rc` channel;
+  `latest` is reserved for stable releases and currently points to
+  `0.1.0-alpha.28` only as an authorized temporary exception.
+- Agent and contributor rules: `AGENTS.md` and `DEVELOPMENT_RULES.md`.
 
 ## Troubleshooting
 

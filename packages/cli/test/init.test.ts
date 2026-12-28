@@ -279,6 +279,8 @@ test("init: better-auth plans the auth files, schema and env", () => {
     );
     assert.ok(server);
     assert.match(server.content, /safeRedirectPath/);
+    assert.match(server.content, /type CurrentUser/);
+    assert.match(server.content, /function scopedRuntime\(user: CurrentUser\)/);
     assert.doesNotMatch(server.content, /target\.startsWith\("\/"\)/);
     assert.ok(
       paths.some((path) =>
@@ -301,6 +303,19 @@ test("init: better-auth plans the auth files, schema and env", () => {
     assert.ok(panel);
     assert.match(panel.content, /getCurrentUser/);
     assert.match(panel.content, /signOut/);
+    assert.match(panel.content, /definePanel<CurrentUser>/);
+
+    const session = plan.files.find((file) =>
+      file.path.endsWith("src/lib/session.ts"),
+    );
+    assert.ok(session);
+    assert.match(session.content, /Promise<CurrentUser \| null>/);
+
+    const runtime = plan.files.find((file) =>
+      file.path.endsWith("src/dashild/runtime.ts"),
+    );
+    assert.ok(runtime);
+    assert.match(runtime.content, /createDashildRuntime<CurrentUser>/);
 
     assert.ok(
       plan.appends.some(

@@ -1,7 +1,7 @@
 {
   "name": "create-dashild",
-  "version": "0.1.0-alpha.28",
-  "dashildPackages": "0.1.0-alpha.28",
+  "version": "0.1.0-alpha.29",
+  "dashildPackages": "0.1.0-alpha.29",
   "type": "module",
   "description": "Create a Next.js app with Dashild preconfigured",
   "license": "MIT",
@@ -24,7 +24,7 @@
     "@dashild/cli": "workspace:*",
     "commander": "^15.1.0",
     "semver": "^7.8.6",
-    "tar": "^7.5.23",
+    "tar": "^8.2.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -53,7 +53,6 @@
     "node": ">=22"
   },
   "publishConfig": {
-    "access": "public",
-    "tag": "alpha"
+    "access": "public"
   }
 }
