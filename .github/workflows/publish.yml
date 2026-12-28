@@ -8,7 +8,7 @@ on:
         required: true
         type: string
       channel:
-        description: npm prerelease dist-tag (never latest)
+        description: Target npm prerelease channel (assigned by promote workflow after smoke; never during publish)
         required: true
         default: alpha
         type: choice
@@ -39,6 +39,7 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
       sha: ${{ steps.version.outputs.sha }}
+      staging_tag: ${{ steps.version.outputs.staging_tag }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -101,8 +102,15 @@ jobs:
               fail(`create-dashild dashildPackages is ${manifest.dashildPackages}, expected ${version}.`);
             }
           }
-          console.log(`Releasing ${version} from ${tag} to dist-tag ${channel}`);
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, `version=${version}\n`);
+          const stagingTag = `staging-${version.replace(/[^0-9A-Za-z-]/g, "-")}`;
+          console.log(
+            `Preparing ${version} from ${tag}; publishing under temporary dist-tag ${stagingTag}. ` +
+              `The ${channel} channel is assigned only by the separate promote workflow after smoke tests pass.`,
+          );
+          fs.appendFileSync(
+            process.env.GITHUB_OUTPUT,
+            `version=${version}\nstaging_tag=${stagingTag}\n`,
+          );
           NODE
 
       - name: Require CI green on the tagged commit
@@ -190,10 +198,10 @@ jobs:
             artifacts/SHA256SUMS
           if-no-files-found: error
 
-      - name: Publish tarballs
+      - name: Publish tarballs to temporary staging tag
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          CHANNEL: ${{ inputs.channel }}
+          STAGING_TAG: ${{ needs.preflight.outputs.staging_tag }}
           VERSION: ${{ needs.preflight.outputs.version }}
           PROVENANCE: ${{ inputs.provenance }}
         run: |
@@ -212,21 +220,21 @@ jobs:
             "dashild-admin-${VERSION}.tgz" \
             "dashild-cli-${VERSION}.tgz" \
             "create-dashild-${VERSION}.tgz"; do
-            echo "Publishing ./artifacts/${package} to ${CHANNEL}"
+            echo "Publishing ./artifacts/${package} to temporary dist-tag ${STAGING_TAG}"
             npm publish "./artifacts/${package}" \
-              --tag "$CHANNEL" \
+              --tag "$STAGING_TAG" \
               --access public \
               "${PROVENANCE_ARGS[@]}"
           done
 
-      - name: Verify published tarballs and dist-tag
+      - name: Verify published tarballs and temporary staging dist-tag
         env:
           VERSION: ${{ needs.preflight.outputs.version }}
-          CHANNEL: ${{ inputs.channel }}
+          STAGING_TAG: ${{ needs.preflight.outputs.staging_tag }}
         run: |
           node scripts/verify-release.mjs \
             --version "$VERSION" \
-            --tag "$CHANNEL" \
+            --tag "$STAGING_TAG" \
             --retries 30 \
             --retry-delay 15000
 

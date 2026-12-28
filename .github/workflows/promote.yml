@@ -129,3 +129,16 @@ jobs:
             --tag "$DIST_TAG" \
             --retries 30 \
             --retry-delay 15000
+
+      - name: Remove temporary staging dist-tag
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          STAGING_TAG="staging-$(printf '%s' "$VERSION" | sed 's/[^0-9A-Za-z-]/-/g')"
+          for package in @dashild/core @dashild/prisma @dashild/admin @dashild/cli create-dashild; do
+            if npm dist-tag ls "$package" | grep -q "^${STAGING_TAG}:"; then
+              npm dist-tag rm "$package" "$STAGING_TAG"
+            fi
+          done
