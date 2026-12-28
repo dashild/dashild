@@ -229,7 +229,8 @@ export const policies = definePolicies<CurrentUser>({
     Post: {
       scope: (ctx) => ({ authorId: ctx.user.id }),
       can: {
-        create: (ctx, values) => postAuthor(values) === ctx.user.id,
+        create: (ctx, values) =>
+          values === undefined || postAuthor(values) === ctx.user.id,
         update: (ctx, values) =>
           postAuthor(values) === undefined ||
           postAuthor(values) === ctx.user.id,

@@ -15,6 +15,15 @@ sigue apuntando a `0.1.0-alpha.28` temporalmente; usa
 actualice `latest`.
 :::
 
+:::note[0.1.0-beta.1 en preparación]
+`0.1.0-beta.1` es el prerelease de estabilización con funcionalidad congelada y
+está en preparación y validación; no está publicada al redactar esta guía.
+Cuando pase los gates y se publique en el canal `beta`, usa
+`pnpm dashild upgrade --tag beta` o `--to 0.1.0-beta.1`. Hasta entonces
+`0.1.0-alpha.29` sigue siendo el último prerelease publicado en el canal
+`alpha`, y `latest` sigue apuntando temporalmente a `0.1.0-alpha.28`.
+:::
+
 Las apps generadas por `create-dashild` y `dashild init` fijan la versión exacta
 de los cuatro paquetes, así que nada cambia hasta que lo pides:
 
@@ -166,6 +175,56 @@ actualizar.
   las paletas claras y los tonos semánticos de widgets se ajustaron para
   cumplir WCAG AA.
 
+## Actualizar de alpha.29 a beta.1
+
+No hay cambios incompatibles conocidos entre `0.1.0-alpha.29` y
+`0.1.0-beta.1`. Es un prerelease de estabilización (correcciones, pruebas,
+documentación y tooling de release) sin funcionalidades nuevas ni cambios en la
+superficie pública de la API, así que el glue generado y el esquema de tu base
+de datos no necesitan cambios manuales.
+
+Qué cambia al actualizar:
+
+- **Compatibilidad con Prisma 7:** `relationEditor` funciona cuando la FK hija
+  del pivote es obligatoria; `relationMutation` `update`, `delete` y `reorder`
+  funcionan con `policy.where` no vacío en el pivote; los campos obligatorios
+  ausentes devuelven mensajes localizados `validation.required` /
+  `validation.select` en create y update (`en`/`es`).
+- **Endurecimiento de seguridad:** `ThemeScript` escapa de forma segura los
+  caracteres de la serialización inline, y el pipeline de release publica los
+  prereleases bajo un tag temporal de staging antes de una promoción separada.
+- **Scaffolder:** las apps generadas nuevas fijan versiones transitivas
+  parcheadas de Prisma 7 (`effect`, `mysql2`) y usan `shadcn@^4.24.1`, lo que
+  elimina los avisos `high` de auditoría en una instalación limpia de la app
+  generada.
+- **Verificación:** la suite de integración real con PostgreSQL y la
+  comprobación de superficie pública de la API forman parte del gate de beta.1.
+  Actualizar una app existente no exige ejecutarlas, pero tenlas en cuenta si
+  contribuyes a Dashild.
+
+Cuando `0.1.0-beta.1` esté publicada en el canal `beta`:
+
+```bash
+pnpm dashild upgrade --tag beta
+# o fija la versión exacta para una actualización reproducible
+pnpm dashild upgrade --to 0.1.0-beta.1
+```
+
+Hasta que se publique, `--tag beta` no está disponible; quédate en
+`0.1.0-alpha.29` (`--tag alpha` o `--to 0.1.0-alpha.29`). `latest` sigue
+temporalmente en `0.1.0-alpha.28`; no la uses en producción. Tras actualizar,
+verifica tu app:
+
+```bash
+pnpm dashild doctor
+pnpm test
+pnpm build
+```
+
+`dashild upgrade` ya ejecuta `prisma generate` salvo que pases
+`--no-generate`; si lo omitiste, ejecuta `pnpm prisma generate` antes de
+compilar.
+
 ## Política de versiones
 
 Dashild sigue esta secuencia de releases para la línea 0.x: **alpha → beta → rc
@@ -183,8 +242,11 @@ Dashild sigue esta secuencia de releases para la línea 0.x: **alpha → beta �
 - **0.1.0:** primera versión estable.
 
 `latest` se reserva para versiones estables. Como excepción temporal, `latest`
-apunta actualmente a `0.1.0-alpha.28` hasta que `0.1.0-alpha.29` pase los gates
-de publicación; trata ese tag como prerelease y no lo uses en producción.
+apunta actualmente a `0.1.0-alpha.28`; trata ese tag como prerelease y no lo uses
+en producción. `0.1.0-alpha.29` está publicada en el canal `alpha` y superó CI
+y el smoke de instalación limpia desde npm. `0.1.0-beta.1` está en preparación y
+validación; cuando se publique en el canal `beta`, prefiere `@beta` o fija la
+versión exacta.
 
 `0.1.0` es la primera versión estable y adopta SemVer **0.x** de forma
 explícita: mientras la versión mayor es 0, los cambios incompatibles pueden

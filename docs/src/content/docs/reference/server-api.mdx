@@ -59,6 +59,14 @@ Use `runtime.withLocale(locale, formatLocale?)` for per-request language without
 mutating a shared runtime; it is safe under concurrent requests. `CurrentUser`
 may include `locale?: "en" | "es"` for per-user preference.
 
+**Prisma 7 compatibility (`0.1.0-beta.1`):** `relationEditor` reads linked rows
+without filtering a required child foreign key with `not: null`;
+`relationMutation` applies a non-empty pivot `policy.where` inside `AND` while
+keeping the unique pivot id at the top level for `update`, `delete` and
+`reorder`; and missing required fields fail with the localized
+`validation.required` / `validation.select` messages instead of raw schema
+errors. No method signatures changed.
+
 `client(user)` is `unknown` so core does not depend on your generated client.
 Cast it once in app code:
 

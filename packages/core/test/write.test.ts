@@ -531,6 +531,63 @@ test("update: required fields reject explicit null and empty strings", () => {
   assert.equal(valid.ok, true);
 });
 
+test("create: required missing fields use localized required/select messages (es/en)", () => {
+  for (const [locale, required, select] of [
+    ["es", "Este campo es obligatorio.", "Selecciona una opción."],
+    ["en", "This field is required.", "Select an option."],
+  ] as const) {
+    const localized = mappingContext(metadata, locale);
+    const missing = parseWrite(
+      resource,
+      model,
+      localized,
+      { email: "ana@test.com" },
+      "create",
+    );
+    assert.equal(missing.ok, false);
+    if (missing.ok) continue;
+    assert.deepEqual(missing.fieldErrors.name, [required]);
+    assert.deepEqual(missing.fieldErrors.organization, [select]);
+    assert.equal(missing.fieldErrors.email, undefined);
+
+    const numericMissing = parseWrite(
+      numericResource,
+      numericModel,
+      mappingContext(numericMetadata, locale),
+      {},
+      "create",
+    );
+    assert.equal(numericMissing.ok, false);
+    if (numericMissing.ok) continue;
+    assert.deepEqual(numericMissing.fieldErrors.durationMinutes, [required]);
+    assert.deepEqual(numericMissing.fieldErrors.priceCents, [required]);
+  }
+});
+
+test("update: required null/blank use localized messages; omitted fields stay optional", () => {
+  for (const [locale, required, select] of [
+    ["es", "Este campo es obligatorio.", "Selecciona una opción."],
+    ["en", "This field is required.", "Select an option."],
+  ] as const) {
+    const localized = mappingContext(metadata, locale);
+    const invalid = parseWrite(
+      resource,
+      model,
+      localized,
+      { name: "", email: null, organization: null },
+      "update",
+    );
+    assert.equal(invalid.ok, false);
+    if (invalid.ok) continue;
+    assert.deepEqual(invalid.fieldErrors.name, [required]);
+    assert.deepEqual(invalid.fieldErrors.email, [required]);
+    assert.deepEqual(invalid.fieldErrors.organization, [select]);
+
+    const omitted = parseWrite(resource, model, localized, {}, "update");
+    assert.equal(omitted.ok, true);
+  }
+});
+
 test("create: empty optional fields keep their existing null behavior", () => {
   const result = parseWrite(
     resource,

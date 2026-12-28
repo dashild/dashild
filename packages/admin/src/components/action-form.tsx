@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ComponentType } from "react";
 
 import {
   resolveLocalized,
@@ -15,9 +15,15 @@ import {
   AlertDialogFooter,
 } from "../ui/alert-dialog.js";
 import { Button } from "../ui/button.js";
-import { Field, FieldError, FieldGroup, FieldLabel } from "../ui/field.js";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  type FieldAriaProps,
+} from "../ui/field.js";
 import { Spinner } from "../ui/spinner.js";
-import { useRegistry } from "../registry.js";
+import { useRegistry, type FieldRendererProps } from "../registry.js";
 import type { FormOption } from "../types.js";
 
 import { renderControl } from "./resource-form.js";
@@ -90,14 +96,21 @@ export function ActionForm({
         {fields.map((field) => {
           const controlId = `action-${action.name}-${field.field}`;
           const controlField = { ...field, field: controlId };
+          const errorMessage = errors[field.field] || undefined;
+          const errorId = `${controlId}-error`;
+          const aria: FieldAriaProps = errorMessage
+            ? { "aria-invalid": true, "aria-describedby": errorId }
+            : {};
           return (
-          <Field key={field.field} data-invalid={Boolean(errors[field.field])}>
+          <Field key={field.field} data-invalid={Boolean(errorMessage)}>
             <FieldLabel htmlFor={controlId}>
               {resolveLocalized(field.label, locale, field.field)}
             </FieldLabel>
             {field.component && registry.fields[field.component] ? (
               (() => {
-                const Custom = registry.fields[field.component]!;
+                const Custom = registry.fields[
+                  field.component
+                ] as ComponentType<FieldRendererProps & FieldAriaProps>;
                 return (
                   <Custom
                     field={controlField}
@@ -113,6 +126,7 @@ export function ActionForm({
                     name={field.field}
                     options={options[field.field] ?? []}
                     locale={locale}
+                    {...aria}
                   />
                 );
               })()
@@ -128,6 +142,7 @@ export function ActionForm({
                   }))
                 }
                 className="h-9 rounded-lg border border-input bg-transparent px-2.5 text-sm"
+                {...aria}
               >
                 <option value="">{translate(locale, "shell.selectOption")}</option>
                 {field.options.map((option) => {
@@ -155,13 +170,15 @@ export function ActionForm({
                   onBlur: () => {},
                   ref: () => {},
                   name: field.field,
+                  ...aria,
                 },
                 options[field.field] ?? [],
                 locale,
               )
             )}
             <FieldError
-              errors={[errors[field.field] ? { message: errors[field.field] } : undefined]}
+              id={errorId}
+              errors={[errorMessage ? { message: errorMessage } : undefined]}
             />
           </Field>
           );

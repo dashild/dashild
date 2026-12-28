@@ -173,6 +173,12 @@ function FieldSeparator({
   )
 }
 
+/** ARIA wiring a form control receives when its field has a validation error. */
+type FieldAriaProps = {
+  "aria-invalid"?: true
+  "aria-describedby"?: string
+}
+
 function FieldError({
   className,
   children,
@@ -235,4 +241,5 @@ export {
   FieldSet,
   FieldContent,
   FieldTitle,
+  type FieldAriaProps,
 }

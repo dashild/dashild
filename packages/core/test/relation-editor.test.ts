@@ -160,6 +160,24 @@ function fakePrisma() {
     ],
   };
 
+  // Prisma 7 rejects `{ not: null }` on a required scalar (D1 regression).
+  function assertNoNullNot(where: unknown): void {
+    if (!where || typeof where !== "object") return;
+    const condition = where as Record<string, unknown>;
+    for (const [key, value] of Object.entries(condition)) {
+      if (key === "AND" || key === "OR") {
+        if (Array.isArray(value)) value.forEach(assertNoNullNot);
+        continue;
+      }
+      if (value && typeof value === "object" && !Array.isArray(value)) {
+        const filter = value as Record<string, unknown>;
+        if ("not" in filter && filter.not === null) {
+          throw new Error("Argument `not` must not be null");
+        }
+      }
+    }
+  }
+
   function matches(row: Record<string, unknown>, where: unknown): boolean {
     if (!where || typeof where !== "object") return true;
     const condition = where as Record<string, unknown>;
@@ -240,6 +258,7 @@ function fakePrisma() {
   function delegate(tableName: string) {
     return {
       async findMany(args: Record<string, unknown> = {}) {
+        assertNoNullNot(args.where);
         const rows = (tables[tableName] ?? []).filter((row) =>
           matches(row, args.where),
         );
@@ -249,12 +268,14 @@ function fakePrisma() {
           .map((row) => hydrate(tableName, row, args));
       },
       async findFirst(args: Record<string, unknown> = {}) {
+        assertNoNullNot(args.where);
         const row = (tables[tableName] ?? []).find((entry) =>
           matches(entry, args.where),
         );
         return row ? hydrate(tableName, row, args) : null;
       },
       async count(args: Record<string, unknown> = {}) {
+        assertNoNullNot(args.where);
         return (tables[tableName] ?? []).filter((row) =>
           matches(row, args.where),
         ).length;
@@ -271,6 +292,10 @@ function fakePrisma() {
         where: Record<string, unknown>;
         data: Record<string, unknown>;
       }) {
+        // Prisma 7 requires a unique field at the top level of WhereUniqueInput.
+        if (!args.where || !("id" in args.where)) {
+          throw new Error("WhereUniqueInput needs a top-level id");
+        }
         const rows = [...(tables[tableName] ?? [])];
         const index = rows.findIndex((row) => matches(row, args.where));
         if (index < 0) throw new Error("P2025");
@@ -279,6 +304,10 @@ function fakePrisma() {
         return { ...rows[index] };
       },
       async delete(args: { where: Record<string, unknown> }) {
+        // Prisma 7 requires a unique field at the top level of WhereUniqueInput.
+        if (!args.where || !("id" in args.where)) {
+          throw new Error("WhereUniqueInput needs a top-level id");
+        }
         const rows = [...(tables[tableName] ?? [])];
         const index = rows.findIndex((row) => matches(row, args.where));
         if (index < 0) throw new Error("P2025");
@@ -357,6 +386,21 @@ function makeRuntime(
 
 const userA: CurrentUser = { id: "u-a", organizationId: "org-a" };
 const userB: CurrentUser = { id: "u-b", organizationId: "org-b" };
+
+test("relationEditor works with a required child FK (no not: null filter)", async () => {
+  const { runtime } = makeRuntime();
+  const data = await runtime.relationEditor(
+    staffResource,
+    "staff-a",
+    "services",
+    userA,
+  );
+  assert.equal(data.total, 1);
+  assert.deepEqual(
+    data.candidates.map((option) => option.value),
+    ["s2"],
+  );
+});
 
 test("relationEditor lists pivot rows, child display, candidates and pagination", async () => {
   const { runtime } = makeRuntime();

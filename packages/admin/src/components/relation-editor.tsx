@@ -24,7 +24,13 @@ import {
 } from "../forms/values.js";
 import { useTimezone } from "../timezone-context.js";
 import { Button } from "../ui/button.js";
-import { Field, FieldError, FieldGroup, FieldLabel } from "../ui/field.js";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  type FieldAriaProps,
+} from "../ui/field.js";
 import { Input } from "../ui/input.js";
 import type { RelationMutationAction } from "../types.js";
 
@@ -77,8 +83,13 @@ function EditorFields({
       {fields.map((field) => {
         const inputId = `${scope}-${field.field}`;
         const controlField = { ...field, field: inputId };
+        const errorMessage = errors[field.field] || undefined;
+        const errorId = `${inputId}-error`;
+        const aria: FieldAriaProps = errorMessage
+          ? { "aria-invalid": true, "aria-describedby": errorId }
+          : {};
         return (
-          <Field key={field.field} data-invalid={Boolean(errors[field.field])}>
+          <Field key={field.field} data-invalid={Boolean(errorMessage)}>
             <FieldLabel htmlFor={inputId}>
               {resolveLocalized(field.label, locale, field.field)}
             </FieldLabel>
@@ -90,16 +101,14 @@ function EditorFields({
                 onBlur: () => {},
                 ref: () => {},
                 name: field.field,
+                ...aria,
               },
               options[field.field] ?? [],
               locale,
             )}
             <FieldError
-              errors={[
-                errors[field.field]
-                  ? { message: errors[field.field] }
-                  : undefined,
-              ]}
+              id={errorId}
+              errors={[errorMessage ? { message: errorMessage } : undefined]}
             />
           </Field>
         );

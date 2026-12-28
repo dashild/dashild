@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition, type ComponentType } from "react";
 
 import {
   resolveLocalized,
@@ -18,9 +18,15 @@ import {
 } from "../forms/values.js";
 import { useTimezone } from "../timezone-context.js";
 import { Button } from "../ui/button.js";
-import { Field, FieldError, FieldGroup, FieldLabel } from "../ui/field.js";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  type FieldAriaProps,
+} from "../ui/field.js";
 import { Spinner } from "../ui/spinner.js";
-import { useRegistry } from "../registry.js";
+import { useRegistry, type FieldRendererProps } from "../registry.js";
 import type { FormOption } from "../types.js";
 
 import { renderControl } from "./resource-form.js";
@@ -164,17 +170,24 @@ export function PageForm({
         {fields.map((field) => {
           const controlId = `page-${field.field}`;
           const controlField = { ...field, field: controlId };
+          const errorMessage = errors[field.field] || undefined;
+          const errorId = `${controlId}-error`;
+          const aria: FieldAriaProps = errorMessage
+            ? { "aria-invalid": true, "aria-describedby": errorId }
+            : {};
           return (
             <Field
               key={field.field}
-              data-invalid={Boolean(errors[field.field])}
+              data-invalid={Boolean(errorMessage)}
             >
               <FieldLabel htmlFor={controlId}>
                 {resolveLocalized(field.label, locale, field.field)}
               </FieldLabel>
               {field.component && registry.fields[field.component] ? (
                 (() => {
-                  const Custom = registry.fields[field.component]!;
+                  const Custom = registry.fields[
+                    field.component
+                  ] as ComponentType<FieldRendererProps & FieldAriaProps>;
                   return (
                     <Custom
                       field={controlField}
@@ -190,6 +203,7 @@ export function PageForm({
                       name={field.field}
                       options={options[field.field] ?? []}
                       locale={locale}
+                      {...aria}
                     />
                   );
                 })()
@@ -209,6 +223,7 @@ export function PageForm({
                     }))
                   }
                   className="h-11 rounded-lg border border-input bg-transparent px-2.5 text-sm sm:h-9"
+                  {...aria}
                 >
                   <option value="">
                     {translate(locale, "shell.selectOption")}
@@ -238,17 +253,15 @@ export function PageForm({
                     onBlur: () => {},
                     ref: () => {},
                     name: field.field,
+                    ...aria,
                   },
                   options[field.field] ?? [],
                   locale,
                 )
               )}
               <FieldError
-                errors={[
-                  errors[field.field]
-                    ? { message: errors[field.field] }
-                    : undefined,
-                ]}
+                id={errorId}
+                errors={[errorMessage ? { message: errorMessage } : undefined]}
               />
             </Field>
           );

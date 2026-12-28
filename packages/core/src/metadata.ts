@@ -77,6 +77,12 @@ export interface DashildMetadata {
    * package version, it is the engine commit: stored as diagnostics.
    */
   engineVersion?: string;
+  /**
+   * Active database connector (`postgresql`, `mysql`, `sqlite`, `mongodb`, ...).
+   * Optional for metadata generated before this field existed; the runtime then
+   * keeps the legacy PostgreSQL-compatible search behavior.
+   */
+  provider?: string;
   models: ModelMetadata[];
   enums: EnumMetadata[];
 }

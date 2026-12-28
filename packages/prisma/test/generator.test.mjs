@@ -65,6 +65,7 @@ test("genera el artefacto con formato y procedencia", () => {
   const metadata = generateOnce();
 
   assert.equal(metadata.formatVersion, 1);
+  assert.equal(metadata.provider, "postgresql");
   assert.ok(metadata.schemaPath.endsWith("fixtures/hostile/schema.prisma"));
   assert.equal(typeof metadata.engineVersion, "string");
   // Sin generador `prisma-client` en el schema, no hay ruta de cliente.

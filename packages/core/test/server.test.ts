@@ -152,6 +152,38 @@ test("búsqueda: solo campos String escalares", () => {
   });
 });
 
+test("búsqueda: omite mode insensitive en conectores que no lo soportan", () => {
+  for (const provider of ["sqlite", "mysql", "sqlserver"]) {
+    const query = buildListQuery(
+      resource,
+      model,
+      normalizeListParams(resource, { q: "ana" }),
+      { provider },
+    );
+    assert.deepEqual(query.where, {
+      OR: [
+        { name: { contains: "ana" } },
+        { email: { contains: "ana" } },
+      ],
+    });
+  }
+
+  for (const provider of ["postgresql", "mongodb", undefined]) {
+    const query = buildListQuery(
+      resource,
+      model,
+      normalizeListParams(resource, { q: "ana" }),
+      { provider },
+    );
+    assert.deepEqual(query.where, {
+      OR: [
+        { name: { contains: "ana", mode: "insensitive" } },
+        { email: { contains: "ana", mode: "insensitive" } },
+      ],
+    });
+  }
+});
+
 test("ordenar por relación usa el campo display", () => {
   const query = buildListQuery(
     resource,

@@ -18,6 +18,19 @@ import type {
 
 const PRISMA_VERSION = "7.10.1";
 const BETTER_AUTH_VERSION = "^1.7.27";
+const SHADCN_VERSION = "^4.24.1";
+
+/**
+ * Prisma 7.10.1 pins these transitive versions, which carry high-severity
+ * advisories (ReDoS in effect, SQL injection in mysql2 under
+ * NO_BACKSLASH_ESCAPES). No patched Prisma 7.x release exists yet; forcing
+ * the patched, API-compatible transitive versions keeps generated apps clean
+ * without moving off Prisma 7.
+ */
+const PRISMA_TRANSITIVE_OVERRIDES: Record<string, string> = {
+  effect: "^3.22.6",
+  mysql2: "^3.27.0",
+};
 
 function readPackage(): {
   version?: string;
@@ -754,17 +767,20 @@ export function writeScaffold(
   );
 
   if (options.packageManager === "pnpm") {
-    const overrides = process.env.DASHILD_PACKAGES_FROM
-      ? [
-          "overrides:",
-          ...["@dashild/core", "@dashild/admin", "@dashild/cli", "@dashild/prisma"].map(
+    const overrides = [
+      "overrides:",
+      ...(process.env.DASHILD_PACKAGES_FROM
+        ? ["@dashild/core", "@dashild/admin", "@dashild/cli", "@dashild/prisma"].map(
             (name) =>
               `  ${JSON.stringify(name)}: ${JSON.stringify(
                 packageSpec(name, DASHILD_VERSION),
               )}`,
-          ),
-        ].join("\n") + "\n"
-      : "";
+          )
+        : []),
+      ...Object.entries(PRISMA_TRANSITIVE_OVERRIDES).map(
+        ([name, version]) => `  ${JSON.stringify(name)}: ${JSON.stringify(version)}`,
+      ),
+    ].join("\n") + "\n";
 
     const openNextBuilds =
       deployment === "cloudflare-opennext" ? "  workerd: true\n" : "";
@@ -837,6 +853,8 @@ export function addDependencies(
     scripts?: Record<string, string>;
     dependencies?: Record<string, string>;
     devDependencies?: Record<string, string>;
+    overrides?: Record<string, string>;
+    resolutions?: Record<string, string>;
   };
 
   const adapters = adapterDependencies(options.database);
@@ -845,7 +863,7 @@ export function addDependencies(
     "@dashild/admin": packageSpec("@dashild/admin", DASHILD_VERSION),
     "@dashild/core": packageSpec("@dashild/core", DASHILD_VERSION),
     "@prisma/client": PRISMA_VERSION,
-    shadcn: "^4.23.0",
+    shadcn: SHADCN_VERSION,
     "tw-animate-css": "^1.4.0",
     ...adapters.dependencies,
   };
@@ -880,6 +898,19 @@ export function addDependencies(
     ...devDependencies,
     ...packageJson.devDependencies,
   };
+  // pnpm reads overrides from pnpm-workspace.yaml (written by writeScaffold);
+  // npm and Bun read `overrides`, Yarn reads `resolutions`.
+  if (options.packageManager === "npm" || options.packageManager === "bun") {
+    packageJson.overrides = {
+      ...PRISMA_TRANSITIVE_OVERRIDES,
+      ...packageJson.overrides,
+    };
+  } else if (options.packageManager === "yarn") {
+    packageJson.resolutions = {
+      ...PRISMA_TRANSITIVE_OVERRIDES,
+      ...packageJson.resolutions,
+    };
+  }
   const deploymentScripts: Record<string, string> =
     deployment === "cloudflare-opennext"
       ? {

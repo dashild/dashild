@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ComponentType } from "react";
 import { Controller, useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
@@ -20,6 +20,7 @@ import {
   FieldError,
   FieldGroup,
   FieldLabel,
+  type FieldAriaProps,
 } from "../ui/field.js";
 import { Input } from "../ui/input.js";
 import {
@@ -39,7 +40,7 @@ import { initialFormValue, prepareSubmitValues } from "../forms/values.js";
 import { useTimezone } from "../timezone-context.js";
 import type { FormOption, RunAction, SaveAction } from "../types.js";
 
-import { useRegistry } from "../registry.js";
+import { useRegistry, type FieldRendererProps } from "../registry.js";
 import { ActionButton } from "./action-button.js";
 import { BytesField } from "./bytes-field.js";
 import { ColorField } from "./color-field.js";
@@ -70,12 +71,13 @@ function ListField({
   value,
   onChange,
   onBlur,
+  ...aria
 }: {
   id: string;
   value: unknown;
   onChange: (value: unknown) => void;
   onBlur: () => void;
-}) {
+} & FieldAriaProps) {
   const [text, setText] = useState(() =>
     JSON.stringify(Array.isArray(value) ? value : [], null, 2),
   );
@@ -97,6 +99,7 @@ function ListField({
       onBlur={onBlur}
       rows={4}
       className="font-mono text-xs"
+      {...aria}
     />
   );
 }
@@ -171,38 +174,55 @@ export function ResourceForm({
             key={field.field}
             control={form.control}
             name={field.field}
-            render={({ field: control, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor={field.field}>
-                  {resolveLocalized(field.label, locale, field.field)}
-                </FieldLabel>
-                {field.component && registry.fields[field.component] ? (
-                  (() => {
-                    const Custom = registry.fields[field.component]!;
-                    return (
-                      <Custom
-                        field={field}
-                        value={control.value}
-                        onChange={control.onChange}
-                        onBlur={control.onBlur}
-                        id={field.field}
-                        name={field.field}
-                        options={options[field.field] ?? []}
-                        locale={locale}
-                      />
-                    );
-                  })()
-                ) : (
-                  renderControl(
-                    field,
-                    control,
-                    options[field.field] ?? [],
-                    locale,
-                  )
-                )}
-                <FieldError errors={[fieldState.error]} />
-              </Field>
-            )}
+            render={({ field: control, fieldState }) => {
+              const errorMessage = fieldState.error?.message;
+              const errorId = `${field.field}-error`;
+              const aria: FieldAriaProps = errorMessage
+                ? { "aria-invalid": true, "aria-describedby": errorId }
+                : {};
+              return (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor={field.field}>
+                    {resolveLocalized(field.label, locale, field.field)}
+                  </FieldLabel>
+                  {field.component && registry.fields[field.component] ? (
+                    (() => {
+                      const Custom = registry.fields[
+                        field.component
+                      ] as ComponentType<FieldRendererProps & FieldAriaProps>;
+                      return (
+                        <Custom
+                          field={field}
+                          value={control.value}
+                          onChange={control.onChange}
+                          onBlur={control.onBlur}
+                          id={field.field}
+                          name={field.field}
+                          options={options[field.field] ?? []}
+                          locale={locale}
+                          {...aria}
+                        />
+                      );
+                    })()
+                  ) : (
+                    renderControl(
+                      field,
+                      {
+                        value: control.value,
+                        onChange: control.onChange,
+                        onBlur: control.onBlur,
+                        ref: control.ref,
+                        name: control.name,
+                        ...aria,
+                      },
+                      options[field.field] ?? [],
+                      locale,
+                    )
+                  )}
+                  <FieldError id={errorId} errors={[fieldState.error]} />
+                </Field>
+              );
+            }}
           />
         ))}
 
@@ -316,11 +336,19 @@ export function renderControl(
     onBlur: () => void;
     ref: (instance: unknown) => void;
     name: string;
-  },
+  } & FieldAriaProps,
   options: FormOption[],
   locale?: Locale,
 ) {
   const id = field.field;
+  const aria: FieldAriaProps = {
+    ...(control["aria-invalid"]
+      ? { "aria-invalid": true as const }
+      : {}),
+    ...(control["aria-describedby"]
+      ? { "aria-describedby": control["aria-describedby"] }
+      : {}),
+  };
 
   switch (field.type) {
     case "boolean":
@@ -340,7 +368,7 @@ export function renderControl(
               )
             }
           >
-            <SelectTrigger id={id} className="w-full">
+            <SelectTrigger id={id} className="w-full" {...aria}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -374,6 +402,7 @@ export function renderControl(
           id={id}
           checked={Boolean(control.value)}
           onCheckedChange={control.onChange}
+          {...aria}
         />
       );
 
@@ -409,7 +438,7 @@ export function renderControl(
             control.onChange(value === none ? "" : value)
           }
         >
-          <SelectTrigger id={id} className="w-full">
+          <SelectTrigger id={id} className="w-full" {...aria}>
             <SelectValue placeholder={translate(locale, "shell.selectOption")} />
           </SelectTrigger>
           <SelectContent>
@@ -468,6 +497,7 @@ export function renderControl(
           value={typeof control.value === "string" ? control.value : ""}
           onChange={(event) => control.onChange(event.target.value)}
           onBlur={control.onBlur}
+          {...aria}
         />
       );
 
@@ -479,6 +509,7 @@ export function renderControl(
           onChange={(event) => control.onChange(event.target.value)}
           onBlur={control.onBlur}
           rows={4}
+          {...aria}
         />
       );
 
@@ -502,6 +533,7 @@ export function renderControl(
           onBlur={control.onBlur}
           rows={6}
           className="font-mono text-xs"
+          {...aria}
         />
       );
 
@@ -512,6 +544,7 @@ export function renderControl(
           value={control.value}
           onChange={control.onChange}
           onBlur={control.onBlur}
+          {...aria}
         />
       );
 
@@ -525,6 +558,7 @@ export function renderControl(
           value={typeof control.value === "string" ? control.value : ""}
           onChange={(event) => control.onChange(event.target.value)}
           onBlur={control.onBlur}
+          {...aria}
         />
       );
 
@@ -538,6 +572,7 @@ export function renderControl(
           value={typeof control.value === "string" ? control.value : ""}
           onChange={(event) => control.onChange(event.target.value)}
           onBlur={control.onBlur}
+          {...aria}
         />
       );
 
@@ -550,6 +585,7 @@ export function renderControl(
           value={typeof control.value === "string" ? control.value : ""}
           onChange={(event) => control.onChange(event.target.value)}
           onBlur={control.onBlur}
+          {...aria}
         />
       );
 
@@ -561,6 +597,7 @@ export function renderControl(
           value={typeof control.value === "string" ? control.value : ""}
           onChange={(event) => control.onChange(event.target.value)}
           onBlur={control.onBlur}
+          {...aria}
         />
       );
   }

@@ -36,6 +36,9 @@ jobs:
       - name: Test
         run: pnpm test
 
+      - name: Public API surface
+        run: pnpm api:surface
+
       - name: Docs
         run: pnpm docs:build
 
@@ -47,6 +50,50 @@ jobs:
           name: dashild-alpha-tarballs
           path: artifacts/*.tgz
           if-no-files-found: error
+
+  integration-db:
+    needs: check
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: lerd
+          POSTGRES_DB: dashild_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 12.21.0
+          run_install: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      - name: Generate playground Prisma client
+        run: pnpm --filter playground prisma:generate
+
+      - name: PostgreSQL integration suite
+        env:
+          DASHILD_TEST_DATABASE_URL: postgresql://postgres:lerd@127.0.0.1:5432/dashild_ci
+        run: pnpm --filter playground db:integration
 
   opennext:
     needs: check

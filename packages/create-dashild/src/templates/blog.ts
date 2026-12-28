@@ -396,7 +396,8 @@ export const policies = definePolicies<CurrentUser>({
     Post: {
       scope: (ctx) => (isAdmin(ctx) ? {} : { authorId: ctx.user.id }),
       can: {
-        create: authorIsSelf,
+        create: (ctx, values) =>
+          values === undefined || authorIsSelf(ctx, values),
         update: (ctx, values) =>
           isAdmin(ctx) ||
           authorValue(values) === undefined ||

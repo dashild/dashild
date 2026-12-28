@@ -102,10 +102,12 @@ Las `dependencies` de una plantilla se fusionan después de ese fijado, así que
 una plantilla puede sobrescribir `@dashild/*` y romper la garantía. No declares
 paquetes `@dashild/*` en una plantilla.
 
-`create-dashild` se publica con `latest` y `alpha`. `latest` se reserva para
-versiones estables; actualmente apunta a `0.1.0-alpha.28` solo como excepción
-temporal, y esa versión tiene defectos conocidos. La corrección
-`0.1.0-alpha.29` está publicada en el canal `alpha`; usa `@alpha` o fija la
-versión exacta hasta que se actualice `latest`. Consulta
+`create-dashild` se publica con `latest` y los canales de prerelease (`alpha`,
+y `beta` cuando se promocione una beta). `latest` se reserva para versiones
+estables; actualmente apunta a `0.1.0-alpha.28` solo como excepción temporal, y
+esa versión tiene defectos conocidos. `0.1.0-alpha.29` está publicada en el
+canal `alpha`; usa `@alpha` o fija la versión exacta hasta que se actualice
+`latest`. `0.1.0-beta.1` está en preparación y validación; cuando se publique en
+el canal `beta`, usa `@beta` o fija `0.1.0-beta.1`. Consulta
 [Actualizar](/es/getting-started/upgrading/) para la política de versiones antes
 de instalar un proyecto nuevo.

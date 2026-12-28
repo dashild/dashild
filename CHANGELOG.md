@@ -1,5 +1,55 @@
 # Changelog
 
+## 0.1.0-beta.1 — 2026-12-28
+
+> Stabilization prerelease in preparation and validation. This entry does not
+> assert publication: `0.1.0-beta.1` becomes available only after the release
+> workflow completes the required gates (CI green on the tagged commit,
+> artifact verification, clean npm install smoke test and separate channel
+> promotion to `beta`). It contains no new features or contract expansions.
+> Until then the latest published prerelease is `0.1.0-alpha.29` in the `alpha`
+> channel, and `latest` remains temporarily on `0.1.0-alpha.28` under the
+> documented exception.
+
+- Prisma 7 compatibility fixes in `@dashild/core/server`: `relationEditor` no
+  longer filters a required child foreign key with `not: null` (which Prisma 7
+  rejects); `relationMutation` `update`, `delete` and `reorder` keep the unique
+  pivot id at the top level of `WhereUniqueInput` while applying a non-empty
+  `policy.where` scope inside `AND`; missing required fields now report
+  localized `validation.required` / `validation.select` messages on create and
+  update (`es`/`en`). Covered by new unit regression tests and the real
+  PostgreSQL integration suite.
+- Security: `ThemeScript` escapes `<`, `>`, `&`, U+2028 and U+2029 when
+  serializing inline script values, with a regression test. Release workflows
+  pin GitHub Actions to full commit SHAs, check out the validated commit SHA,
+  publish prerelease tarballs under a temporary `staging-*` dist-tag and assign
+  the requested channel only through the separate promotion workflow after
+  verification and smoke tests.
+- Scaffolder: generated apps pin patched transitive Prisma 7 dependencies
+  (`effect` and `mysql2`) through `overrides`/`resolutions` (or
+  `pnpm-workspace.yaml` overrides for pnpm) and move `shadcn` to `^4.24.1`.
+  Lockfile resolution and audit checks for npm and pnpm of the generated app
+  reported zero findings; yarn and bun resolution also selected the patched
+  versions. The clean npm smoke must be repeated for the published version.
+  New tests cover the generated manifests.
+- Testing and release tooling: added a real PostgreSQL integration suite
+  (`pnpm --filter playground db:integration`) and the CI `integration-db` job;
+  added the `scripts/verify-api-surface.mjs` public export snapshot check and a
+  CI step for it; expanded the upgrade smoke (`scripts/smoke-upgrade.mjs`) and
+  scaffold/upgrade matrix (`scripts/smoke-matrix.mjs`, 48-combination `beta`
+  profile and upgrade matrix from `0.1.0-alpha.29`/`0.1.0-alpha.28` to an exact
+  target); added the Playwright admin E2E harness (`scripts/e2e-admin.mjs`).
+  The full beta gate and published-package smokes remain to be run on the final
+  commit.
+- Accessibility: expanded `@dashild/admin` regression coverage (landmarks,
+  localized labels, table semantics, form/field labeling, theme script and
+  widget preferences). Accessibility and performance findings from the beta.1
+  review remain tracked, including P1 items still to be resolved before stable.
+- Documentation: added EN/ES guidance for upgrading from `0.1.0-alpha.29` to
+  `0.1.0-beta.1` and updated installation/README notes to reflect the beta
+  channel and the temporary `latest` exception without rewriting historical
+  `0.1.0-alpha.28` warnings.
+
 ## 0.1.0-alpha.29 — 2026-12-28
 
 > Corrective prerelease. Published in the npm `alpha` channel on 2026-12-28 after CI green on the tagged commit (`v0.1.0-alpha.29`), registry integrity verification and a clean npm install smoke test. `latest` remains on `0.1.0-alpha.28` until a separate promotion decision; `alpha.29` is never promoted to `latest` automatically.

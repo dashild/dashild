@@ -60,6 +60,14 @@ mutar un runtime compartido; es seguro en peticiones concurrentes.
 `CurrentUser` puede incluir `locale?: "en" | "es"` como preferencia por
 usuario.
 
+**Compatibilidad con Prisma 7 (`0.1.0-beta.1`):** `relationEditor` lee las filas
+enlazadas sin filtrar una FK hija obligatoria con `not: null`; `relationMutation`
+aplica un `policy.where` no vacío del pivote dentro de `AND` manteniendo el id
+único del pivote en el nivel superior para `update`, `delete` y `reorder`; y los
+campos obligatorios ausentes fallan con los mensajes localizados
+`validation.required` / `validation.select` en lugar de errores crudos del
+esquema. No cambian las firmas de los métodos.
+
 `client(user)` es `unknown` para que core no dependa de tu cliente generado.
 Haz el cast una vez en el código de la app:
 

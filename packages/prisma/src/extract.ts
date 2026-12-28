@@ -23,11 +23,14 @@ import {
 export type GeneratorConfig = GeneratorOptions["otherGenerators"][number];
 
 export function extractMetadata(options: GeneratorOptions): DashildMetadata {
+  const datasource = options.datasources?.[0];
+  const provider = datasource?.activeProvider ?? datasource?.provider;
   return {
     formatVersion: METADATA_FORMAT_VERSION,
     schemaPath: options.schemaPath,
     ...resolveClientOutput(options.schemaPath, options.otherGenerators),
     ...(options.version ? { engineVersion: options.version } : {}),
+    ...(provider ? { provider } : {}),
     models: options.dmmf.datamodel.models.map(toModelMetadata),
     enums: options.dmmf.datamodel.enums.map(toEnumMetadata),
   };

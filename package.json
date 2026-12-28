@@ -1,6 +1,6 @@
 {
   "name": "dashild",
-  "version": "0.1.0-alpha.29",
+  "version": "0.1.0-beta.1",
   "private": true,
   "type": "module",
   "description": "The application admin layer for Next.js",
@@ -30,7 +30,8 @@
     "release:beta": "node scripts/release.mjs publish --channel beta",
     "release:rc": "node scripts/release.mjs publish --channel rc",
     "smoke:upgrade": "node scripts/smoke-upgrade.mjs",
-    "smoke:opennext": "node scripts/smoke-opennext.mjs"
+    "smoke:opennext": "node scripts/smoke-opennext.mjs",
+    "api:surface": "node scripts/verify-api-surface.mjs"
   },
   "devDependencies": {
     "@dashild/prisma": "workspace:*",

@@ -3,7 +3,17 @@
 Creates a Next.js app with Dashild preconfigured: panel, Prisma, authentication,
 and an optional starter, ready for `dev`.
 
+> **`0.1.0-beta.1` is in preparation and validation.** Once it passes the
+> release gates and is published in the `beta` channel, use `@beta` or pin
+> `0.1.0-beta.1`. Until then `@alpha` resolves to `0.1.0-beta.1`. `latest`
+> still points temporarily to `0.1.0-beta.1`, which has known defects; do not
+> use it for new projects.
+
 ```bash
+# once 0.1.0-beta.1 is published in the beta channel
+pnpm create dashild@beta my-app
+
+# currently published prerelease (0.1.0-beta.1)
 pnpm create dashild@alpha my-app
 # or, without installing:
 npx create-dashild@alpha my-app
@@ -32,6 +42,9 @@ npx create-dashild@alpha my-app \
   --pm pnpm \
   --yes
 ```
+
+Replace `@alpha` with `@beta` or the exact version once `0.1.0-beta.1` is
+published.
 
 | Flag | Values |
 | --- | --- |
@@ -64,7 +77,7 @@ A starter is a folder with `template.json` and project files:
 {
   "name": "my-starter",
   "version": "1.0.0",
-  "dashild": ">=0.1.0-alpha.29",
+  "dashild": ">=0.1.0-beta.1",
   "prisma": { "provider": ["postgresql"] },
   "requires": { "auth": ["better-auth"] },
   "extend": { "User": ["role Role @default(USER)"] }

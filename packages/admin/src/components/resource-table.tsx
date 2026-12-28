@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Fragment } from "react";
 import { Plus, SearchX } from "lucide-react";
+import { cn } from "cn";
 
 import {
   resolveLocalized,
@@ -11,7 +12,7 @@ import {
 } from "@dashild/core";
 import type { NormalizedListParams } from "@dashild/core/server";
 
-import { Button } from "../ui/button.js";
+import { Button, buttonVariants } from "../ui/button.js";
 import {
   Empty,
   EmptyDescription,
@@ -338,44 +339,56 @@ export function ResourceTable({
       )}
 
       <div className="flex items-center justify-between gap-2">
-        <Button
-          asChild
-          variant="outline"
-          size="sm"
-          className="min-h-11 sm:min-h-7"
-          disabled={params.page <= 1}
-        >
-          <Link
-            href={href({ page: params.page - 1 })}
-            aria-disabled={params.page <= 1}
-            className={params.page <= 1 ? "pointer-events-none opacity-50" : ""}
+        {params.page <= 1 ? (
+          <span
+            aria-disabled="true"
+            className={cn(
+              buttonVariants({ variant: "outline", size: "sm" }),
+              "pointer-events-none min-h-11 opacity-50 sm:min-h-7",
+            )}
           >
             {translate(locale, "shell.previous")}
-          </Link>
-        </Button>
+          </span>
+        ) : (
+          <Button
+            asChild
+            variant="outline"
+            size="sm"
+            className="min-h-11 sm:min-h-7"
+          >
+            <Link href={href({ page: params.page - 1 })}>
+              {translate(locale, "shell.previous")}
+            </Link>
+          </Button>
+        )}
         <span className="text-sm text-muted-foreground">
           {translate(locale, "shell.page", {
             page: params.page,
             total: totalPages,
           })}
         </span>
-        <Button
-          asChild
-          variant="outline"
-          size="sm"
-          className="min-h-11 sm:min-h-7"
-          disabled={params.page >= totalPages}
-        >
-          <Link
-            href={href({ page: params.page + 1 })}
-            aria-disabled={params.page >= totalPages}
-            className={
-              params.page >= totalPages ? "pointer-events-none opacity-50" : ""
-            }
+        {params.page >= totalPages ? (
+          <span
+            aria-disabled="true"
+            className={cn(
+              buttonVariants({ variant: "outline", size: "sm" }),
+              "pointer-events-none min-h-11 opacity-50 sm:min-h-7",
+            )}
           >
             {translate(locale, "shell.next")}
-          </Link>
-        </Button>
+          </span>
+        ) : (
+          <Button
+            asChild
+            variant="outline"
+            size="sm"
+            className="min-h-11 sm:min-h-7"
+          >
+            <Link href={href({ page: params.page + 1 })}>
+              {translate(locale, "shell.next")}
+            </Link>
+          </Button>
+        )}
       </div>
     </div>
   );

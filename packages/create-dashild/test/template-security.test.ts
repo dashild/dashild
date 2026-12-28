@@ -22,7 +22,10 @@ test("blog template enforces author attribution and moderation ownership", () =>
   assert.ok(source);
 
   assert.match(source, /const authorIsSelf =/);
-  assert.match(source, /create: authorIsSelf/);
+  assert.match(
+    source,
+    /create: \(ctx, values\) =>\s*values === undefined \|\| authorIsSelf\(ctx, values\)/,
+  );
   assert.match(source, /authorValue\(values\) === ctx\.user\.id/);
   assert.match(source, /create: isAdmin/);
   assert.match(source, /scope: \(ctx\) => \(isAdmin\(ctx\) \? \{\} : \{ id: ctx\.user\.id \}\)/);

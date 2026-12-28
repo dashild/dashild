@@ -22,8 +22,10 @@ That file describes the table, form, filters, and actions. There are no pages to
 generate and no files to keep in sync. Security (authorization and data
 isolation) does not live there: the server enforces it.
 
-**Status: alpha.** Dashild is not stable yet and the API may change between
-`alpha` releases.
+**Status: pre-stable.** Dashild is not stable yet; the API may change between
+pre-releases. Feature scope is frozen for the `beta` phase. The latest
+published prerelease is `0.1.0-alpha.29` (`alpha`); `0.1.0-beta.1` is the
+stabilization prerelease and is in preparation and validation.
 
 > [!WARNING]
 > **`0.1.0-alpha.28` has known defects.** Projects generated with
@@ -36,13 +38,25 @@ isolation) does not live there: the server enforces it.
 > (`@alpha` resolves to it) until `latest` is updated. Do not use `alpha.28` in
 > production.
 
+> [!NOTE]
+> **`0.1.0-beta.1` is in preparation and validation.** It is a
+> feature-frozen stabilization prerelease with fixes, tests and release
+> hardening; it is not published at the time of writing. Once it passes the
+> release gates and is published in the `beta` channel, use `@beta` or pin
+> `0.1.0-beta.1`. Until then `@alpha` resolves to `0.1.0-alpha.29`, and `latest`
+> remains temporarily on `0.1.0-alpha.28`.
+
 ## Create an app
 
-> `latest` still resolves to `0.1.0-alpha.28`; use the corrective prerelease
-> explicitly while Dashild is pre-stable (`@alpha` resolves to
-> `0.1.0-alpha.29`):
+> `latest` still resolves to `0.1.0-alpha.28`; use an explicit prerelease
+> channel while Dashild is pre-stable. `@alpha` resolves to `0.1.0-alpha.29`
+> today; once `0.1.0-beta.1` is published, use `@beta` instead:
 
 ```bash
+# once 0.1.0-beta.1 is published in the beta channel
+pnpm create dashild@beta my-app
+
+# currently published prerelease (0.1.0-alpha.29)
 pnpm create dashild@alpha my-app
 ```
 
@@ -57,6 +71,9 @@ npx create-dashild@alpha my-app \
   --pm pnpm \
   --yes
 ```
+
+Replace `@alpha` with `@beta` or the exact version once `0.1.0-beta.1` is
+published.
 
 Add `--dry-run` to print the plan without writing anything, and
 `--list-templates` to list the bundled starters. The full documentation is on
@@ -83,9 +100,9 @@ Content lives in `docs/src/content/docs` (English) and
 
 ## Manual installation
 
-Manual installs use the `alpha` prerelease tag while Dashild is pre-stable;
-`latest` is reserved for stable releases (apart from the temporary
-`0.1.0-alpha.28` exception above).
+Manual installs use a prerelease tag while Dashild is pre-stable (`alpha`
+today; `beta` once `0.1.0-beta.1` is published); `latest` is reserved for
+stable releases (apart from the temporary `0.1.0-alpha.28` exception above).
 
 > **Do not start a new install on `0.1.0-alpha.28`.** The `@alpha` tag resolves
 > to the corrective `0.1.0-alpha.29`; pin the exact version `0.1.0-alpha.29` if
@@ -95,6 +112,9 @@ Manual installs use the `alpha` prerelease tag while Dashild is pre-stable;
 pnpm add @dashild/core@alpha @dashild/admin@alpha @dashild/prisma@alpha
 pnpm add -D @dashild/cli@alpha
 ```
+
+Once `0.1.0-beta.1` is published, replace `@alpha` with `@beta` or pin
+`0.1.0-beta.1` for a reproducible install.
 
 Then:
 
