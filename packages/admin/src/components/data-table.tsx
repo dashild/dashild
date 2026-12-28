@@ -21,6 +21,7 @@ import type { NormalizedListParams } from "@dashild/core/server";
 import {
   Table,
   TableBody,
+  TableCaption,
   TableCell,
   TableHead,
   TableHeader,
@@ -152,25 +153,49 @@ export function DataTable({
     getRowId: (row) => String(row.id),
   });
 
+  const tableLabel = resolveLocalized(
+    resource.navigation.label,
+    locale,
+    resource.navigation.slug,
+  );
+
   return (
     <div className="overflow-hidden rounded-xl border">
       <Table>
+        <TableCaption className="sr-only">{tableLabel}</TableCaption>
         <TableHeader>
           {table.getHeaderGroups().map((group) => (
             <TableRow key={group.id}>
-              {group.headers.map((header) => (
-                <TableHead
-                  key={header.id}
-                  className={header.id === "actions" ? "w-12 text-right" : undefined}
-                >
-                  {header.isPlaceholder
-                    ? null
-                    : flexRender(
-                        header.column.columnDef.header,
-                        header.getContext(),
-                      )}
-                </TableHead>
-              ))}
+              {group.headers.map((header) => {
+                const column =
+                  header.column.id === "actions"
+                    ? undefined
+                    : resource.table.columns.find(
+                        (entry) => entry.field === header.column.id,
+                      );
+                const ariaSort = column?.sortable
+                  ? column.field === params.sort
+                    ? params.direction === "asc"
+                      ? "ascending"
+                      : "descending"
+                    : "none"
+                  : undefined;
+                return (
+                  <TableHead
+                    key={header.id}
+                    scope="col"
+                    {...(ariaSort ? { "aria-sort": ariaSort } : {})}
+                    className={header.id === "actions" ? "w-12 text-right" : undefined}
+                  >
+                    {header.isPlaceholder
+                      ? null
+                      : flexRender(
+                          header.column.columnDef.header,
+                          header.getContext(),
+                        )}
+                  </TableHead>
+                );
+              })}
             </TableRow>
           ))}
         </TableHeader>

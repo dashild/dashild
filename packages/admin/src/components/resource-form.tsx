@@ -66,6 +66,14 @@ interface ResourceFormProps {
 
 type FormValues = Record<string, unknown>;
 
+/** Fields rendered as a named group instead of one labelable control. */
+export function isGroupField(field: FieldDefinition): boolean {
+  return (
+    field.type === "phone" ||
+    (field.type === "relation" && Boolean(field.multiple))
+  );
+}
+
 function ListField({
   id,
   value,
@@ -177,12 +185,16 @@ export function ResourceForm({
             render={({ field: control, fieldState }) => {
               const errorMessage = fieldState.error?.message;
               const errorId = `${field.field}-error`;
+              const labelId = `${field.field}-label`;
               const aria: FieldAriaProps = errorMessage
                 ? { "aria-invalid": true, "aria-describedby": errorId }
                 : {};
               return (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor={field.field}>
+                  <FieldLabel
+                    id={labelId}
+                    htmlFor={isGroupField(field) ? undefined : field.field}
+                  >
                     {resolveLocalized(field.label, locale, field.field)}
                   </FieldLabel>
                   {field.component && registry.fields[field.component] ? (
@@ -213,6 +225,7 @@ export function ResourceForm({
                         onBlur: control.onBlur,
                         ref: control.ref,
                         name: control.name,
+                        labelId,
                         ...aria,
                       },
                       options[field.field] ?? [],
@@ -336,6 +349,7 @@ export function renderControl(
     onBlur: () => void;
     ref: (instance: unknown) => void;
     name: string;
+    labelId?: string;
   } & FieldAriaProps,
   options: FormOption[],
   locale?: Locale,
@@ -411,6 +425,7 @@ export function renderControl(
         return (
           <RelationMultiSelect
             id={id}
+            labelId={control.labelId}
             value={Array.isArray(control.value) ? control.value : []}
             onChange={control.onChange}
             options={options}
@@ -455,6 +470,7 @@ export function renderControl(
       return (
         <PhoneField
           id={id}
+          labelId={control.labelId}
           field={field}
           value={control.value}
           onChange={control.onChange}

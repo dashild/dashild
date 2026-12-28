@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import {
   formatPhoneNumber,
+  resolveLocalized,
   splitPhoneNumber,
   translate,
   type FieldDefinition,
@@ -40,6 +41,7 @@ function fallbackCountry(
  */
 export function PhoneField({
   id,
+  labelId,
   field,
   value,
   onChange,
@@ -48,6 +50,8 @@ export function PhoneField({
   locale,
 }: {
   id: string;
+  /** Id of the field's visible label; names the composite group. */
+  labelId?: string;
   field: FieldDefinition;
   value: unknown;
   onChange: (value: unknown) => void;
@@ -55,6 +59,7 @@ export function PhoneField({
   options: FormOption[];
   locale?: Locale;
 }) {
+  const fieldLabel = resolveLocalized(field.label, locale, field.field);
   const fallback = fallbackCountry(field, options, locale);
   const initial = splitPhoneNumber(
     typeof value === "string" ? value : "",
@@ -76,7 +81,11 @@ export function PhoneField({
   const selected = options.find((option) => option.value === country);
 
   return (
-    <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+    <div
+      role="group"
+      {...(labelId ? { "aria-labelledby": labelId } : { "aria-label": fieldLabel })}
+      className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]"
+    >
       <Select
         value={selected ? country : undefined}
         onValueChange={(next) => update(next, national)}

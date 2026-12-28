@@ -192,6 +192,69 @@ function rgbContrast(left: Rgb, right: Rgb): number {
   );
 }
 
+test("shipped chart tokens keep 3:1 contrast and distinct series in both themes", () => {
+  const rootUrl = new URL("../../../../", import.meta.url);
+  const files = [
+    new URL("apps/playground/app/globals.css", rootUrl),
+    new URL("packages/create-dashild/src/scaffold.ts", rootUrl),
+    new URL("examples/blog/src/app/globals.css", rootUrl),
+    new URL("examples/shop/src/app/globals.css", rootUrl),
+    new URL("examples/vet-clinic/src/app/globals.css", rootUrl),
+  ];
+  for (const file of files) {
+    const content = readFileSync(file, "utf8");
+    const light = blockVars(content, ":root");
+    const dark = blockVars(content, ".dark");
+    const lightCard = compositeOklch(light["--card"]!, hexToRgb("#ffffff"));
+    const darkCard = compositeOklch(dark["--card"]!, hexToRgb("#0a0a0a"));
+    const lightColors: string[] = [];
+    const darkColors: string[] = [];
+    for (let index = 1; index <= 5; index += 1) {
+      const token = `--chart-${index}`;
+      const lightToken = light[token];
+      const darkToken = dark[token];
+      assert.ok(lightToken, `${file.pathname} light ${token} missing`);
+      assert.ok(darkToken, `${file.pathname} dark ${token} missing`);
+      const lightChroma = /oklch\(\s*[\d.]+\s+([\d.]+)\s+[\d.]+/.exec(
+        lightToken,
+      )?.[1];
+      const darkChroma = /oklch\(\s*[\d.]+\s+([\d.]+)\s+[\d.]+/.exec(
+        darkToken,
+      )?.[1];
+      assert.ok(
+        Number(lightChroma) > 0.05,
+        `${file.pathname} light ${token} must not be grayscale`,
+      );
+      assert.ok(
+        Number(darkChroma) > 0.05,
+        `${file.pathname} dark ${token} must not be grayscale`,
+      );
+      const lightRgb = compositeOklch(lightToken, lightCard);
+      const darkRgb = compositeOklch(darkToken, darkCard);
+      assert.ok(
+        rgbContrast(lightRgb, lightCard) >= 3,
+        `${file.pathname} light ${token} ${rgbContrast(lightRgb, lightCard).toFixed(2)}`,
+      );
+      assert.ok(
+        rgbContrast(darkRgb, darkCard) >= 3,
+        `${file.pathname} dark ${token} ${rgbContrast(darkRgb, darkCard).toFixed(2)}`,
+      );
+      lightColors.push(lightRgb.join(","));
+      darkColors.push(darkRgb.join(","));
+    }
+    assert.equal(
+      new Set(lightColors).size,
+      5,
+      `${file.pathname} light chart tokens must be distinct`,
+    );
+    assert.equal(
+      new Set(darkColors).size,
+      5,
+      `${file.pathname} dark chart tokens must be distinct`,
+    );
+  }
+});
+
 test("shipped theme tokens keep 3:1 focus and control boundaries", () => {
   const rootUrl = new URL("../../../../", import.meta.url);
   const files = [

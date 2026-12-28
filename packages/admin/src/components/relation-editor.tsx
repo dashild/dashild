@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
@@ -23,6 +23,15 @@ import {
   prepareSubmitValues,
 } from "../forms/values.js";
 import { useTimezone } from "../timezone-context.js";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "../ui/alert-dialog.js";
 import { Button } from "../ui/button.js";
 import {
   Field,
@@ -32,9 +41,10 @@ import {
   type FieldAriaProps,
 } from "../ui/field.js";
 import { Input } from "../ui/input.js";
+import { Spinner } from "../ui/spinner.js";
 import type { RelationMutationAction } from "../types.js";
 
-import { renderControl } from "./resource-form.js";
+import { isGroupField, renderControl } from "./resource-form.js";
 
 function createInitialValues(
   fields: FieldDefinition[],
@@ -85,12 +95,16 @@ function EditorFields({
         const controlField = { ...field, field: inputId };
         const errorMessage = errors[field.field] || undefined;
         const errorId = `${inputId}-error`;
+        const labelId = `${inputId}-label`;
         const aria: FieldAriaProps = errorMessage
           ? { "aria-invalid": true, "aria-describedby": errorId }
           : {};
         return (
           <Field key={field.field} data-invalid={Boolean(errorMessage)}>
-            <FieldLabel htmlFor={inputId}>
+            <FieldLabel
+              id={labelId}
+              htmlFor={isGroupField(field) ? undefined : inputId}
+            >
               {resolveLocalized(field.label, locale, field.field)}
             </FieldLabel>
             {renderControl(
@@ -101,6 +115,7 @@ function EditorFields({
                 onBlur: () => {},
                 ref: () => {},
                 name: field.field,
+                labelId,
                 ...aria,
               },
               options[field.field] ?? [],
@@ -140,10 +155,22 @@ export function RelationEditor({
   const [editErrors, setEditErrors] = useState<Record<string, string>>({});
   const [childId, setChildId] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] =
+    useState<RelationEditorRow | null>(null);
+  const editFormRef = useRef<HTMLFormElement | null>(null);
+  const editTriggerRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const [createValues, setCreateValues] = useState(() =>
     createInitialValues(data.fields, undefined, "create", timezone),
   );
   const [editValues, setEditValues] = useState<Record<string, unknown>>({});
+
+  useEffect(() => {
+    if (!editingId) return;
+    const first = editFormRef.current?.querySelector<HTMLElement>(
+      'input, select, textarea, button, [tabindex]:not([tabindex="-1"])',
+    );
+    first?.focus();
+  }, [editingId]);
   const schema = useMemo(
     () => buildFieldsSchema(data.fields, locale),
     [data.fields, locale],
@@ -165,6 +192,7 @@ export function RelationEditor({
   function execute(
     changes: RuntimeRelationMutationInput["changes"],
     onSuccess?: () => void,
+    onDone?: () => void,
   ) {
     setRootError(null);
     startTransition(async () => {
@@ -194,10 +222,12 @@ export function RelationEditor({
             firstMessage ??
             translate(locale, "error.write"),
         );
+        onDone?.();
         return;
       }
       toast.success(translate(locale, "shell.saved"));
       onSuccess?.();
+      onDone?.();
       router.refresh();
     });
   }
@@ -240,6 +270,12 @@ export function RelationEditor({
     setEditValues(createInitialValues(data.fields, row.values, "edit", timezone));
   }
 
+  function closeEdit(rowId: string | null) {
+    setEditingId(null);
+    if (!rowId) return;
+    requestAnimationFrame(() => editTriggerRefs.current[rowId]?.focus());
+  }
+
   function submitEdit(event: React.FormEvent<HTMLFormElement>, row: RelationEditorRow) {
     event.preventDefault();
     const initial = createInitialValues(data.fields, row.values, "edit", timezone);
@@ -262,7 +298,7 @@ export function RelationEditor({
       "edit",
       timezone,
     );
-    execute([{ op: "update", id: row.id, values }], () => setEditingId(null));
+    execute([{ op: "update", id: row.id, values }], () => closeEdit(row.id));
   }
 
   function move(index: number, direction: -1 | 1) {
@@ -317,6 +353,7 @@ export function RelationEditor({
               row.child?.display !== null && row.child?.display !== undefined
                 ? String(row.child.display)
                 : (row.childId ?? row.id);
+            const editFormId = `edit-${data.relation}-${row.id}`;
             return (
             <li
               key={row.id}
@@ -371,8 +408,13 @@ export function RelationEditor({
                       className="min-h-11 sm:min-h-8"
                       disabled={pending}
                       aria-label={`${translate(locale, "action.edit")} ${rowLabel}`}
+                      aria-expanded={editingId === row.id}
+                      aria-controls={editFormId}
+                      ref={(node) => {
+                        editTriggerRefs.current[row.id] = node;
+                      }}
                       onClick={() =>
-                        editingId === row.id ? setEditingId(null) : startEdit(row)
+                        editingId === row.id ? closeEdit(row.id) : startEdit(row)
                       }
                     >
                       {translate(locale, "action.edit")}
@@ -386,12 +428,8 @@ export function RelationEditor({
                       className="min-h-11 sm:min-h-8"
                       disabled={pending}
                       aria-label={`${translate(locale, "relation.delete")} ${rowLabel}`}
-                      onClick={() => {
-                        if (!window.confirm(translate(locale, "relation.deleteConfirm"))) {
-                          return;
-                        }
-                        execute([{ op: "delete", id: row.id }]);
-                      }}
+                      aria-haspopup="dialog"
+                      onClick={() => setPendingDelete(row)}
                     >
                       {translate(locale, "relation.delete")}
                     </Button>
@@ -401,6 +439,8 @@ export function RelationEditor({
 
               {editingId === row.id ? (
                 <form
+                  id={editFormId}
+                  ref={editFormRef}
                   onSubmit={(event) => submitEdit(event, row)}
                   className="mt-3 flex flex-col gap-3 border-t pt-3"
                 >
@@ -424,7 +464,7 @@ export function RelationEditor({
                       size="sm"
                       variant="outline"
                       className="min-h-11 sm:min-h-8"
-                      onClick={() => setEditingId(null)}
+                      onClick={() => closeEdit(row.id)}
                     >
                       {translate(locale, "relation.cancel")}
                     </Button>
@@ -436,6 +476,44 @@ export function RelationEditor({
           })}
         </ul>
       )}
+
+      <AlertDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {translate(locale, "shell.deleteTitle")}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {translate(locale, "relation.deleteConfirm")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={pending}>
+              {translate(locale, "relation.cancel")}
+            </AlertDialogCancel>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={pending}
+              onClick={() => {
+                if (!pendingDelete) return;
+                const target = pendingDelete;
+                execute([{ op: "delete", id: target.id }], undefined, () =>
+                  setPendingDelete(null),
+                );
+              }}
+            >
+              {pending ? <Spinner data-icon="inline-start" /> : null}
+              {translate(locale, "relation.delete")}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {totalPages > 1 ? (
         <div className="flex items-center gap-2 text-sm">

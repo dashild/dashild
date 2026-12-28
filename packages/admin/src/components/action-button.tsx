@@ -40,6 +40,11 @@ interface ActionButtonProps {
   size?: "sm" | "default";
 }
 
+/** Success feedback shown when an action result does not carry its own message. */
+export function actionSuccessMessage(locale?: Locale): string {
+  return translate(locale, "shell.actionDone");
+}
+
 /**
  * Botón de una acción personalizada.
  *
@@ -100,7 +105,7 @@ export function ActionButton({
         return;
       }
 
-      toast.success(result.message ?? translate(locale, "shell.confirm"));
+      toast.success(result.message ?? actionSuccessMessage(locale));
       router.refresh();
       if (result.href) router.push(result.href);
     });

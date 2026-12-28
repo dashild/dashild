@@ -12,12 +12,15 @@ import type { FormOption } from "../types.js";
  */
 export function RelationMultiSelect({
   id,
+  labelId,
   value,
   onChange,
   options,
   locale,
 }: {
   id: string;
+  /** Id of the field's visible label; names the checkbox group. */
+  labelId?: string;
   value: unknown[];
   onChange: (value: string[]) => void;
   options: FormOption[];
@@ -29,7 +32,9 @@ export function RelationMultiSelect({
     <div
       id={id}
       role="group"
-      aria-label={translate(locale, "field.multipleSelection")}
+      {...(labelId
+        ? { "aria-labelledby": labelId }
+        : { "aria-label": translate(locale, "field.multipleSelection") })}
       className="max-h-48 overflow-auto rounded-lg border border-input p-2"
     >
       {options.length === 0 ? (

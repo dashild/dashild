@@ -15,10 +15,21 @@ import type {
   RelationManagerData,
 } from "@dashild/core/server";
 
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "../ui/alert-dialog.js";
 import { Button } from "../ui/button.js";
+import { Spinner } from "../ui/spinner.js";
 import {
   Table,
   TableBody,
+  TableCaption,
   TableCell,
   TableHead,
   TableHeader,
@@ -53,6 +64,10 @@ export function RelationManager({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [selected, setSelected] = useState<Record<string, string>>({});
+  const [pendingDelete, setPendingDelete] = useState<{
+    relation: RelationManagerData;
+    childId: string;
+  } | null>(null);
 
   if (data.length === 0) return null;
 
@@ -60,11 +75,8 @@ export function RelationManager({
     relation: RelationManagerData,
     operation: RelationActionInput["operation"],
     childId: string,
+    onDone?: () => void,
   ) {
-    if (operation === "delete" && !window.confirm(translate(locale, "action.deleteConfirm"))) {
-      return;
-    }
-
     startTransition(async () => {
       const result = await runAction({
         parentSlug,
@@ -75,9 +87,11 @@ export function RelationManager({
       });
       if (!result.ok) {
         toast.error(result.message ?? translate(locale, "error.actionFailed"));
+        onDone?.();
         return;
       }
       toast.success(translate(locale, "shell.actionDone"));
+      onDone?.();
       router.refresh();
     });
   }
@@ -99,10 +113,19 @@ export function RelationManager({
             ? translate(locale, "relation.attach")
             : translate(locale, "relation.associate");
 
+        const relationHeadingId = `relation-manager-${relation.field}`;
+
         return (
-          <section key={relation.field} className="flex flex-col gap-3">
+          <section
+            key={relation.field}
+            aria-labelledby={relationHeadingId}
+            className="flex flex-col gap-3"
+          >
             <div>
-              <h2 className="text-lg font-semibold tracking-tight">
+              <h2
+                id={relationHeadingId}
+                className="text-lg font-semibold tracking-tight"
+              >
                 {relation.label}
               </h2>
               <p className="text-sm text-muted-foreground">
@@ -119,14 +142,17 @@ export function RelationManager({
             ) : (
               <div className="overflow-hidden rounded-xl border">
                 <Table>
+                  <TableCaption className="sr-only">
+                    {relation.label}
+                  </TableCaption>
                   <TableHeader>
                     <TableRow>
                       {relation.columns.map((column) => (
-                        <TableHead key={column.field}>
+                        <TableHead key={column.field} scope="col">
                           {resolveLocalized(column.label, locale, column.field)}
                         </TableHead>
                       ))}
-                      <TableHead className="w-12 text-right">
+                      <TableHead scope="col" className="w-12 text-right">
                         <span className="sr-only">
                           {translate(locale, "shell.actions")}
                         </span>
@@ -180,7 +206,10 @@ export function RelationManager({
                                   size="sm"
                                   disabled={pending}
                                   aria-label={`${translate(locale, "action.delete")} ${rowLabel}`}
-                                  onClick={() => execute(relation, "delete", id)}
+                                  aria-haspopup="dialog"
+                                  onClick={() =>
+                                    setPendingDelete({ relation, childId: id })
+                                  }
                                 >
                                   {translate(locale, "action.delete")}
                                 </Button>
@@ -240,6 +269,44 @@ export function RelationManager({
           </section>
         );
       })}
+
+      <AlertDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {translate(locale, "shell.deleteTitle")}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {translate(locale, "action.deleteConfirm")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={pending}>
+              {translate(locale, "action.cancel")}
+            </AlertDialogCancel>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={pending}
+              onClick={() => {
+                if (!pendingDelete) return;
+                const target = pendingDelete;
+                execute(target.relation, "delete", target.childId, () =>
+                  setPendingDelete(null),
+                );
+              }}
+            >
+              {pending ? <Spinner data-icon="inline-start" /> : null}
+              {translate(locale, "action.delete")}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

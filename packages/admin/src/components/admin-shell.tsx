@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, type ReactNode } from "react";
+import { Suspense, useEffect, type ReactNode } from "react";
 
 import { cn } from "cn";
 
@@ -84,10 +84,21 @@ export function AdminShell({
   brand,
   children,
 }: AdminShellProps) {
+  useEffect(() => {
+    if (!locale) return;
+    const root = document.documentElement;
+    const previous = root.lang;
+    root.lang = locale;
+    return () => {
+      root.lang = previous;
+    };
+  }, [locale]);
+
   return (
     <TimezoneProvider timezone={timezone}>
     <FormatLocaleProvider formatLocale={formatLocale}>
     <PanelTheme mode={theme} primary={primary}>
+      <div lang={locale} className="contents" data-slot="admin-shell">
       <TooltipProvider>
         <SidebarProvider>
           <a
@@ -137,6 +148,7 @@ export function AdminShell({
         <FlashToast locale={locale} />
       </Suspense>
       <Toaster theme={theme} />
+      </div>
     </PanelTheme>
     </FormatLocaleProvider>
     </TimezoneProvider>

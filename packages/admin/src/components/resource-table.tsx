@@ -206,6 +206,8 @@ export function ResourceTable({
           <form
             action={basePath}
             method="get"
+            role="search"
+            aria-label={translate(locale, "shell.search")}
             className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap"
           >
             <Input

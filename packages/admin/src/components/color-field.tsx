@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 
 import {
   normalizeColor,
+  resolveLocalized,
   translate,
   type FieldDefinition,
   type Locale,
@@ -172,6 +173,7 @@ export function ColorField({
 }) {
   const allowAlpha = field.allowAlpha === true;
   const required = field.rules?.required ?? field.required;
+  const fieldLabel = resolveLocalized(field.label, locale, field.field);
   const raw = typeof value === "string" ? value : "";
   const preview = normalizeColor(raw, { allowAlpha }, locale);
   const previewValue = preview.ok && preview.value ? preview.value : "";
@@ -297,7 +299,7 @@ export function ColorField({
           <DialogTrigger asChild>
             <button
               type="button"
-              aria-label={translate(locale, "field.chooseColor")}
+              aria-label={`${fieldLabel}: ${translate(locale, "field.chooseColor")}`}
               className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-input p-1 shadow-xs transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               style={CHECKERBOARD}
             >
@@ -482,7 +484,7 @@ export function ColorField({
       {presetEntries.length > 0 ? (
         <div
           role="group"
-          aria-label={translate(locale, "field.colorPresets")}
+          aria-label={`${fieldLabel}: ${translate(locale, "field.colorPresets")}`}
           className="flex flex-wrap items-center gap-1.5"
         >
           {presetEntries.map((preset) => {
@@ -492,7 +494,7 @@ export function ColorField({
               <button
                 key={preset.value}
                 type="button"
-                aria-label={preset.label}
+                aria-label={`${fieldLabel}: ${preset.label}`}
                 aria-pressed={selected}
                 title={preset.label}
                 onClick={() => onChange(preset.value)}

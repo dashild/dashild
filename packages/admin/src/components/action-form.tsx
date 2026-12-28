@@ -26,7 +26,7 @@ import { Spinner } from "../ui/spinner.js";
 import { useRegistry, type FieldRendererProps } from "../registry.js";
 import type { FormOption } from "../types.js";
 
-import { renderControl } from "./resource-form.js";
+import { isGroupField, renderControl } from "./resource-form.js";
 
 function initialValue(field: NonNullable<ActionDefinition["form"]>[number]): unknown {
   if (field.type === "boolean") {
@@ -98,12 +98,16 @@ export function ActionForm({
           const controlField = { ...field, field: controlId };
           const errorMessage = errors[field.field] || undefined;
           const errorId = `${controlId}-error`;
+          const labelId = `${controlId}-label`;
           const aria: FieldAriaProps = errorMessage
             ? { "aria-invalid": true, "aria-describedby": errorId }
             : {};
           return (
           <Field key={field.field} data-invalid={Boolean(errorMessage)}>
-            <FieldLabel htmlFor={controlId}>
+            <FieldLabel
+              id={labelId}
+              htmlFor={isGroupField(field) ? undefined : controlId}
+            >
               {resolveLocalized(field.label, locale, field.field)}
             </FieldLabel>
             {field.component && registry.fields[field.component] ? (
@@ -170,6 +174,7 @@ export function ActionForm({
                   onBlur: () => {},
                   ref: () => {},
                   name: field.field,
+                  labelId,
                   ...aria,
                 },
                 options[field.field] ?? [],
