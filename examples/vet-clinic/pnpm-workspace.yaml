@@ -4,7 +4,7 @@ allowBuilds:
   esbuild: true
   better-sqlite3: true
 minimumReleaseAgeExclude:
-  - "@dashild/admin@0.1.0-beta.1"
-  - "@dashild/cli@0.1.0-beta.1"
-  - "@dashild/core@0.1.0-beta.1"
-  - "@dashild/prisma@0.1.0-beta.1"
+  - "@dashild/admin@0.1.0-rc.1"
+  - "@dashild/cli@0.1.0-rc.1"
+  - "@dashild/core@0.1.0-rc.1"
+  - "@dashild/prisma@0.1.0-rc.1"

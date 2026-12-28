@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.1.0-rc.1 — 2026-12-28
+
+> Release candidate in preparation and validation. This entry does not assert
+> publication: `0.1.0-rc.1` becomes available in the `rc` channel only after
+> the publication gates pass (final commit, CI green, tag, staging,
+> verificación de artefactos, smoke exacto y promoción separada). No new
+> features and no public API surface changes. `0.1.0-beta.1` remains the
+> current `beta` channel version; `0.1.0-alpha.29` remains in `alpha`; `latest`
+> remains temporarily on `0.1.0-alpha.28` (R3-09).
+
+- Accessibility fixes in `@dashild/admin` (feature-frozen stabilization; no
+  public contract changes): **A6** table captions/localized names, scoped
+  headers and `aria-sort` in resource tables, plus labelled RelationManager
+  sections with captions/scope; **A7** relation deletion confirmations use the
+  accessible `AlertDialog` and inline relation editing exposes
+  `aria-expanded`/`aria-controls` with focus entry/restoration; **A9**
+  RelationMultiSelect, PhoneField and ColorField are named by their field
+  labels and list search exposes a localized `search` landmark; **A10** the
+  admin shell applies the resolved locale to its container and synchronizes
+  `documentElement.lang`; **A12** chart tokens (`--chart-1..5`) meet 3:1
+  contrast with distinct hues in light/dark across scaffold, playground and
+  examples; **A13** action success toast uses `shell.actionDone` and the
+  current breadcrumb is plain text with `aria-current="page"`. Regression
+  tests added; A8/A11 and the remaining A13 points stay as post-0.1.0 debt;
+  R1–R8 remain unmeasured and out of scope.
+- Release engineering prepared for RC and stable: `.github/workflows/publish.yml`
+  supports a stable version only through `channel=stable` and always publishes
+  to a temporary staging dist-tag; the no-OIDC `build` job (with
+  `api:surface` and `docs:build`) is separated from the OIDC/`publish` job;
+  `promote.yml` validates the release tag and green CI for the tagged SHA,
+  checks out that exact SHA, logs prior dist-tags and uses the
+  `npm-release`/`npm-latest` environments (with review required for
+  `npm-latest`); CI runs `test:release-tooling` and upgrades from both
+  `0.1.0-alpha.29` and `0.1.0-beta.1`; `bump-version` preserves historical
+  README/channel statements; `smoke-matrix` accepts `rc`/`stable` profiles and
+  defaults to `alpha.29`/`beta.1` upgrade sources; `release:stable` added.
+- Verification for this candidate: 320 unit tests, typecheck, build, public
+  API surface snapshot, docs build, PostgreSQL integration (CI), OpenNext
+  (CI), upgrade smoke from `0.1.0-alpha.29` and `0.1.0-beta.1`, E2E of the
+  accessibility fixes on a generated app (EN/ES, light/dark) and a relational
+  fixture with RelationEditor/PhoneField/ColorField, and clean install smoke
+  from npm on the exact published version (to be completed by the release
+  workflow).
+
 ## 0.1.0-beta.1 — 2026-12-28
 
 > Stabilization prerelease published in the npm `beta` channel on 2026-12-28
