@@ -11,11 +11,12 @@
  * `X.Y.Z-beta.N`, `X.Y.Z-rc.N`.
  *
  * It updates package manifests, `create-dashild.dashildPackages`, the example
- * apps' @dashild/* versions/metadata, and version mentions in the scaffolder
- * README and example READMEs. It does not rewrite README.md or docs pages
- * because they may contain historical errata/warnings; those are updated
- * deliberately. It does not publish, commit, touch the changelog, touch
- * lockfiles, or rewrite generated glue markers; those stay deliberate.
+ * apps' @dashild/* versions/metadata, and exact current-version mentions in
+ * example READMEs. It does not rewrite README.md, packages/create-dashild/
+ * README.md or docs pages because they may contain historical errata/warnings
+ * and release-channel statements; those are updated deliberately. It does not
+ * publish, commit, touch the changelog, touch lockfiles, or rewrite generated
+ * glue markers; those stay deliberate.
  */
 import {
   existsSync,
@@ -42,8 +43,7 @@ if (!version || !VERSION_PATTERN.test(version)) {
 }
 
 const match = version.match(VERSION_PATTERN);
-const baseVersion = match[1];
-const channel = match[2] ?? "latest";
+const releaseLine = match[2] ?? "stable";
 
 const packageFiles = [
   "package.json",
@@ -58,8 +58,6 @@ const changed = [];
 const currentRootVersion = JSON.parse(
   readFileSync(join(root, "package.json"), "utf8"),
 ).version;
-const currentBaseMatch = String(currentRootVersion).match(/^\d+\.\d+\.\d+/);
-const currentBase = currentBaseMatch?.[0] ?? baseVersion;
 
 function writeJson(path, data) {
   if (!dryRun) writeFileSync(path, `${JSON.stringify(data, null, 2)}\n`);
@@ -136,24 +134,25 @@ for (const example of exampleDirectories) {
   }
 }
 
-// Package READMEs and examples mention the current stack version. README.md
-// and the docs site are updated deliberately: they also carry historical
-// warnings/errata for older prereleases that a blind replacement would damage.
-const textFiles = [
-  "packages/create-dashild/README.md",
-  ...exampleDirectories.map((example) => join("examples", example, "README.md")),
-].filter((file) => existsSync(join(root, file)));
+// Example READMEs mention the exact current stack version. README.md,
+// packages/create-dashild/README.md and the docs site are updated deliberately:
+// they also carry historical warnings/errata and release-channel statements
+// that a blind replacement would damage (for example, `latest` must keep
+// pointing to the previous published version until a separate promotion).
+const textFiles = exampleDirectories
+  .map((example) => join("examples", example, "README.md"))
+  .filter((file) => existsSync(join(root, file)));
 
-const escapedBase = currentBase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const versionPattern = new RegExp(
-  `(?<![\\d.])${escapedBase}(?:-(?:alpha|beta|rc)\\.\\d+)?(?![\\d.])`,
+const escapedCurrent = currentRootVersion.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const currentVersionPattern = new RegExp(
+  `(?<![\\d.])${escapedCurrent}(?![\\d.])`,
   "g",
 );
 
 for (const file of textFiles) {
   const path = join(root, file);
   const source = readFileSync(path, "utf8");
-  const next = source.replace(versionPattern, version);
+  const next = source.replace(currentVersionPattern, version);
   if (next !== source) {
     if (!dryRun) writeFileSync(path, next);
     changed.push(file);
@@ -161,11 +160,14 @@ for (const file of textFiles) {
 }
 
 console.log(
-  `${dryRun ? "Would bump" : "Bumped"} ${changed.length} files to ${version} (channel: ${channel}):`,
+  `${dryRun ? "Would bump" : "Bumped"} ${changed.length} files to ${version} (release line: ${releaseLine}):`,
 );
 for (const file of changed) console.log(`  ${file}`);
+console.log(
+  "\nNote: packages/create-dashild/README.md, README.md and docs are updated deliberately (historical warnings and channel statements are never rewritten by this script).",
+);
 if (exampleDirectories.length > 0) {
   console.log(
-    "\nNote: example lockfiles and generated glue markers were not edited; refresh them deliberately if needed.",
+    "Note: example lockfiles and generated glue markers were not edited; refresh them deliberately if needed.",
   );
 }

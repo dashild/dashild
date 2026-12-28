@@ -4,7 +4,7 @@
  * or moves an npm dist-tag from the local machine.
  *
  * Usage:
- *   node scripts/release.mjs publish --channel alpha [--tag v<version>]
+ *   node scripts/release.mjs publish --channel <alpha|beta|rc|stable> [--tag v<version>]
  *     [--ref main] [--no-provenance] [--dry-run]
  *   node scripts/release.mjs promote --version <version> --tag <alpha|beta|rc|latest>
  *     --confirm "promote <version> to <tag>" [--ref main] [--dry-run]
@@ -115,11 +115,21 @@ function runGh(ghArgs, dryRun) {
 if (command === "publish") {
   const version = rootVersion();
   const channel = flags.channel;
-  if (!["alpha", "beta", "rc"].includes(channel)) {
-    fail("Use --channel alpha, beta or rc (latest is promotion-only).");
+  if (!["alpha", "beta", "rc", "stable"].includes(channel)) {
+    fail("Use --channel alpha, beta, rc or stable (latest is promotion-only).");
   }
   const parsed = parseVersion(version);
-  if (parsed.stable || parsed.prerelease !== channel) {
+  if (parsed.stable) {
+    if (channel !== "stable") {
+      fail(
+        `Version ${version} is stable and must use --channel stable (latest is assigned only during promotion).`,
+      );
+    }
+  } else if (channel === "stable") {
+    fail(
+      `Version ${version} is a prerelease; use --channel ${parsed.prerelease}, not stable.`,
+    );
+  } else if (parsed.prerelease !== channel) {
     fail(
       `Version ${version} does not match prerelease channel ${channel}. Bump to a -${channel}.N version first.`,
     );
@@ -200,7 +210,7 @@ if (command === "promote") {
 console.error(
   [
     "Usage:",
-    "  node scripts/release.mjs publish --channel <alpha|beta|rc> [--tag v<version>] [--ref main] [--no-provenance] [--dry-run]",
+    "  node scripts/release.mjs publish --channel <alpha|beta|rc|stable> [--tag v<version>] [--ref main] [--no-provenance] [--dry-run]",
     '  node scripts/release.mjs promote --version <version> --tag <alpha|beta|rc|latest> --confirm "promote <version> to <tag>" [--ref main] [--dry-run]',
   ].join("\n"),
 );

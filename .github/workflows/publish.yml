@@ -1,4 +1,4 @@
-name: Publish prerelease
+name: Publish release
 
 on:
   workflow_dispatch:
@@ -8,7 +8,7 @@ on:
         required: true
         type: string
       channel:
-        description: Target npm prerelease channel (assigned by promote workflow after smoke; never during publish)
+        description: Release channel validated for this version (used only for validation; channels and latest are assigned by promote.yml after smoke)
         required: true
         default: alpha
         type: choice
@@ -16,6 +16,7 @@ on:
           - alpha
           - beta
           - rc
+          - stable
       provenance:
         description: Publish with npm provenance (requires id-token and npm support)
         required: false
@@ -80,12 +81,22 @@ jobs:
           if (tag !== `v${version}`) {
             fail(`Tag ${tag} does not match package version v${version}.`);
           }
+          const stable = /^\d+\.\d+\.\d+$/.test(version);
           const match = version.match(/^(\d+\.\d+\.\d+)-(alpha|beta|rc)\.(\d+)$/);
-          if (!match) {
-            fail(`Version ${version} is not a prerelease; publish workflow only publishes alpha/beta/rc.`);
+          if (!stable && !match) {
+            fail(`Unsupported version ${version}; use X.Y.Z, -alpha.N, -beta.N or -rc.N.`);
           }
-          if (match[2] !== channel) {
-            fail(`Version ${version} belongs to channel ${match[2]}, not ${channel}.`);
+          if (stable) {
+            if (channel !== "stable") {
+              fail(`Stable version ${version} must use channel stable; latest is promotion-only.`);
+            }
+          } else {
+            if (channel === "stable") {
+              fail(`Prerelease version ${version} must use its ${match[2]} channel, not stable.`);
+            }
+            if (match[2] !== channel) {
+              fail(`Version ${version} belongs to channel ${match[2]}, not ${channel}.`);
+            }
           }
           for (const file of [
             "packages/core/package.json",
@@ -105,7 +116,9 @@ jobs:
           const stagingTag = `staging-${version.replace(/[^0-9A-Za-z-]/g, "-")}`;
           console.log(
             `Preparing ${version} from ${tag}; publishing under temporary dist-tag ${stagingTag}. ` +
-              `The ${channel} channel is assigned only by the separate promote workflow after smoke tests pass.`,
+              (stable
+                ? "The stable release channel (latest) is assigned only by the separate promote workflow after smoke tests pass."
+                : `The ${channel} channel is assigned only by the separate promote workflow after smoke tests pass.`),
           );
           fs.appendFileSync(
             process.env.GITHUB_OUTPUT,
@@ -144,12 +157,11 @@ jobs:
             console.log(`CI green: ${latest.url}`);
           ' "$RUNS"
 
-  publish:
+  build:
     needs: preflight
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -165,7 +177,6 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          registry-url: https://registry.npmjs.org
 
       - name: Install
         run: pnpm install --frozen-lockfile
@@ -178,6 +189,9 @@ jobs:
 
       - name: Test
         run: pnpm test
+
+      - name: Public API surface
+        run: pnpm api:surface
 
       - name: Docs
         run: pnpm docs:build
@@ -197,6 +211,35 @@ jobs:
             artifacts/*.tgz
             artifacts/SHA256SUMS
           if-no-files-found: error
+
+  publish:
+    needs:
+      - preflight
+      - build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.preflight.outputs.sha }}
+          fetch-depth: 0
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: dashild-release-${{ inputs.tag }}
+          path: artifacts
+
+      - name: Verify downloaded tarballs and checksums
+        env:
+          VERSION: ${{ needs.preflight.outputs.version }}
+        run: node scripts/verify-release.mjs --local artifacts --version "$VERSION" --checksums artifacts/SHA256SUMS
 
       - name: Publish tarballs to temporary staging tag
         env:

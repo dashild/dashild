@@ -32,8 +32,15 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      sha: ${{ steps.tag.outputs.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
@@ -73,6 +80,54 @@ jobs:
           console.log(`Promoting ${version} to dist-tag ${tag} after verification and smoke.`);
           NODE
 
+      - name: Resolve tagged commit and require green CI
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          TAG="v${VERSION}"
+          git fetch --no-tags origin "+refs/tags/${TAG}:refs/tags/${TAG}"
+          git rev-parse --verify "refs/tags/${TAG}^{commit}" >/dev/null
+          SHA=$(git rev-parse "refs/tags/${TAG}^{commit}")
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          if ! git merge-base --is-ancestor "$SHA" origin/main; then
+            echo "::error::Tag ${TAG} does not point to a commit on main."
+            exit 1
+          fi
+          RUNS=$(gh run list \
+            --repo "$GITHUB_REPOSITORY" \
+            --workflow ci.yml \
+            --commit "$SHA" \
+            --limit 10 \
+            --json status,conclusion,url,createdAt)
+          echo "$RUNS"
+          SHA="$SHA" node -e '
+            const runs = JSON.parse(process.argv[1]);
+            if (!runs.length) {
+              console.error(`::error::No CI workflow run found for commit ${process.env.SHA}.`);
+              process.exit(1);
+            }
+            const latest = runs.sort(
+              (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt),
+            )[0];
+            if (latest.status !== "completed" || latest.conclusion !== "success") {
+              console.error(
+                `::error::CI for ${process.env.SHA} is not green (${latest.status}/${latest.conclusion}): ${latest.url}`,
+              );
+              process.exit(1);
+            }
+            console.log(`CI green: ${latest.url}`);
+          ' "$RUNS"
+          echo "sha=${SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Check out the tagged commit for verification
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ steps.tag.outputs.sha }}
+          fetch-depth: 0
+
       - name: Verify published tarballs
         env:
           VERSION: ${{ inputs.version }}
@@ -95,8 +150,13 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    environment:
+      name: ${{ inputs.tag == 'latest' && 'npm-latest' || 'npm-release' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.verify.outputs.sha }}
+          fetch-depth: 0
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
@@ -114,6 +174,10 @@ jobs:
             echo "::error::Repository secret NPM_TOKEN is not configured."
             exit 1
           fi
+          for package in @dashild/core @dashild/prisma @dashild/admin @dashild/cli create-dashild; do
+            echo "== Dist-tags before promotion: ${package} =="
+            npm dist-tag ls "$package" || true
+          done
           for package in @dashild/core @dashild/prisma @dashild/admin @dashild/cli create-dashild; do
             echo "Promoting ${package}@${VERSION} to ${DIST_TAG}"
             npm dist-tag add "${package}@${VERSION}" "${DIST_TAG}"

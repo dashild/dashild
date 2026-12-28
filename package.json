@@ -15,6 +15,7 @@
     "clean": "pnpm -r --filter \"./packages/*\" clean",
     "dev": "pnpm -r --parallel --filter \"./packages/*\" dev",
     "test": "pnpm -r --if-present --filter \"./packages/*\" test",
+    "test:release-tooling": "node --test scripts/test-release-tooling.mjs",
     "docs:dev": "pnpm --filter @dashild/docs dev",
     "docs:build": "pnpm --filter @dashild/docs build",
     "docs:preview": "pnpm --filter @dashild/docs preview",
@@ -29,6 +30,7 @@
     "release:alpha": "node scripts/release.mjs publish --channel alpha",
     "release:beta": "node scripts/release.mjs publish --channel beta",
     "release:rc": "node scripts/release.mjs publish --channel rc",
+    "release:stable": "node scripts/release.mjs publish --channel stable",
     "smoke:upgrade": "node scripts/smoke-upgrade.mjs",
     "smoke:opennext": "node scripts/smoke-opennext.mjs",
     "api:surface": "node scripts/verify-api-surface.mjs"

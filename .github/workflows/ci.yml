@@ -36,6 +36,9 @@ jobs:
       - name: Test
         run: pnpm test
 
+      - name: Release tooling tests
+        run: pnpm test:release-tooling
+
       - name: Public API surface
         run: pnpm api:surface
 
@@ -143,6 +146,12 @@ jobs:
   upgrade:
     needs: check
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        from:
+          - 0.1.0-alpha.29
+          - 0.1.0-beta.1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -162,8 +171,8 @@ jobs:
       - name: Build and pack
         run: pnpm build && pnpm pack:all
 
-      - name: Upgrade smoke (alpha.29 -> beta.1)
-        run: node scripts/smoke-upgrade.mjs --from 0.1.0-alpha.29
+      - name: Upgrade smoke (${{ matrix.from }} -> target)
+        run: node scripts/smoke-upgrade.mjs --from "${{ matrix.from }}"
 
   scaffold:
     needs: check

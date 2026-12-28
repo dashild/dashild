@@ -13,8 +13,8 @@
  *             be sliced by --node and run locally/pre/post release
  *
  * The upgrade matrix runs scripts/smoke-upgrade.mjs for upgrades from published
- * exact versions (alpha.29 and alpha.28 by default) to an exact target such as
- * 0.1.0-beta.1, with npm and pnpm, in tarball mode (pre-publish) or --registry
+ * exact versions (alpha.29 and beta.1 by default) to an exact target such as
+ * 0.1.0-rc.1, with npm and pnpm, in tarball mode (pre-publish) or --registry
  * mode (post-publish). It never publishes or moves dist-tags.
  *
  * Nodes in a profile are labels for the runner that covers that row; the
@@ -52,7 +52,7 @@ export const DECLARED = {
   nodeVersions: ["22", "26"],
 };
 
-export const UPGRADE_SOURCES = ["0.1.0-alpha.29", "0.1.0-alpha.28"];
+export const UPGRADE_SOURCES = ["0.1.0-alpha.29", "0.1.0-beta.1"];
 export const UPGRADE_PMS = ["npm", "pnpm"];
 
 function cartesian(...lists) {
@@ -109,13 +109,15 @@ const PROFILES = {
   ci: CI_MATRIX,
   alpha29: ALPHA29_MATRIX,
   beta: BETA_MATRIX,
+  rc: BETA_MATRIX,
+  stable: BETA_MATRIX,
 };
 
 const USAGE = `Usage: node scripts/smoke-matrix.mjs [options]
 
 Options:
   --list                      Print the declared matrix, profiles and upgrade matrix
-  --profile <ci|alpha29|beta> Profile to run (default: alpha29)
+  --profile <ci|alpha29|beta|rc|stable> Profile to run (default: alpha29)
   --node <major|current|all>  Runner Node filter (default: current)
   --registry                  Pass registry mode to smoke-scaffold/smoke-upgrade
   --create-version <version>  Exact version for scaffold registry mode
@@ -123,7 +125,7 @@ Options:
   --postgres-url <url>        PostgreSQL URL for postgresql rows
   --mysql-url <url>           MySQL URL for mysql rows
   --upgrade-matrix            Run the upgrade matrix (smoke-upgrade) instead of scaffolds
-  --from <v1,v2>              Upgrade source versions (default: 0.1.0-alpha.29,0.1.0-alpha.28)
+  --from <v1,v2>              Upgrade source versions (default: 0.1.0-alpha.29,0.1.0-beta.1)
   --to <version>              Exact upgrade target version (default: root package version)
   --pm <npm,pnpm>             Package manager filter for --upgrade-matrix (default: npm,pnpm)
   --dry-run                   Print commands without executing them
