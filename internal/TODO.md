@@ -1,7 +1,7 @@
 # Dashild — TODO operativo
 
 **Actualizado:** 28 de diciembre de 2026
-**Versión base verificada:** `0.1.0-alpha.29` publicada en el canal `alpha`; `0.1.0-beta.1` en preparación/validación en la rama `release/0.1.0-beta.1` (no publicada)
+**Versión base verificada:** `0.1.0-beta.1` publicada en el canal `beta` (tag `v0.1.0-beta.1`, commit `88b9948`); `0.1.0-alpha.29` disponible en el canal `alpha`; `latest` permanece temporalmente en `0.1.0-alpha.28` (R3-09)
 **Fuente de verdad:** `vision.md` (producto), `Architecture.md` (técnico), `spike.md` (validación), `ROADMAP.md` (plan consolidado de auditoría BookingCore 1.0).
 Este archivo conserva el historial verificado y las deudas operativas; `ROADMAP.md` define las entregas nuevas DSH-A a DSH-E, tareas, dependencias y criterios de aceptación.
 
@@ -20,9 +20,11 @@ Este archivo conserva el historial verificado y las deudas operativas; `ROADMAP.
 
 - R3-09: `latest` permanece temporalmente en `0.1.0-alpha.28`; advertir a consumidores en README/docs/CHANGELOG. La excepción solo se retira con autorización de Daljomar.
 - `0.1.0-alpha.29` quedó publicada en el canal `alpha` (2026-12-28) tras CI verde, verificación de artefactos y smoke de instalación limpia desde npm; no se promociona a `latest`.
-- `0.1.0-beta.1` está **en preparación/validación, no publicada**, en la rama `release/0.1.0-beta.1` (bump en manifiestos y `CHANGELOG.md`/docs marcados como "en preparación"). Pendientes antes de publicar: correcciones de accesibilidad A1, A4 y A5 (A2/A3 ya corregidos en el árbol), validación E2E/axe con Francisco, cierre de matriz de pruebas/evidencia conjunta con BookingCore, commit definitivo y CI completa en verde sobre ese commit; después publicación por workflow con staging, smoke de instalación limpia desde npm con versión exacta y **promoción separada** al canal `beta`. No se afirma publicación hasta completar esos pasos.
+- `0.1.0-beta.1` quedó **publicada en el canal `beta`** el 2026-12-28 en los cinco paquetes (`@dashild/core`, `@dashild/prisma`, `@dashild/admin`, `@dashild/cli`, `create-dashild`), desde el tag `v0.1.0-beta.1` sobre el commit `88b9948`. CI `ci.yml` run `52347768313` en verde en todos los jobs (check, integration-db, OpenNext, upgrade y 12 scaffolds); `publish.yml` run `52348424677` correcto (preflight, staging y smoke, tarballs verificados en `staging-0-1-0-beta-1`); `promote.yml` run `52350037916` con job `verify` correcto (incluido smoke npm exacto con scaffold) y job `promote` que añadió `beta` y verificó que apunta a `0.1.0-beta.1` en los 5 paquetes. El paso final de borrado del staging tag devolvió 403 por restricción de npm para tokens con bypass 2FA: no afecta a `@beta`; `staging-0-1-0-beta-1` queda pendiente de retirada manual con 2FA/OTP. `latest` sigue en `0.1.0-alpha.28` (R3-09) y `alpha` en `0.1.0-alpha.29`.
+- Verificación beta.1: E2E local con 22 passed / 0 failed / 2 skipped justificados / 4 observaciones por combinación EN/ES × claro/oscuro (`internal/reunion3/e2e-admin-beta1.md`); A1–A5 corregidos; upgrade local `alpha.29 → beta.1` con `dashild doctor` 0 errores y `next build` OK; job `upgrade` de CI en verde. No se declara conformidad WCAG completa.
 - Oleada 2 para `beta.1`: integración real con bases de datos, E2E/axe de interacción, compatibilidad de tipos/exportaciones y validación conjunta con BookingCore. No hay funcionalidades nuevas en el alcance.
 - Deuda diferida post-beta.1: A6–A12 (accesibilidad P2) y R1–R8 (rendimiento P2/P3) documentados en `internal/ROADMAP.md` §12 y en §9.1 de este archivo. No bloquean beta.1 ni se implementan en esta oleada; los R* no se optimizan sin medición/perfilado previo que justifique el cambio.
+- **Siguiente paso:** no iniciar `0.1.0-rc.1` ni `0.1.0` estable sin autorización expresa de Daljomar; `latest` no se mueve sin esa autorización (excepción R3-09). Queda pendiente la retirada manual del staging tag `staging-0-1-0-beta-1` con 2FA/OTP.
 
 Las deudas no bloqueantes existentes (dominio propio, deploy automático de Vercel bloqueado por la GitHub App, Astro 7 por AVX2, catálogos adicionales de idioma, **Dashild Pro**) permanecen fuera del gate de BookingCore 1.0. El procedimiento de release está en `internal/Releasing.md`; el triaje de seguridad en `internal/reunion3/seguridad-alpha29.md` y la matriz de pruebas en `internal/reunion3/matriz-pruebas-queta.md`.
 
@@ -290,7 +292,7 @@ Ordenadas por cuándo duelen:
 
 ### 9.1 Deuda planificada post-beta.1 — accesibilidad y rendimiento (A6–A12, R1–R8)
 
-**Referencia detallada:** `internal/ROADMAP.md` §12 (descripción, criterio de validación/prueba y condición de medición por ID). **Origen:** `internal/reunion3/accesibilidad-rendimiento-beta1.md`. **No bloquea `0.1.0-beta.1`; no se implementa en la oleada actual.** A2 y A3 ya están corregidos; A1, A4 y A5 siguen en curso para beta.1. A13 (P3, puntos menores) permanece en el informe para triaje conjunto.
+**Referencia detallada:** `internal/ROADMAP.md` §12 (descripción, criterio de validación/prueba y condición de medición por ID). **Origen:** `internal/reunion3/accesibilidad-rendimiento-beta1.md`. **No bloquea `0.1.0-beta.1`; no se implementa en la oleada actual.** A1–A5 están corregidos (E2E local: 22 passed / 0 failed / 2 skipped justificados / 4 observaciones por combinación EN/ES × claro/oscuro; sin declarar conformidad WCAG completa). A13 (P3, puntos menores) permanece en el informe para triaje conjunto.
 
 Accesibilidad (A6–A12, P2):
 

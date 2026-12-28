@@ -25,14 +25,14 @@ pertenecen a un tenant. Un recurso queda aislado cuando su política devuelve un
 ## Crear una app multi-tenant
 
 ```bash
-pnpm create dashild@alpha mi-app --template saas
+pnpm create dashild@beta mi-app --template saas
 ```
 
 El starter `saas` añade organizaciones, miembros y proyectos, y activa la
 tenencia por ti. Si quieres el mismo cableado con otro starter:
 
 ```bash
-npx create-dashild@alpha mi-app --tenancy
+npx create-dashild@beta mi-app --tenancy
 ```
 
 `--tenancy` requiere `better-auth` y un schema que aún no tenga los modelos de

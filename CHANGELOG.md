@@ -2,14 +2,17 @@
 
 ## 0.1.0-beta.1 — 2026-12-28
 
-> Stabilization prerelease in preparation and validation. This entry does not
-> assert publication: `0.1.0-beta.1` becomes available only after the release
-> workflow completes the required gates (CI green on the tagged commit,
-> artifact verification, clean npm install smoke test and separate channel
-> promotion to `beta`). It contains no new features or contract expansions.
-> Until then the latest published prerelease is `0.1.0-alpha.29` in the `alpha`
-> channel, and `latest` remains temporarily on `0.1.0-alpha.28` under the
-> documented exception.
+> Stabilization prerelease published in the npm `beta` channel on 2026-12-28
+> across the five packages (`@dashild/core`, `@dashild/prisma`,
+> `@dashild/admin`, `@dashild/cli`, `create-dashild`), from Git tag
+> `v0.1.0-beta.1` on commit `88b9948`. CI was green on that commit across all
+> jobs (check, integration-db, OpenNext, upgrade and 12 scaffolds); the publish
+> workflow verified the staged tarballs and ran its smoke tests; the separate
+> promotion workflow verified the published version with an exact-version npm
+> smoke test including scaffold before promoting `beta`. It contains no new
+> features or contract expansions. `0.1.0-alpha.29` remains available in the
+> `alpha` channel, and `latest` remains temporarily on `0.1.0-alpha.28` under
+> the documented exception (R3-09).
 
 - Prisma 7 compatibility fixes in `@dashild/core/server`: `relationEditor` no
   longer filters a required child foreign key with `not: null` (which Prisma 7
@@ -30,9 +33,10 @@
   `pnpm-workspace.yaml` overrides for pnpm) and move `shadcn` to `^4.24.1`.
   Lockfile resolution and audit checks for npm and pnpm of the generated app
   reported zero findings; yarn and bun resolution also selected the patched
-  versions. The clean npm smoke must be repeated for the published version.
-  New tests cover the generated manifests. Existing apps upgraded to beta.1
-  should add the same overrides; the Upgrading guide documents it.
+  versions. The clean npm smoke test for the published version was executed in
+  the release workflows and passed. New tests cover the generated manifests.
+  Existing apps upgraded to beta.1 should add the same overrides; the Upgrading
+  guide documents it.
 - Testing and release tooling: added a real PostgreSQL integration suite
   (`pnpm --filter playground db:integration`) and the CI `integration-db` job;
   added the `scripts/verify-api-surface.mjs` public export snapshot check and a
@@ -41,10 +45,13 @@
   profile and upgrade matrix from `0.1.0-alpha.29`/`0.1.0-alpha.28` to an exact
   target); added the Playwright admin E2E harness (`scripts/e2e-admin.mjs`).
   The E2E matrix passed on a generated app in English and Spanish, light and
-  dark (22 passed, 0 failed per combination; the remaining skips/observations
-  are documented). The upgrade smoke verifies `dashild doctor` and `next build`
-  from `0.1.0-alpha.29` to the target version. The full beta gate and
-  published-package smokes remain to be run on the final commit.
+  dark (22 passed, 0 failed per combination; 2 justified skips and 4
+  observations per combination are documented). The upgrade smoke verifies
+  `dashild doctor` and `next build` from `0.1.0-alpha.29` to the target
+  version; the local `alpha.29 → beta.1` upgrade passed with `dashild doctor`
+  reporting 0 errors and `next build` succeeding, and the CI `upgrade` job was
+  green. The full beta gate and the smoke tests of the published packages were
+  executed on the tagged commit and passed.
 - Accessibility: expanded `@dashild/admin` regression coverage (landmarks,
   localized labels, table semantics, form/field labeling, theme script and
   widget preferences). Fixed the beta.1 review findings A1 (focus/border/ring

@@ -23,9 +23,9 @@ generate and no files to keep in sync. Security (authorization and data
 isolation) does not live there: the server enforces it.
 
 **Status: pre-stable.** Dashild is not stable yet; the API may change between
-pre-releases. Feature scope is frozen for the `beta` phase. The latest
-published prerelease is `0.1.0-alpha.29` (`alpha`); `0.1.0-beta.1` is the
-stabilization prerelease and is in preparation and validation.
+pre-releases. Feature scope is frozen for the `beta` phase. `0.1.0-beta.1` is
+published in the `beta` channel, and `0.1.0-alpha.29` remains available in the
+`alpha` channel.
 
 > [!WARNING]
 > **`0.1.0-alpha.28` has known defects.** Projects generated with
@@ -39,24 +39,23 @@ stabilization prerelease and is in preparation and validation.
 > production.
 
 > [!NOTE]
-> **`0.1.0-beta.1` is in preparation and validation.** It is a
+> **`0.1.0-beta.1` is published in the `beta` channel.** It is a
 > feature-frozen stabilization prerelease with fixes, tests and release
-> hardening; it is not published at the time of writing. Once it passes the
-> release gates and is published in the `beta` channel, use `@beta` or pin
-> `0.1.0-beta.1`. Until then `@alpha` resolves to `0.1.0-alpha.29`, and `latest`
-> remains temporarily on `0.1.0-alpha.28`.
+> hardening. Use `@beta` or pin `0.1.0-beta.1` for a reproducible install;
+> `@alpha` still resolves to `0.1.0-alpha.29`, and `latest` remains temporarily
+> on `0.1.0-alpha.28`.
 
 ## Create an app
 
 > `latest` still resolves to `0.1.0-alpha.28`; use an explicit prerelease
-> channel while Dashild is pre-stable. `@alpha` resolves to `0.1.0-alpha.29`
-> today; once `0.1.0-beta.1` is published, use `@beta` instead:
+> channel while Dashild is pre-stable. `0.1.0-beta.1` is published in the
+> `beta` channel; `@alpha` still resolves to `0.1.0-alpha.29`:
 
 ```bash
-# once 0.1.0-beta.1 is published in the beta channel
+# current stabilization prerelease (0.1.0-beta.1)
 pnpm create dashild@beta my-app
 
-# currently published prerelease (0.1.0-alpha.29)
+# previous prerelease channel (0.1.0-alpha.29)
 pnpm create dashild@alpha my-app
 ```
 
@@ -64,7 +63,7 @@ It asks for the starter (`basic` or `demo`), authentication, database, and
 whether to migrate and seed. For CI it accepts flags and `--yes`:
 
 ```bash
-npx create-dashild@alpha my-app \
+npx create-dashild@beta my-app \
   --template demo \
   --database postgresql \
   --database-url "$DATABASE_URL" \
@@ -72,8 +71,8 @@ npx create-dashild@alpha my-app \
   --yes
 ```
 
-Replace `@alpha` with `@beta` or the exact version once `0.1.0-beta.1` is
-published.
+Replace `@beta` with `@alpha` for `0.1.0-alpha.29`, or pin the exact version
+`0.1.0-beta.1` for a reproducible install.
 
 Add `--dry-run` to print the plan without writing anything, and
 `--list-templates` to list the bundled starters. The full documentation is on
@@ -100,21 +99,22 @@ Content lives in `docs/src/content/docs` (English) and
 
 ## Manual installation
 
-Manual installs use a prerelease tag while Dashild is pre-stable (`alpha`
-today; `beta` once `0.1.0-beta.1` is published); `latest` is reserved for
-stable releases (apart from the temporary `0.1.0-alpha.28` exception above).
+Manual installs use a prerelease tag while Dashild is pre-stable (`beta` for
+`0.1.0-beta.1`; `alpha` still resolves to `0.1.0-alpha.29`); `latest` is
+reserved for stable releases (apart from the temporary `0.1.0-alpha.28`
+exception above).
 
 > **Do not start a new install on `0.1.0-alpha.28`.** The `@alpha` tag resolves
 > to the corrective `0.1.0-alpha.29`; pin the exact version `0.1.0-alpha.29` if
 > you want a reproducible install.
 
 ```bash
-pnpm add @dashild/core@alpha @dashild/admin@alpha @dashild/prisma@alpha
-pnpm add -D @dashild/cli@alpha
+pnpm add @dashild/core@beta @dashild/admin@beta @dashild/prisma@beta
+pnpm add -D @dashild/cli@beta
 ```
 
-Once `0.1.0-beta.1` is published, replace `@alpha` with `@beta` or pin
-`0.1.0-beta.1` for a reproducible install.
+Pin `0.1.0-beta.1` for a reproducible install, or use `@alpha` for
+`0.1.0-alpha.29`.
 
 Then:
 

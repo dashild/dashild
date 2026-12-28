@@ -20,7 +20,7 @@ description: Starters incluidos y el formato de template.json.
   otra organización; contraseña `dashild123`).
 
 ```bash
-pnpm create dashild@alpha mi-app --template demo
+pnpm create dashild@beta mi-app --template demo
 ```
 
 Aquí, `--template demo` elige el starter con datos de demo, `mi-app` da nombre a
@@ -30,12 +30,12 @@ la carpeta nueva y `pnpm create` ejecuta el generador publicado. Si omites
 Un starter también puede ser una carpeta local o venir de GitHub:
 
 ```bash
-npx create-dashild@alpha mi-app --template ./starters/crm
-npx create-dashild@alpha mi-app --template local:../starters/crm
-npx create-dashild@alpha mi-app --template github:acme/dashild-crm#main
+npx create-dashild@beta mi-app --template ./starters/crm
+npx create-dashild@beta mi-app --template local:../starters/crm
+npx create-dashild@beta mi-app --template github:acme/dashild-crm#main
 ```
 
-Las plantillas de npm no están soportadas en la alpha actual. El valor de
+Las plantillas de npm no están soportadas en la beta actual. El valor de
 `--template` es una ruta local (`./...`, una ruta absoluta o `local:<ruta>`) o
 un spec `github:`.
 
@@ -102,12 +102,10 @@ Las `dependencies` de una plantilla se fusionan después de ese fijado, así que
 una plantilla puede sobrescribir `@dashild/*` y romper la garantía. No declares
 paquetes `@dashild/*` en una plantilla.
 
-`create-dashild` se publica con `latest` y los canales de prerelease (`alpha`;
-`beta` cuando se promocione una beta). `latest` se reserva para versiones
-estables; actualmente apunta a `0.1.0-alpha.28` solo como excepción temporal, y
-esa versión tiene defectos conocidos. `0.1.0-alpha.29` está publicada en el
-canal `alpha`; usa `@alpha` o fija la versión exacta hasta que se actualice
-`latest`. `0.1.0-beta.1` está en preparación y validación; cuando se publique en
-el canal `beta`, usa `@beta` o fija `0.1.0-beta.1`. Consulta
+`create-dashild` se publica con `latest` y los canales de prerelease (`alpha`,
+`beta`). `latest` se reserva para versiones estables; actualmente apunta a
+`0.1.0-alpha.28` solo como excepción temporal, y esa versión tiene defectos
+conocidos. `0.1.0-beta.1` está publicada en el canal `beta`; usa `@beta` o fija
+`0.1.0-beta.1`. `0.1.0-alpha.29` sigue disponible en el canal `alpha`. Consulta
 [Actualizar](/es/getting-started/upgrading/) para la política de versiones antes
 de instalar un proyecto nuevo.

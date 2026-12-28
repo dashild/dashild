@@ -15,13 +15,14 @@ sigue apuntando a `0.1.0-alpha.28` temporalmente; usa
 actualice `latest`.
 :::
 
-:::note[0.1.0-beta.1 en preparación]
-`0.1.0-beta.1` es el prerelease de estabilización con funcionalidad congelada y
-está en preparación y validación; no está publicada al redactar esta guía.
-Cuando pase los gates y se publique en el canal `beta`, usa
-`pnpm dashild upgrade --tag beta` o `--to 0.1.0-beta.1`. Hasta entonces
-`0.1.0-alpha.29` sigue siendo el último prerelease publicado en el canal
-`alpha`, y `latest` sigue apuntando temporalmente a `0.1.0-alpha.28`.
+:::note[0.1.0-beta.1 publicada en el canal `beta`]
+`0.1.0-beta.1` es el prerelease de estabilización con funcionalidad congelada.
+Se publicó en el canal `beta` de npm el 2026-12-28 desde el tag
+`v0.1.0-beta.1` sobre el commit `88b9948`, con CI en verde, artefactos
+verificados y los smokes de instalación limpia desde npm superados; usa
+`pnpm dashild upgrade --tag beta` o `--to 0.1.0-beta.1`. `0.1.0-alpha.29` sigue
+disponible en el canal `alpha`, y `latest` sigue apuntando temporalmente a
+`0.1.0-alpha.28`.
 :::
 
 Las apps generadas por `create-dashild` y `dashild init` fijan la versión exacta
@@ -207,7 +208,7 @@ Qué cambia al actualizar:
   Actualizar una app existente no exige ejecutarlas, pero tenlas en cuenta si
   contribuyes a Dashild.
 
-Cuando `0.1.0-beta.1` esté publicada en el canal `beta`:
+Actualiza desde el canal `beta` publicado:
 
 ```bash
 pnpm dashild upgrade --tag beta
@@ -215,10 +216,11 @@ pnpm dashild upgrade --tag beta
 pnpm dashild upgrade --to 0.1.0-beta.1
 ```
 
-Hasta que se publique, `--tag beta` no está disponible; quédate en
-`0.1.0-alpha.29` (`--tag alpha` o `--to 0.1.0-alpha.29`). `latest` sigue
-temporalmente en `0.1.0-alpha.28`; no la uses en producción. Tras actualizar,
-verifica tu app:
+El smoke de actualización `alpha.29 → beta.1` pasó con `dashild doctor`
+informando de 0 errores y `next build` correcto, y el job `upgrade` de CI está
+en verde. Si prefieres quedarte en el prerelease anterior, usa `--tag alpha` o
+`--to 0.1.0-alpha.29`. `latest` sigue temporalmente en `0.1.0-alpha.28`; no la
+uses en producción. Tras actualizar, verifica tu app:
 
 ```bash
 pnpm dashild doctor
@@ -249,9 +251,8 @@ Dashild sigue esta secuencia de releases para la línea 0.x: **alpha → beta �
 `latest` se reserva para versiones estables. Como excepción temporal, `latest`
 apunta actualmente a `0.1.0-alpha.28`; trata ese tag como prerelease y no lo uses
 en producción. `0.1.0-alpha.29` está publicada en el canal `alpha` y superó CI
-y el smoke de instalación limpia desde npm. `0.1.0-beta.1` está en preparación y
-validación; cuando se publique en el canal `beta`, prefiere `@beta` o fija la
-versión exacta.
+y el smoke de instalación limpia desde npm. `0.1.0-beta.1` está publicada en el
+canal `beta`; prefiere `@beta` o fija la versión exacta.
 
 `0.1.0` es la primera versión estable y adopta SemVer **0.x** de forma
 explícita: mientras la versión mayor es 0, los cambios incompatibles pueden

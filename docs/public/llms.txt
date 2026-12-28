@@ -6,7 +6,7 @@
 Install a new app:
 
 ```bash
-pnpm create dashild@latest my-app
+pnpm create dashild@beta my-app
 ```
 
 Add the agent skill to an existing project:

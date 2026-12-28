@@ -20,7 +20,7 @@ description: Bundled starters and the template.json format.
   another organization; password `dashild123`).
 
 ```bash
-pnpm create dashild@alpha my-app --template demo
+pnpm create dashild@beta my-app --template demo
 ```
 
 Here, `--template demo` chooses the seeded demo starter, `my-app` names the new
@@ -30,12 +30,12 @@ lets the generator ask which starter to use.
 A starter can also be a local folder or come from GitHub:
 
 ```bash
-npx create-dashild@alpha my-app --template ./starters/crm
-npx create-dashild@alpha my-app --template local:../starters/crm
-npx create-dashild@alpha my-app --template github:acme/dashild-crm#main
+npx create-dashild@beta my-app --template ./starters/crm
+npx create-dashild@beta my-app --template local:../starters/crm
+npx create-dashild@beta my-app --template github:acme/dashild-crm#main
 ```
 
-npm templates are not supported in the current alpha. The `--template` value
+npm templates are not supported in the current beta. The `--template` value
 is a local path (`./...`, an absolute path, or `local:<path>`) or a
 `github:` spec.
 
@@ -103,11 +103,9 @@ override `@dashild/*` and break the guarantee. Do not declare `@dashild/*`
 packages in a template.
 
 `create-dashild` is published with `latest` and the prerelease channels
-(`alpha`; `beta` once a beta is promoted). `latest` is reserved for stable
-releases; it currently points to `0.1.0-alpha.28` only as a temporary exception,
-and that version has known defects. `0.1.0-alpha.29` is published in the
-`alpha` channel; use `@alpha` or pin the exact version until `latest` is
-updated. `0.1.0-beta.1` is in preparation and validation; once published in the
-`beta` channel, use `@beta` or pin `0.1.0-beta.1`. See
+(`alpha`, `beta`). `latest` is reserved for stable releases; it currently points
+to `0.1.0-alpha.28` only as a temporary exception, and that version has known
+defects. `0.1.0-beta.1` is published in the `beta` channel; use `@beta` or pin
+`0.1.0-beta.1`. `0.1.0-alpha.29` remains available in the `alpha` channel. See
 [Upgrading](/getting-started/upgrading/) for the versioning policy before
 installing a new project.
