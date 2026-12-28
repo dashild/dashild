@@ -22,10 +22,11 @@ That file describes the table, form, filters, and actions. There are no pages to
 generate and no files to keep in sync. Security (authorization and data
 isolation) does not live there: the server enforces it.
 
-**Status: pre-stable.** Dashild is not stable yet; the API may change between
-pre-releases. Feature scope is frozen for the `beta` phase. `0.1.0-beta.1` is
-published in the `beta` channel, and `0.1.0-alpha.29` remains available in the
-`alpha` channel.
+**Status: pre-stable release candidate.** Dashild is not stable yet; public
+APIs are frozen for the `rc` phase, with only blocking fixes before `0.1.0`.
+`0.1.0-rc.1` is published in the `rc` channel; `0.1.0-beta.1` remains in the
+`beta` channel and `0.1.0-alpha.29` in the `alpha` channel. The stable `0.1.0`
+is not published and requires express approval.
 
 > [!WARNING]
 > **`0.1.0-alpha.28` has known defects.** Projects generated with
@@ -39,23 +40,27 @@ published in the `beta` channel, and `0.1.0-alpha.29` remains available in the
 > production.
 
 > [!NOTE]
-> **`0.1.0-beta.1` is published in the `beta` channel.** It is a
-> feature-frozen stabilization prerelease with fixes, tests and release
-> hardening. Use `@beta` or pin `0.1.0-beta.1` for a reproducible install;
-> `@alpha` still resolves to `0.1.0-alpha.29`, and `latest` remains temporarily
-> on `0.1.0-alpha.28`.
+> **`0.1.0-rc.1` is published in the `rc` channel.** It is the release
+> candidate with frozen public contracts: no new features, only accessibility
+> fixes, release tooling and documentation since `0.1.0-beta.1`. Use `@rc` or
+> pin `0.1.0-rc.1` for a reproducible install; `@beta` still resolves to
+> `0.1.0-beta.1`, `@alpha` to `0.1.0-alpha.29`, and `latest` remains
+> temporarily on `0.1.0-alpha.28`. The stable `0.1.0` is not published and is
+> pending express approval.
 
 ## Create an app
 
 > `latest` still resolves to `0.1.0-alpha.28`; use an explicit prerelease
-> channel while Dashild is pre-stable. `0.1.0-beta.1` is published in the
-> `beta` channel; `@alpha` still resolves to `0.1.0-alpha.29`:
+> channel while Dashild is pre-stable. `0.1.0-rc.1` is a release candidate
+> published in the `rc` channel; `@beta` still resolves to `0.1.0-beta.1` and
+> `@alpha` to `0.1.0-alpha.29`:
 
 ```bash
-# current stabilization prerelease (0.1.0-beta.1)
-pnpm create dashild@beta my-app
+# current release candidate (0.1.0-rc.1)
+pnpm create dashild@rc my-app
 
-# previous prerelease channel (0.1.0-alpha.29)
+# previous prerelease channels (0.1.0-beta.1 / 0.1.0-alpha.29)
+pnpm create dashild@beta my-app
 pnpm create dashild@alpha my-app
 ```
 
@@ -63,7 +68,7 @@ It asks for the starter (`basic` or `demo`), authentication, database, and
 whether to migrate and seed. For CI it accepts flags and `--yes`:
 
 ```bash
-npx create-dashild@beta my-app \
+npx create-dashild@rc my-app \
   --template demo \
   --database postgresql \
   --database-url "$DATABASE_URL" \
@@ -71,8 +76,9 @@ npx create-dashild@beta my-app \
   --yes
 ```
 
-Replace `@beta` with `@alpha` for `0.1.0-alpha.29`, or pin the exact version
-`0.1.0-beta.1` for a reproducible install.
+Replace `@rc` with `@beta` for `0.1.0-beta.1`, with `@alpha` for
+`0.1.0-alpha.29`, or pin the exact version `0.1.0-rc.1` for a reproducible
+install.
 
 Add `--dry-run` to print the plan without writing anything, and
 `--list-templates` to list the bundled starters. The full documentation is on
@@ -99,22 +105,22 @@ Content lives in `docs/src/content/docs` (English) and
 
 ## Manual installation
 
-Manual installs use a prerelease tag while Dashild is pre-stable (`beta` for
-`0.1.0-beta.1`; `alpha` still resolves to `0.1.0-alpha.29`); `latest` is
-reserved for stable releases (apart from the temporary `0.1.0-alpha.28`
-exception above).
+Manual installs use a prerelease tag while Dashild is pre-stable (`rc` for the
+`0.1.0-rc.1` release candidate; `beta` still resolves to `0.1.0-beta.1` and
+`alpha` to `0.1.0-alpha.29`); `latest` is reserved for stable releases (apart
+from the temporary `0.1.0-alpha.28` exception above).
 
 > **Do not start a new install on `0.1.0-alpha.28`.** The `@alpha` tag resolves
 > to the corrective `0.1.0-alpha.29`; pin the exact version `0.1.0-alpha.29` if
 > you want a reproducible install.
 
 ```bash
-pnpm add @dashild/core@beta @dashild/admin@beta @dashild/prisma@beta
-pnpm add -D @dashild/cli@beta
+pnpm add @dashild/core@rc @dashild/admin@rc @dashild/prisma@rc
+pnpm add -D @dashild/cli@rc
 ```
 
-Pin `0.1.0-beta.1` for a reproducible install, or use `@alpha` for
-`0.1.0-alpha.29`.
+Pin `0.1.0-rc.1` for a reproducible install, or use `@beta` for
+`0.1.0-beta.1` and `@alpha` for `0.1.0-alpha.29`.
 
 Then:
 

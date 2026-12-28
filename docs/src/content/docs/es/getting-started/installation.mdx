@@ -15,11 +15,13 @@ se actualice `latest`. Consulta [Actualizar](/es/getting-started/upgrading/)
 para la política de versiones.
 :::
 
-:::note[0.1.0-beta.1 publicada en el canal `beta`]
-`0.1.0-beta.1` (prerelease de estabilización, sin funcionalidades nuevas) está
-publicada en el canal `beta`. Crea apps nuevas con `@beta` o fija la versión
-exacta; `@alpha` sigue resolviendo a `0.1.0-alpha.29` y `latest` sigue
-apuntando temporalmente a `0.1.0-alpha.28`.
+:::note[0.1.0-rc.1 publicada en el canal `rc`]
+`0.1.0-rc.1` es el release candidate (contratos públicos congelados, sin
+funcionalidades nuevas, solo correcciones bloqueantes antes de `0.1.0`). Crea
+apps nuevas con `@rc` o fija la versión exacta; `@beta` sigue resolviendo a
+`0.1.0-beta.1`, `@alpha` a `0.1.0-alpha.29` y `latest` sigue apuntando
+temporalmente a `0.1.0-alpha.28`. La estable `0.1.0` no está publicada y está
+pendiente de aprobación expresa.
 :::
 
 Dashild es una capa de administración para Next.js + Prisma. Un recurso es un
@@ -42,7 +44,7 @@ versión de Next.js ni de Prisma de tu proyecto.
 ## Crear una app nueva
 
 ```bash
-pnpm create dashild@beta mi-app
+pnpm create dashild@rc mi-app
 ```
 
 El scaffolder ejecuta `create-next-app` sin preguntas (`--yes --empty`) y luego
@@ -55,7 +57,7 @@ ejemplo siguiente elige un starter y PostgreSQL, facilita la URL de la base de
 datos, selecciona pnpm y acepta los valores por defecto para no preguntar.
 
 ```bash
-npx create-dashild@beta mi-app \
+npx create-dashild@rc mi-app \
   --template demo \
   --database postgresql \
   --database-url "$DATABASE_URL" \
@@ -63,8 +65,8 @@ npx create-dashild@beta mi-app \
   --yes
 ```
 
-Para quedarte en `0.1.0-alpha.29`, cambia `@beta` por `@alpha`; para fijar la
-beta actual, usa `create-dashild@0.1.0-beta.1`.
+Para fijar el release candidate actual, usa `create-dashild@0.1.0-rc.1`; cambia
+`@rc` por `@beta` para `0.1.0-beta.1` o por `@alpha` para `0.1.0-alpha.29`.
 
 | Flag | Valores |
 | --- | --- |
@@ -97,12 +99,12 @@ en [Plantillas](/es/reference/templates/).
 ## Instalación manual
 
 ```bash
-pnpm add @dashild/core@beta @dashild/admin@beta @dashild/prisma@beta
-pnpm add -D @dashild/cli@beta
+pnpm add @dashild/core@rc @dashild/admin@rc @dashild/prisma@rc
+pnpm add -D @dashild/cli@rc
 ```
 
-Fija `0.1.0-beta.1` para una instalación reproducible, o cambia `@beta` por
-`@alpha` para `0.1.0-alpha.29`.
+Fija `0.1.0-rc.1` para una instalación reproducible, o cambia `@rc` por `@beta`
+para `0.1.0-beta.1` o por `@alpha` para `0.1.0-alpha.29`.
 
 Añade los dos generadores de Prisma:
 

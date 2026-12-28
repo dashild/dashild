@@ -3,19 +3,23 @@
 Creates a Next.js app with Dashild preconfigured: panel, Prisma, authentication,
 and an optional starter, ready for `dev`.
 
-> **`0.1.0-beta.1` is published in the `beta` channel.** Use `@beta` or pin
-> `0.1.0-beta.1` for a reproducible install; `@alpha` still resolves to
-> `0.1.0-alpha.29`. `latest` still points temporarily to `0.1.0-alpha.28`, which
-> has known defects; do not use it for new projects.
+> **`0.1.0-rc.1` is published in the `rc` channel.** It is the release
+> candidate with frozen public contracts; only blocking fixes remain before
+> `0.1.0`. Use `@rc` or pin `0.1.0-rc.1` for a reproducible install; `@beta`
+> still resolves to `0.1.0-beta.1` and `@alpha` to `0.1.0-alpha.29`. `latest`
+> still points temporarily to `0.1.0-alpha.28`, which has known defects; do
+> not use it for new projects. The stable `0.1.0` is not published and is
+> pending express approval.
 
 ```bash
-# current stabilization prerelease (0.1.0-beta.1)
-pnpm create dashild@beta my-app
+# current release candidate (0.1.0-rc.1)
+pnpm create dashild@rc my-app
 
-# previous prerelease channel (0.1.0-alpha.29)
+# previous prerelease channels (0.1.0-beta.1 / 0.1.0-alpha.29)
+pnpm create dashild@beta my-app
 pnpm create dashild@alpha my-app
 # or, without installing:
-npx create-dashild@beta my-app
+npx create-dashild@rc my-app
 ```
 
 ## Interactive mode
@@ -34,7 +38,7 @@ The panel lives at `/admin` by default.
 ## Flags
 
 ```bash
-npx create-dashild@beta my-app \
+npx create-dashild@rc my-app \
   --template demo \
   --database postgresql \
   --database-url "$DATABASE_URL" \
@@ -42,8 +46,9 @@ npx create-dashild@beta my-app \
   --yes
 ```
 
-Replace `@beta` with `@alpha` for `0.1.0-alpha.29`, or pin the exact version
-`0.1.0-beta.1` for a reproducible install.
+Replace `@rc` with `@beta` for `0.1.0-beta.1`, with `@alpha` for
+`0.1.0-alpha.29`, or pin the exact version `0.1.0-rc.1` for a reproducible
+install.
 
 | Flag | Values |
 | --- | --- |

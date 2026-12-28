@@ -15,11 +15,12 @@ CI and the clean npm install smoke test. `latest` still points to
 versioning policy.
 :::
 
-:::note[0.1.0-beta.1 published in the `beta` channel]
-`0.1.0-beta.1` (stabilization prerelease, no new features) is published in the
-`beta` channel. Create new apps with `@beta` or pin the exact version;
-`@alpha` still resolves to `0.1.0-alpha.29` and `latest` still points
-temporarily to `0.1.0-alpha.28`.
+:::note[0.1.0-rc.1 published in the `rc` channel]
+`0.1.0-rc.1` is the release candidate (frozen public contracts, no new
+features, only blocking fixes before `0.1.0`). Create new apps with `@rc` or
+pin the exact version; `@beta` still resolves to `0.1.0-beta.1`, `@alpha` to
+`0.1.0-alpha.29`, and `latest` still points temporarily to `0.1.0-alpha.28`.
+The stable `0.1.0` is not published and is pending express approval.
 :::
 
 Dashild is an admin layer for Next.js + Prisma. A resource is a data file; there
@@ -41,7 +42,7 @@ Next.js or Prisma version of your project.
 ## Create a new app
 
 ```bash
-pnpm create dashild@beta my-app
+pnpm create dashild@rc my-app
 ```
 
 The scaffolder runs `create-next-app` non-interactively (`--yes --empty`) and
@@ -54,7 +55,7 @@ name. The example below selects a starter and PostgreSQL, supplies the database
 URL, chooses pnpm, and accepts defaults so the command can run without prompts.
 
 ```bash
-npx create-dashild@beta my-app \
+npx create-dashild@rc my-app \
   --template demo \
   --database postgresql \
   --database-url "$DATABASE_URL" \
@@ -62,8 +63,8 @@ npx create-dashild@beta my-app \
   --yes
 ```
 
-To stay on `0.1.0-alpha.29`, replace `@beta` with `@alpha`; to pin the current
-beta, use `create-dashild@0.1.0-beta.1`.
+To pin the current release candidate, use `create-dashild@0.1.0-rc.1`; replace
+`@rc` with `@beta` for `0.1.0-beta.1` or with `@alpha` for `0.1.0-alpha.29`.
 
 | Flag | Values |
 | --- | --- |
@@ -96,12 +97,12 @@ seed commands are printed as pending steps. See
 ## Manual installation
 
 ```bash
-pnpm add @dashild/core@beta @dashild/admin@beta @dashild/prisma@beta
-pnpm add -D @dashild/cli@beta
+pnpm add @dashild/core@rc @dashild/admin@rc @dashild/prisma@rc
+pnpm add -D @dashild/cli@rc
 ```
 
-Pin `0.1.0-beta.1` for a reproducible install, or replace `@beta` with `@alpha`
-for `0.1.0-alpha.29`.
+Pin `0.1.0-rc.1` for a reproducible install, or replace `@rc` with `@beta` for
+`0.1.0-beta.1` or `@alpha` for `0.1.0-alpha.29`.
 
 Add the two Prisma generators:
 

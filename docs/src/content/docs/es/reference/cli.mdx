@@ -6,9 +6,12 @@ description: init, make:resource, make:widget, make:action, doctor, upgrade, ski
 El binario `dashild` vive en `@dashild/cli`, que se instala en el proyecto:
 
 ```bash
-pnpm add -D @dashild/cli@beta
+pnpm add -D @dashild/cli@rc
 pnpm dashild <comando>
 ```
+
+Fija `0.1.0-rc.1` para una instalación reproducible, o cambia `@rc` por `@beta`
+para `0.1.0-beta.1` o por `@alpha` para `0.1.0-alpha.29`.
 
 `pnpm add -D` instala el CLI como dependencia de desarrollo: es una herramienta
 para crear y revisar la app, no código que el servidor de producción necesite
@@ -83,7 +86,9 @@ el glue generado; lista el marcador de versión de cada fichero para que revises
 los de una CLI anterior. Ver [Actualizar](/es/getting-started/upgrading/).
 
 Opciones: `--tag alpha|beta|rc`, `--to <v>`, `--check`, `--dry-run`,
-`--no-install`, `--no-generate`, `--cwd`.
+`--no-install`, `--no-generate`, `--cwd`. Para actualizar al release candidate
+actual usa `--tag rc` (o `--to 0.1.0-rc.1`); `latest` se reserva para versiones
+estables y actualmente sigue temporalmente en `0.1.0-alpha.28`.
 
 ## `make:resource`
 

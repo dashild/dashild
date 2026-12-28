@@ -23,14 +23,14 @@ tenant. A resource is isolated when its policy returns a tenant `where`.
 ## Scaffold a multi-tenant app
 
 ```bash
-pnpm create dashild@beta my-app --template saas
+pnpm create dashild@rc my-app --template saas
 ```
 
 The `saas` starter adds organizations, members, and projects, and enables
 tenancy for you. If you want the same wiring with another starter:
 
 ```bash
-npx create-dashild@beta my-app --tenancy
+npx create-dashild@rc my-app --tenancy
 ```
 
 `--tenancy` requires `better-auth` and a schema that does not have the auth

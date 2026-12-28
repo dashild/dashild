@@ -2,13 +2,26 @@
 
 ## 0.1.0-rc.1 — 2026-12-28
 
-> Release candidate in preparation and validation. This entry does not assert
-> publication: `0.1.0-rc.1` becomes available in the `rc` channel only after
-> the publication gates pass (final commit, CI green, tag, staging,
-> verificación de artefactos, smoke exacto y promoción separada). No new
-> features and no public API surface changes. `0.1.0-beta.1` remains the
-> current `beta` channel version; `0.1.0-alpha.29` remains in `alpha`; `latest`
-> remains temporarily on `0.1.0-alpha.28` (R3-09).
+> Release candidate published in the npm `rc` channel on 2026-12-28 across the
+> five packages (`@dashild/core`, `@dashild/prisma`, `@dashild/admin`,
+> `@dashild/cli`, `create-dashild`), from Git tag `v0.1.0-rc.1` on commit
+> `f97aa4a`. CI was green on that commit (`ci.yml` run `52387109296`, all 17
+> jobs: `check`, `integration-db`, `opennext`, `upgrade` from
+> `0.1.0-alpha.29` and `0.1.0-beta.1`, and 12 `scaffold`); `publish.yml` (run
+> `52387742472`) passed `preflight`, `build` without OIDC or secrets, `publish`
+> with OIDC to staging and `smoke`, with tarballs verified in
+> `staging-0-1-0-rc-1` (independent local verification 5/5 and the
+> `create-dashild@0.1.0-rc.1 --version` smoke OK). The separate `promote.yml`
+> (run `52389040435`) validated the tag, green CI and checkout of the tagged
+> SHA and the exact-version npm smoke with scaffold, logged the previous
+> dist-tags and promoted `rc` after verifying it resolves to `0.1.0-rc.1` in
+> the five packages. Removing the temporary staging tag returned 403 (npm
+> restriction for tokens bypassing 2FA) and is pending manual removal for
+> `staging-0-1-0-rc-1` and `staging-0-1-0-beta-1`; it does not affect `rc` or
+> `beta`. Channels: `rc`=`0.1.0-rc.1`, `beta`=`0.1.0-beta.1`,
+> `alpha`=`0.1.0-alpha.29`; `latest` remains temporarily on `0.1.0-alpha.28`
+> (R3-09) and was not touched. No new features and no public API surface
+> changes; `0.1.0` stable is not published and requires express approval.
 
 - Accessibility fixes in `@dashild/admin` (feature-frozen stabilization; no
   public contract changes): **A6** table captions/localized names, scoped
@@ -25,7 +38,7 @@
   current breadcrumb is plain text with `aria-current="page"`. Regression
   tests added; A8/A11 and the remaining A13 points stay as post-0.1.0 debt;
   R1–R8 remain unmeasured and out of scope.
-- Release engineering prepared for RC and stable: `.github/workflows/publish.yml`
+- Release engineering for RC and stable: `.github/workflows/publish.yml`
   supports a stable version only through `channel=stable` and always publishes
   to a temporary staging dist-tag; the no-OIDC `build` job (with
   `api:surface` and `docs:build`) is separated from the OIDC/`publish` job;
@@ -36,13 +49,27 @@
   `0.1.0-alpha.29` and `0.1.0-beta.1`; `bump-version` preserves historical
   README/channel statements; `smoke-matrix` accepts `rc`/`stable` profiles and
   defaults to `alpha.29`/`beta.1` upgrade sources; `release:stable` added.
-- Verification for this candidate: 320 unit tests, typecheck, build, public
-  API surface snapshot, docs build, PostgreSQL integration (CI), OpenNext
-  (CI), upgrade smoke from `0.1.0-alpha.29` and `0.1.0-beta.1`, E2E of the
-  accessibility fixes on a generated app (EN/ES, light/dark) and a relational
-  fixture with RelationEditor/PhoneField/ColorField, and clean install smoke
-  from npm on the exact published version (to be completed by the release
-  workflow).
+- Verification for this candidate: 320 unit tests (320/320), release tooling
+  tests (3/3), typecheck, build, public API surface snapshot, local preflight
+  and docs build, PostgreSQL integration (CI), OpenNext (CI), upgrade smoke
+  from `0.1.0-alpha.29` and `0.1.0-beta.1`, E2E of the accessibility fixes on
+  a generated app (demo EN 22 passed / 0 failed; demo ES×dark 25 passed /
+  0 failed; relation fixture with RelationEditor/PhoneField/ColorField 6
+  passed / 0 failed; documented limits: no axe-core, screen reader,
+  WebKit/Firefox, zoom/reflow, 320/430 px, or A12 on a real chart), and the
+  clean install smoke from npm on the exact published version, executed and
+  passed in the release workflows (`publish.yml` smoke, `promote.yml`
+  exact-version smoke with scaffold, and `create-dashild@0.1.0-rc.1
+  --version`). The 21 `docs` toolchain audit warnings are unchanged and remain
+  pending express approval for RC.1/0.1.0; the full 48-combination matrix was
+  not executed and remains a documented limit/gate for the stable release.
+- BookingCore integration: the joint validation of `0.1.0-beta.1` was closed
+  in BookingCore commit `8eaabd2` (`origin/develop`), with BC-02 to BC-06
+  closed with evidence (256 unit tests, 142 integration tests, 50 E2E passed
+  with 2 skipped, `dashild doctor` 0 errors / 0 warnings, both builds
+  successful, clean `pnpm audit --audit-level high`, no local patches). No new
+  beta.1 integration is required for RC.1; see
+  `internal/reunion3/rc1-cierre-bookingcore.md`.
 
 ## 0.1.0-beta.1 — 2026-12-28
 

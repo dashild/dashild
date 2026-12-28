@@ -15,14 +15,15 @@ sigue apuntando a `0.1.0-alpha.28` temporalmente; usa
 actualice `latest`.
 :::
 
-:::note[0.1.0-beta.1 publicada en el canal `beta`]
-`0.1.0-beta.1` es el prerelease de estabilización con funcionalidad congelada.
-Se publicó en el canal `beta` de npm el 2026-12-28 desde el tag
-`v0.1.0-beta.1` sobre el commit `88b9948`, con CI en verde, artefactos
-verificados y los smokes de instalación limpia desde npm superados; usa
-`pnpm dashild upgrade --tag beta` o `--to 0.1.0-beta.1`. `0.1.0-alpha.29` sigue
-disponible en el canal `alpha`, y `latest` sigue apuntando temporalmente a
-`0.1.0-alpha.28`.
+:::note[0.1.0-rc.1 publicada en el canal `rc`]
+`0.1.0-rc.1` es el release candidate con contratos públicos congelados. Se
+publicó en el canal `rc` de npm el 2026-12-28 desde el tag `v0.1.0-rc.1` sobre
+el commit `f97aa4a`, con CI en verde en 17 jobs, artefactos verificados y los
+smokes de versión exacta desde npm superados; usa
+`pnpm dashild upgrade --tag rc` o `--to 0.1.0-rc.1`. `0.1.0-beta.1` sigue
+disponible en el canal `beta`, `0.1.0-alpha.29` en `alpha`, y `latest` sigue
+apuntando temporalmente a `0.1.0-alpha.28`. La estable `0.1.0` no está
+publicada y está pendiente de aprobación expresa.
 :::
 
 Las apps generadas por `create-dashild` y `dashild init` fijan la versión exacta
@@ -232,6 +233,71 @@ pnpm build
 `--no-generate`; si lo omitiste, ejecuta `pnpm prisma generate` antes de
 compilar.
 
+## Actualizar de beta.1 a rc.1
+
+No hay cambios incompatibles conocidos entre `0.1.0-beta.1` y `0.1.0-rc.1`, y
+no hacen falta migraciones de base de datos ni cambios manuales en el glue
+generado. Es un release candidate con contratos públicos congelados: sin
+funcionalidades nuevas ni cambios en la superficie pública de la API, solo
+correcciones de accesibilidad, tooling de release y documentación.
+
+Qué cambia al actualizar:
+
+- **Correcciones de accesibilidad en `@dashild/admin`:** **A6** caption,
+  cabeceras con `scope` y `aria-sort` en las tablas de recursos, además de
+  secciones de RelationManager etiquetadas con caption y scope; **A7** las
+  confirmaciones de borrado en relaciones usan el `AlertDialog` accesible y la
+  edición inline de relaciones expone `aria-expanded`/`aria-controls` con foco
+  al abrir y restauración al cerrar; **A9** RelationMultiSelect, PhoneField y
+  ColorField se nombran con la etiqueta de su campo y la búsqueda del listado
+  expone un landmark `search` localizado; **A10** `AdminShell` aplica el locale
+  resuelto (`lang`) a su contenedor y sincroniza `documentElement.lang`;
+  **A12** los tokens `--chart-1..5` cumplen contraste ≥3:1 con matices
+  distintos en claro y oscuro; **A13** el toast de éxito de acciones usa
+  `shell.actionDone` y el breadcrumb actual es texto plano con
+  `aria-current="page"`. A8, A11 y el resto de puntos A13 siguen como deuda
+  post-0.1.0.
+- **Tokens de gráficos en tu propio `globals.css`:** los nuevos valores
+  `--chart-1..5` vienen en el scaffold, playground y ejemplos. Si tu app tiene
+  su propio `globals.css` (generado antes de RC.1 o personalizado), copia los
+  tokens `--chart-1..5` del scaffold o del playground si quieres la paleta
+  nueva de gráficos; si no, se siguen usando tus valores actuales.
+- **Tooling de release (sin cambios en la app):** publicación y promoción
+  siguen siendo workflows separados; `publish.yml` separa el job `build` sin
+  OIDC ni secretos del job `publish`, publica siempre en un tag temporal de
+  staging y admite versiones estables solo mediante `channel=stable`;
+  `promote.yml` valida el tag y la CI en verde del commit etiquetado y hace
+  checkout de ese commit; la CI ejecuta los tests de release tooling y pruebas
+  de actualización desde `0.1.0-alpha.29` y `0.1.0-beta.1`.
+- **Overrides de Prisma en apps anteriores:** si tu app se generó antes de
+  beta.1, tras actualizar añade los mismos overrides `effect@^3.22.6` y
+  `mysql2@^3.27.0` descritos en la sección anterior. Las apps generadas desde
+  beta.1 en adelante ya los incluyen.
+
+Actualiza desde el canal `rc` publicado:
+
+```bash
+pnpm dashild upgrade --tag rc
+# o fija la versión exacta para una actualización reproducible
+pnpm dashild upgrade --to 0.1.0-rc.1
+```
+
+El job `upgrade` de CI en el commit etiquetado fue verde para actualizaciones
+desde `0.1.0-alpha.29` y `0.1.0-beta.1`. Si prefieres quedarte en el
+prerelease anterior, usa `--tag beta` o `--to 0.1.0-beta.1`. `latest` sigue
+temporalmente en `0.1.0-alpha.28`; no la uses en producción. Tras actualizar,
+verifica tu app:
+
+```bash
+pnpm dashild doctor
+pnpm test
+pnpm build
+```
+
+`dashild upgrade` ya ejecuta `prisma generate` salvo que pases
+`--no-generate`; si lo omitiste, ejecuta `pnpm prisma generate` antes de
+compilar.
+
 ## Política de versiones
 
 Dashild sigue esta secuencia de releases para la línea 0.x: **alpha → beta → rc
@@ -251,8 +317,10 @@ Dashild sigue esta secuencia de releases para la línea 0.x: **alpha → beta �
 `latest` se reserva para versiones estables. Como excepción temporal, `latest`
 apunta actualmente a `0.1.0-alpha.28`; trata ese tag como prerelease y no lo uses
 en producción. `0.1.0-alpha.29` está publicada en el canal `alpha` y superó CI
-y el smoke de instalación limpia desde npm. `0.1.0-beta.1` está publicada en el
-canal `beta`; prefiere `@beta` o fija la versión exacta.
+y el smoke de instalación limpia desde npm. `0.1.0-beta.1` sigue publicada en el
+canal `beta`, y `0.1.0-rc.1` está publicada en el canal `rc`; prefiere `@rc` o
+fija la versión exacta. La estable `0.1.0` no está publicada y está pendiente de
+aprobación expresa.
 
 `0.1.0` es la primera versión estable y adopta SemVer **0.x** de forma
 explícita: mientras la versión mayor es 0, los cambios incompatibles pueden
