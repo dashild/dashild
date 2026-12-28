@@ -70,7 +70,7 @@ function fixture(version = "0.1.0-beta.1") {
   );
   writeFileSync(
     join(cwd, "examples/demo/README.md"),
-    `Install from npm (${version}).\n`,
+    `Install from npm (${version}). Historical: 0.1.0-alpha.28.\n`,
   );
   return { cwd, createReadme };
 }
@@ -103,7 +103,25 @@ test("bump-version preserves create-dashild historical README while updating exa
     );
     assert.equal(
       readFileSync(join(cwd, "examples/demo/README.md"), "utf8"),
-      "Install from npm (0.1.0-rc.1).\n",
+      "Install from npm (0.1.0-rc.1). Historical: 0.1.0-alpha.28.\n",
+    );
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test("bump-version from a stable release leaves historical prerelease mentions intact", () => {
+  const { cwd } = fixture("0.1.0");
+  try {
+    const result = spawnSync(
+      process.execPath,
+      ["scripts/bump-version.mjs", "0.1.1"],
+      { cwd, encoding: "utf8" },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(
+      readFileSync(join(cwd, "examples/demo/README.md"), "utf8"),
+      "Install from npm (0.1.1). Historical: 0.1.0-alpha.28.\n",
     );
   } finally {
     rmSync(cwd, { recursive: true, force: true });

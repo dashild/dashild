@@ -145,7 +145,7 @@ const textFiles = exampleDirectories
 
 const escapedCurrent = currentRootVersion.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const currentVersionPattern = new RegExp(
-  `(?<![\\d.])${escapedCurrent}(?![\\d.])`,
+  `(?<![\\d.])${escapedCurrent}(?![\\d.]|-(?:alpha|beta|rc)\\.)`,
   "g",
 );
 
