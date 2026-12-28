@@ -73,6 +73,9 @@ Options:
   --email <email>           Demo user email (default: ana@acme.test)
   --password <password>     Demo user password (default: dashild123)
   --admin-path <path>       Panel mount path (default: /admin)
+  --action-probe <label>    Accessible name of a custom header action used to
+                            verify the action success toast (optional; skipped
+                            when the fixture declares no such action)
   --locale <en|es>          Expected UI language of the target (default: en)
   --theme <light|dark>      Expected initial theme of the target; asserts the
                             html.dark class and color-scheme on load and toggle
@@ -120,6 +123,10 @@ const TEXTS = {
     required: "This field is required.",
     deleteTitle: "Delete this record?",
     deleteDescription: "This action cannot be undone.",
+    actionDone: "Action completed.",
+    relationCancel: "Cancel",
+    relationDelete: "Remove",
+    relationDeleteConfirm: "Remove this relation?",
     recordDetail: "Record detail",
     back: "Back",
     relatedRecords: "Related records",
@@ -186,6 +193,10 @@ const TEXTS = {
     required: "Este campo es obligatorio.",
     deleteTitle: "¿Eliminar este registro?",
     deleteDescription: "Esta acción no se puede deshacer.",
+    actionDone: "Acción completada.",
+    relationCancel: "Cancelar",
+    relationDelete: "Quitar",
+    relationDeleteConfirm: "¿Quitar esta relación?",
     recordDetail: "Detalle del registro",
     back: "Volver",
     relatedRecords: "Registros relacionados",
@@ -513,6 +524,8 @@ async function main() {
   const adminPattern = new RegExp(`^${escapeRegex(adminPath)}(?:/|$)`);
   const email = String(args.email ?? "ana@acme.test");
   const password = String(args.password ?? "dashild123");
+  const actionProbe =
+    typeof args["action-probe"] === "string" ? args["action-probe"] : null;
   const port = Number(args.port ?? 3000);
 
   let server = null;
@@ -803,12 +816,49 @@ async function main() {
       await page.getByRole("main").waitFor({ state: "visible" });
       await page.getByRole("navigation", { name: T.navigation }).waitFor({ state: "visible" });
       await page.getByRole("heading", { name: T.dashboard, level: 1 }).waitFor({ state: "visible" });
+      await page
+        .waitForFunction(
+          (expected) => document.documentElement.lang === expected,
+          locale,
+          { timeout: Math.max(timeout, 5000) },
+        )
+        .catch(() => {});
       const htmlLang = await page.evaluate(() => document.documentElement.lang);
       check(
         htmlLang === locale,
         `expected <html lang="${locale}"> for --locale ${locale}, got "${htmlLang}"`,
       );
       return `signed in as ${email} (document lang=${htmlLang})`;
+    });
+
+    await step("A10: resolved locale applied to shell container and documentElement", async () => {
+      await page
+        .waitForFunction(
+          (expected) => document.documentElement.lang === expected,
+          locale,
+          { timeout: Math.max(timeout, 5000) },
+        )
+        .catch(() => {});
+      const state = await page.evaluate(() => {
+        const shell = document.querySelector('[data-slot="admin-shell"]');
+        const main = document.querySelector("main");
+        return {
+          htmlLang: document.documentElement.lang,
+          shellExists: Boolean(shell),
+          shellLang: shell?.getAttribute("lang") ?? null,
+          mainLang: main?.getAttribute("lang") ?? null,
+        };
+      });
+      check(
+        state.htmlLang === locale,
+        `expected documentElement.lang "${locale}", got "${state.htmlLang}"`,
+      );
+      check(state.shellExists, '[data-slot="admin-shell"] container is missing');
+      check(
+        state.shellLang === locale,
+        `expected admin shell lang "${locale}", got "${state.shellLang}"`,
+      );
+      return `documentElement.lang=${state.htmlLang}; shell lang=${state.shellLang}; main lang=${state.mainLang ?? "inherited"}`;
     });
 
     await step("theme: configured initial mode is active on load", async () => {
@@ -874,7 +924,173 @@ async function main() {
       return "sidebar, breadcrumb, contextual list/action names, Create link and 2 seeded posts visible";
     });
 
+    await step("A13: current breadcrumb is plain text with aria-current and no link role", async () => {
+      const state = await page.evaluate(() => {
+        const nav =
+          document.querySelector('nav[data-slot="breadcrumb"]') ??
+          document.querySelector("nav[aria-label]");
+        const current =
+          document.querySelector('[data-slot="breadcrumb-page"]') ??
+          nav?.querySelector('[aria-current="page"]') ??
+          null;
+        return {
+          navFound: Boolean(nav),
+          tag: current ? current.tagName.toLowerCase() : null,
+          role: current?.getAttribute("role") ?? null,
+          ariaDisabled: current?.getAttribute("aria-disabled") ?? null,
+          ariaCurrent: current?.getAttribute("aria-current") ?? null,
+          text: (current?.textContent ?? "").trim(),
+        };
+      });
+      check(state.navFound, "breadcrumb navigation not found");
+      check(
+        state.ariaCurrent === "page",
+        `current breadcrumb aria-current is "${state.ariaCurrent}"`,
+      );
+      check(
+        state.role !== "link",
+        `current breadcrumb must not expose role="link" (got "${state.role}")`,
+      );
+      check(
+        state.ariaDisabled === null,
+        `current breadcrumb must not expose aria-disabled (got "${state.ariaDisabled}")`,
+      );
+      check(state.text.length > 0, "current breadcrumb text is empty");
+      return `current breadcrumb <${state.tag}> "${state.text}" aria-current="page"; role=${state.role ?? "none"}, aria-disabled=${state.ariaDisabled ?? "none"}`;
+    });
+
+    await step("A6: Posts DataTable caption, scoped headers and aria-sort on sort", async () => {
+      const readTable = () =>
+        page.evaluate(() => {
+          const table = document.querySelector("main table");
+          if (!table) return null;
+          const caption = table.querySelector("caption");
+          return {
+            caption: caption ? (caption.textContent ?? "").trim() : null,
+            headers: Array.from(table.querySelectorAll("thead th")).map((th) => ({
+              text: (th.textContent ?? "").trim(),
+              scope: th.getAttribute("scope"),
+              ariaSort: th.getAttribute("aria-sort"),
+            })),
+          };
+        });
+      await page.goto(`${baseUrl}${adminPath}/posts`, { waitUntil: "domcontentloaded" });
+      await page.getByRole("heading", { name: T.posts, level: 1 }).waitFor({ state: "visible" });
+      await rowFor(T.welcomePost);
+      let table = await readTable();
+      check(Boolean(table), "Posts table not found");
+      check(
+        Boolean(table.caption && table.caption.length > 0),
+        "Posts table has no non-empty caption",
+      );
+      check(table.headers.length > 0, "Posts table has no header cells");
+      const unscoped = table.headers.filter((header) => header.scope !== "col");
+      check(
+        unscoped.length === 0,
+        `Posts table headers without scope=col: ${JSON.stringify(unscoped)}`,
+      );
+      const sortable = table.headers.filter((header) => header.ariaSort !== null);
+      check(
+        sortable.length >= 3 &&
+          sortable.every((header) => header.ariaSort === "none"),
+        `initial sortable headers should be aria-sort=none: ${JSON.stringify(table.headers)}`,
+      );
+      const titleLink = page
+        .locator("main table thead")
+        .getByRole("link", { name: T.title, exact: true })
+        .first();
+      await titleLink.click();
+      await page.waitForURL(
+        (url) =>
+          url.searchParams.get("sort") === "title" &&
+          url.searchParams.get("dir") === "asc",
+      );
+      await page.waitForFunction(
+        (label) =>
+          Array.from(document.querySelectorAll("main table thead th")).some(
+            (th) =>
+              (th.textContent ?? "").includes(label) &&
+              th.getAttribute("aria-sort") === "ascending",
+          ),
+        T.title,
+        { timeout },
+      );
+      table = await readTable();
+      check(
+        table.headers.filter((header) => header.ariaSort === "ascending").length === 1 &&
+          table.headers.filter((header) => header.ariaSort === "descending").length === 0 &&
+          table.headers
+            .filter((header) => header.text.includes(T.title))
+            .every((header) => header.ariaSort === "ascending"),
+        `expected exactly Title aria-sort=ascending after first sort: ${JSON.stringify(table.headers)}`,
+      );
+      await page
+        .locator("main table thead")
+        .getByRole("link", { name: T.title, exact: true })
+        .first()
+        .click();
+      await page.waitForURL(
+        (url) =>
+          url.searchParams.get("sort") === "title" &&
+          url.searchParams.get("dir") === "desc",
+      );
+      await page.waitForFunction(
+        (label) =>
+          Array.from(document.querySelectorAll("main table thead th")).some(
+            (th) =>
+              (th.textContent ?? "").includes(label) &&
+              th.getAttribute("aria-sort") === "descending",
+          ),
+        T.title,
+        { timeout },
+      );
+      table = await readTable();
+      check(
+        table.headers.filter((header) => header.ariaSort === "descending").length === 1 &&
+          table.headers.filter((header) => header.ariaSort === "ascending").length === 0 &&
+          table.headers
+            .filter((header) => header.text.includes(T.title))
+            .every((header) => header.ariaSort === "descending"),
+        `expected exactly Title aria-sort=descending after second sort: ${JSON.stringify(table.headers)}`,
+      );
+      await page.goto(`${baseUrl}${adminPath}/posts`, { waitUntil: "domcontentloaded" });
+      await page.getByRole("heading", { name: T.posts, level: 1 }).waitFor({ state: "visible" });
+      await rowFor(T.welcomePost);
+      return `caption "${table.caption}"; ${table.headers.length} th scope=col; Title sort ascending→descending with one active aria-sort`;
+    });
+
+    await step("A13: custom action success toast uses actionDone copy (probe)", async () => {
+      if (!actionProbe) {
+        return { skip: "--action-probe not provided (fixture may declare no custom action)" };
+      }
+      const button = page.getByRole("button", { name: actionProbe, exact: true }).first();
+      if ((await button.count()) === 0) {
+        return { skip: `no custom action "${actionProbe}" exposed by this target` };
+      }
+      await button.waitFor({ state: "visible" });
+      await button.click();
+      const toast = page
+        .locator("[data-sonner-toast]")
+        .filter({ hasText: T.actionDone })
+        .first();
+      try {
+        await toast.waitFor({ state: "visible", timeout: 5000 });
+      } catch (error) {
+        const seen = await page
+          .locator("[data-sonner-toast]")
+          .allInnerTexts()
+          .catch(() => []);
+        throw new Error(
+          `expected action toast "${T.actionDone}", saw: ${JSON.stringify(seen)}`,
+          { cause: error },
+        );
+      }
+      return `toast "${T.actionDone}" shown after "${actionProbe}"`;
+    });
+
     await step("search: POST-free GET search filters the table", async () => {
+      const searchLandmark = page.getByRole("search", { name: T.search }).first();
+      await searchLandmark.waitFor({ state: "visible" });
       const search = page.getByRole("searchbox", { name: T.search });
       await search.fill("Internal");
       await page.getByRole("button", { name: T.search, exact: true }).click();
@@ -887,7 +1103,7 @@ async function main() {
       await clear.click();
       await page.waitForURL((url) => !url.searchParams.has("q"));
       await rowFor(T.welcomePost);
-      return 'query "q=Internal" narrowed to 1 row and cleared';
+      return `landmark role=search "${T.search}"; query "q=Internal" narrowed to 1 row and cleared`;
     });
 
     await step("filters: boolean filter applies and date-range labels are localized", async () => {
@@ -1149,10 +1365,66 @@ async function main() {
       return `required Name error associated via aria${activeId === "name" ? "; focus #name" : ""}`;
     });
 
+    await step("A9: PhoneField and ColorField accessible names (fixture probe)", async () => {
+      const probe = await page.evaluate(() => {
+        const colourLabels = Array.from(
+          document.querySelectorAll("button[aria-label]"),
+        )
+          .map((element) => element.getAttribute("aria-label") ?? "")
+          .filter((label) => /choose color|elegir color/i.test(label));
+        const telInputs = document.querySelectorAll('input[type="tel"]').length;
+        const groups = Array.from(document.querySelectorAll('[role="group"]')).map(
+          (element) => ({
+            labelledby: element.getAttribute("aria-labelledby"),
+            label: element.getAttribute("aria-label"),
+          }),
+        );
+        return { colourLabels, telInputs, groups };
+      });
+      if (probe.colourLabels.length === 0 && probe.telInputs === 0) {
+        return {
+          skip: "fixture exposes neither PhoneField nor ColorField (demo starter has no phone/color fields); names remain covered by SSR tests",
+        };
+      }
+      if (probe.colourLabels.length > 0) {
+        for (const label of probe.colourLabels) {
+          check(
+            /choose color:|elegir color:/i.test(label) &&
+              label.split(":")[0].trim().length > 0,
+            `ColorField trigger aria-label lacks the field name: "${label}"`,
+          );
+        }
+      }
+      if (probe.telInputs > 0) {
+        const namedPhoneGroup = probe.groups.some(
+          (group) =>
+            Boolean(group.labelledby) ||
+            Boolean(group.label && !/multiple selection|selección múltiple/i.test(group.label)),
+        );
+        check(namedPhoneGroup, "PhoneField tel input present but no named field group");
+      }
+      return `ColorField triggers: ${probe.colourLabels.join(" | ") || "none"}; tel inputs: ${probe.telInputs}`;
+    });
+
     await step("relation multi-select: create Label with users, edit and delete", async () => {
       await page.getByLabel(T.name, { exact: true }).fill(labelName);
-      const group = page.getByRole("group", { name: T.multipleSelection });
+      const group = page.getByRole("group", { name: T.users });
       await group.waitFor({ state: "visible" });
+      const groupMeta = await group.evaluate((element) => ({
+        labelledby: element.getAttribute("aria-labelledby"),
+        label: element.getAttribute("aria-label"),
+      }));
+      check(
+        Boolean(groupMeta.labelledby) || groupMeta.label === T.users,
+        `Label users group is not named by the field label: ${JSON.stringify(groupMeta)}`,
+      );
+      const genericGroups = await page
+        .getByRole("group", { name: T.multipleSelection })
+        .count();
+      check(
+        genericGroups === 0,
+        'Label users group still exposes the generic "Multiple selection" name',
+      );
       const checkbox = group.getByRole("checkbox", { name: T.ana });
       await checkbox.check();
       check(await checkbox.isChecked(), "multi-select checkbox did not become checked");
@@ -1162,7 +1434,7 @@ async function main() {
       let row = await rowFor(labelName);
       await openRowAction(row, T.edit, labelName);
       await page.waitForURL((url) => new RegExp(`^${escapeRegex(adminPath)}/labels/[^/]+/edit$`).test(url.pathname));
-      const editGroup = page.getByRole("group", { name: T.multipleSelection });
+      const editGroup = page.getByRole("group", { name: T.users });
       check(
         await editGroup.getByRole("checkbox", { name: T.ana }).isChecked(),
         "edit form did not preserve the saved relation selection",
@@ -1172,7 +1444,7 @@ async function main() {
       await page.waitForURL((url) => url.pathname === `${adminPath}/labels`);
       await rowFor(editedLabelName);
       row = await rowFor(editedLabelName);
-      return `created, edited and ready to delete "${editedLabelName}"`;
+      return `users group named "${T.users}" (labelledby=${groupMeta.labelledby ?? "none"}); created, edited and ready to delete "${editedLabelName}"`;
     });
 
     await step("dialog: delete alertdialog traps focus, Escape cancels, confirm deletes", async () => {
@@ -1288,11 +1560,56 @@ async function main() {
       await labelsSection.waitFor({ state: "visible" });
       await labelsSection.getByText(T.relationKindM2M, { exact: true }).waitFor({ state: "visible" });
       await labelsSection.locator("tbody tr").first().waitFor({ state: "visible" });
-      return "Posts (one-to-many) and Labels (many-to-many) relation managers visible and localized";
+      const sections = await page.evaluate(() =>
+        Array.from(
+          document.querySelectorAll('section[aria-labelledby^="relation-manager-"]'),
+        ).map((section) => {
+          const labelledby = section.getAttribute("aria-labelledby");
+          const heading = labelledby ? document.getElementById(labelledby) : null;
+          const caption = section.querySelector("table caption");
+          return {
+            labelledby,
+            headingId: heading?.id ?? null,
+            headingText: (heading?.textContent ?? "").trim(),
+            caption: caption ? (caption.textContent ?? "").trim() : null,
+            headers: Array.from(section.querySelectorAll("table thead th")).map(
+              (th) => ({
+                text: (th.textContent ?? "").trim(),
+                scope: th.getAttribute("scope"),
+              }),
+            ),
+          };
+        }),
+      );
+      check(sections.length >= 2, `expected at least 2 RelationManager sections, got ${sections.length}`);
+      for (const section of sections) {
+        check(
+          Boolean(section.labelledby) && section.headingId === section.labelledby,
+          `RelationManager section aria-labelledby does not resolve to its heading: ${JSON.stringify(section)}`,
+        );
+        check(
+          Boolean(section.caption && section.caption.length > 0),
+          `RelationManager "${section.headingText}" table has no non-empty caption`,
+        );
+        check(
+          section.headers.length > 0 &&
+            section.headers.every((header) => header.scope === "col"),
+          `RelationManager "${section.headingText}" headers without scope=col: ${JSON.stringify(section.headers)}`,
+        );
+      }
+      const summary = sections
+        .map(
+          (section) =>
+            `"${section.headingText}" labelledby=${section.labelledby} caption="${section.caption}" (${section.headers.length} th)`,
+        )
+        .join("; ");
+      return `Posts (one-to-many) and Labels (many-to-many) relation managers visible and localized; A6 ${summary}`;
     });
 
-    await step("RelationEditor probe (native relations config)", async () => {
-      const editors = page.locator('section[aria-labelledby^="relation-"]');
+    await step("A7: RelationEditor aria-expanded/controls, focus and AlertDialog confirmation", async () => {
+      const editors = page.locator(
+        'section[aria-labelledby^="relation-"]:not([aria-labelledby^="relation-manager-"])',
+      );
       const count = await editors.count();
       if (count === 0) {
         return {
@@ -1303,7 +1620,106 @@ async function main() {
       await editor.waitFor({ state: "visible" });
       const headingId = await editor.getAttribute("aria-labelledby");
       check(Boolean(headingId), "RelationEditor section has no aria-labelledby");
-      return `found ${count} RelationEditor section(s)`;
+      const headingText = (
+        await page.locator(`[id="${headingId}"]`).first().textContent()
+      )?.trim() ?? "";
+      check(headingText.length > 0, "RelationEditor heading is empty");
+      const listItem = editor.locator("ul > li").first();
+      if ((await listItem.count()) === 0) {
+        return {
+          skip: `RelationEditor "${headingText}" has no rows to exercise inline edit or delete`,
+        };
+      }
+      await listItem.waitFor({ state: "visible" });
+      const editButton = listItem.locator("button[aria-expanded]").first();
+      await editButton.waitFor({ state: "visible" });
+      check(
+        (await editButton.getAttribute("aria-expanded")) === "false",
+        "RelationEditor edit trigger starts with aria-expanded != false",
+      );
+      const controlsId = await editButton.getAttribute("aria-controls");
+      check(Boolean(controlsId), "RelationEditor edit trigger has no aria-controls");
+      const editLabel = await editButton.getAttribute("aria-label");
+      check(Boolean(editLabel), "RelationEditor edit trigger has no accessible label");
+      await editButton.click();
+      await page.waitForFunction(
+        (id) => {
+          const form = document.getElementById(id);
+          return Boolean(form && form.offsetParent !== null);
+        },
+        controlsId,
+        { timeout },
+      );
+      check(
+        (await editButton.getAttribute("aria-expanded")) === "true",
+        "RelationEditor edit trigger aria-expanded did not become true",
+      );
+      const focusInForm = await page.evaluate((id) => {
+        const form = document.getElementById(id);
+        return Boolean(
+          form && document.activeElement && form.contains(document.activeElement),
+        );
+      }, controlsId);
+      check(
+        focusInForm,
+        `opening RelationEditor inline edit did not move focus into #${controlsId}`,
+      );
+      const form = page.locator(`[id="${controlsId}"]`).first();
+      await form
+        .getByRole("button", { name: T.relationCancel, exact: true })
+        .click();
+      await page.waitForFunction(
+        (id) => !document.getElementById(id),
+        controlsId,
+        { timeout },
+      );
+      await page
+        .waitForFunction(
+          (label) => document.activeElement?.getAttribute("aria-label") === label,
+          editLabel,
+          { timeout: 3000 },
+        )
+        .catch(() => {});
+      check(
+        (await editButton.getAttribute("aria-expanded")) === "false",
+        "RelationEditor edit trigger aria-expanded did not return to false",
+      );
+      const focusRestored = await page.evaluate(
+        (label) => document.activeElement?.getAttribute("aria-label") === label,
+        editLabel,
+      );
+      check(focusRestored, "closing RelationEditor inline edit did not restore focus to Edit");
+
+      const deleteButton = listItem
+        .getByRole("button", {
+          name: new RegExp(`^${escapeRegex(T.relationDelete)}\\s`),
+        })
+        .first();
+      let dialogDetail = "delete trigger not exposed";
+      if ((await deleteButton.count()) > 0) {
+        await deleteButton.click();
+        const dialog = page.getByRole("alertdialog");
+        await dialog.waitFor({ state: "visible" });
+        await dialog
+          .getByRole("heading", { name: T.deleteTitle })
+          .waitFor({ state: "visible" });
+        await dialog
+          .getByText(T.relationDeleteConfirm, { exact: true })
+          .waitFor({ state: "visible" });
+        const inside = await page.evaluate(() =>
+          Boolean(document.activeElement?.closest('[role="alertdialog"]')),
+        );
+        check(inside, "focus is not inside the RelationEditor alert dialog when it opens");
+        await page.keyboard.press("Tab");
+        const stillInside = await page.evaluate(() =>
+          Boolean(document.activeElement?.closest('[role="alertdialog"]')),
+        );
+        check(stillInside, "focus escaped the RelationEditor alert dialog after Tab");
+        await page.keyboard.press("Escape");
+        await dialog.waitFor({ state: "hidden" });
+        dialogDetail = "delete AlertDialog title/description/focus/Escape verified";
+      }
+      return `RelationEditor "${headingText}" (${count} section(s)); aria-expanded false→true→false, aria-controls #${controlsId}, focus in form and restored to Edit; ${dialogDetail}`;
     });
 
     await step("relation manager (scoped parent): attach Gamma to Ana's Labels and detach", async () => {
