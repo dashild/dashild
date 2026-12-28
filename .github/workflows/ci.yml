@@ -88,10 +88,13 @@ jobs:
         run: pnpm build
 
       - name: Generate playground Prisma client
+        env:
+          DATABASE_URL: postgresql://postgres:lerd@127.0.0.1:5432/dashild_ci
         run: pnpm --filter playground prisma:generate
 
       - name: PostgreSQL integration suite
         env:
+          DATABASE_URL: postgresql://postgres:lerd@127.0.0.1:5432/dashild_ci
           DASHILD_TEST_DATABASE_URL: postgresql://postgres:lerd@127.0.0.1:5432/dashild_ci
         run: pnpm --filter playground db:integration
 
