@@ -1,0 +1,282 @@
+{
+  "@dashild/core": {
+    "name": "@dashild/core",
+    "exportsKeys": [
+      ".",
+      "./server"
+    ],
+    "bins": [],
+    "peerDependencies": [],
+    "engines": {
+      "node": ">=22"
+    },
+    "endpoints": {
+      ".": [
+        "*:star-reexport",
+        "ActionDefinition:interface",
+        "ActionPlacement:type",
+        "ActionVariant:type",
+        "ColumnDefinition:interface",
+        "ComponentRenderer:type",
+        "CurrentUser:interface",
+        "DashboardFilterDefinition:interface",
+        "DateFilterPreset:type",
+        "FieldDefinition:interface",
+        "FilterDefinition:interface",
+        "FormDefinition:interface",
+        "MobileCardLayout:interface",
+        "NavigationDefinition:interface",
+        "PanelAuth:interface",
+        "PanelBrand:interface",
+        "PanelColor:type",
+        "PanelDashboardNavigation:interface",
+        "PanelDefinition:interface",
+        "PanelHeaderContext:interface",
+        "PanelHomeDefinition:interface",
+        "PanelHomeResources:interface",
+        "PanelNavigationDefinition:interface",
+        "PanelSidebar:interface",
+        "PanelTheme:interface",
+        "PoliciesDefinition:interface",
+        "PolicyAuthorizationRequest:interface",
+        "PolicyContext:interface",
+        "PolicyPredicate:type",
+        "PolicyRecordOperation:type",
+        "PolicyReference:interface",
+        "RelationEditorDefinition:interface",
+        "RelationEditorOperation:type",
+        "ResourceDefinition:interface",
+        "ResourcePolicy:interface",
+        "StripeObject:reexport",
+        "TableDefinition:interface",
+        "ValidationRules:interface",
+        "WidgetPreferencesAdapter:interface",
+        "WidgetPreferencesContext:interface",
+        "WidgetPreferencesJsonFieldStore:interface",
+        "definePanel:function",
+        "definePolicies:function",
+        "defineResource:function",
+        "getRegisteredCell:function",
+        "getRegisteredField:function",
+        "getRegisteredWidget:function",
+        "hasRole:function",
+        "registerCell:function",
+        "registerField:function",
+        "registerWidget:function",
+        "registeredCells:function",
+        "registeredFields:function",
+        "registeredWidgets:function",
+        "stripeDashboardUrl:reexport"
+      ],
+      "./server": [
+        "DashboardRuntime:interface",
+        "DashboardRuntimeOptions:interface",
+        "DashildScopeExtension:interface",
+        "DashildScopeOptions:interface",
+        "DateQueryOptions:interface",
+        "DeleteHookContext:interface",
+        "DeleteHookResult:type",
+        "FormOption:interface",
+        "HookDecision:interface",
+        "ListQuery:interface",
+        "NormalizedFilter:interface",
+        "NormalizedListParams:interface",
+        "ParsedActionInput:type",
+        "PolicyDeniedError:class",
+        "PolicyResolution:type",
+        "RawListParams:type",
+        "RelationActionInput:interface",
+        "RelationEditorCapabilities:interface",
+        "RelationEditorData:interface",
+        "RelationEditorParams:interface",
+        "RelationEditorRow:interface",
+        "RelationManagerData:interface",
+        "RelationMutationContext:interface",
+        "RelationMutationHandler:type",
+        "RelationMutationInput:interface",
+        "RelationMutationWriter:interface",
+        "RelationPlanChange:interface",
+        "ResolvedPolicy:interface",
+        "ResourceListResult:interface",
+        "ResourceWriteHooks:interface",
+        "RuntimeActionInput:interface",
+        "RuntimeActionResult:interface",
+        "RuntimeExportResult:interface",
+        "RuntimeImportResult:interface",
+        "RuntimeRelationMutationInput:interface",
+        "RuntimeRelationMutationResult:interface",
+        "RuntimeSaveResult:interface",
+        "SaveHookContext:interface",
+        "SaveHookResult:type",
+        "StripeActionOptions:reexport",
+        "WriteError:interface",
+        "WriteFieldErrors:interface",
+        "WriteHookMode:type",
+        "WriteHooks:type",
+        "WriteOperation:type",
+        "WriteParseResult:type",
+        "buildListQuery:function",
+        "buildWriteSchema:function",
+        "canPerform:function",
+        "canPerformRecord:function",
+        "canRunAction:function",
+        "coerceRecordId:function",
+        "createDashildRuntime:function",
+        "flattenZodError:function",
+        "formatPrismaError:function",
+        "listContext:function",
+        "normalizeListParams:function",
+        "parseActionInput:function",
+        "parseWriteInput:function",
+        "resolvePolicy:function",
+        "stripeActionHandler:reexport",
+        "toDTO:function",
+        "toPrismaData:function",
+        "withDashildScope:function",
+        "withScope:function"
+      ]
+    }
+  },
+  "@dashild/prisma": {
+    "name": "@dashild/prisma",
+    "exportsKeys": [
+      "."
+    ],
+    "bins": [
+      "dashild-prisma-generator"
+    ],
+    "peerDependencies": [],
+    "engines": {
+      "node": ">=22"
+    },
+    "endpoints": {
+      ".": []
+    }
+  },
+  "@dashild/admin": {
+    "name": "@dashild/admin",
+    "exportsKeys": [
+      ".",
+      "./server",
+      "./ui/*"
+    ],
+    "bins": [],
+    "peerDependencies": [
+      "next",
+      "react",
+      "react-dom"
+    ],
+    "engines": {
+      "node": ">=22"
+    },
+    "endpoints": {
+      ".": [
+        "ActionForm:reexport",
+        "AdminShell:reexport",
+        "AdminShellProps:reexport",
+        "AppSidebar:reexport",
+        "AppSidebarProps:reexport",
+        "BrandMark:reexport",
+        "CellRendererProps:reexport",
+        "DEFAULT_PANEL_PRIMARY:reexport",
+        "DEFAULT_THEME_MODE:reexport",
+        "DashboardHome:reexport",
+        "DashboardWidgets:reexport",
+        "FieldRendererProps:reexport",
+        "FormPageOptions:reexport",
+        "FormatLocaleProvider:reexport",
+        "IconMap:reexport",
+        "IconProvider:reexport",
+        "NavGroup:reexport",
+        "NavMain:reexport",
+        "NavResource:reexport",
+        "PageForm:reexport",
+        "PanelTheme:reexport",
+        "Registry:reexport",
+        "RegistryProvider:reexport",
+        "RelationEditor:reexport",
+        "RelationManager:reexport",
+        "ResolvedCardLayout:reexport",
+        "ResourceCards:reexport",
+        "ResourceDetail:reexport",
+        "ResourceForm:reexport",
+        "ResourceTable:reexport",
+        "ThemeMode:reexport",
+        "ThemeScript:reexport",
+        "ThemeScriptProps:reexport",
+        "ThemeSync:reexport",
+        "TimezoneProvider:reexport",
+        "WidgetRendererProps:reexport",
+        "buildFieldsSchema:reexport",
+        "buildFormSchema:reexport",
+        "defineFormPage:reexport",
+        "formatCell:reexport",
+        "maxWidthClass:reexport",
+        "panelThemeStyle:reexport",
+        "resolveCardLayout:reexport",
+        "resolveIcon:reexport",
+        "resourceIcon:reexport",
+        "toMajorUnits:reexport",
+        "toMinorUnits:reexport",
+        "unitScale:reexport",
+        "useFormatLocale:reexport",
+        "useIcons:reexport",
+        "useRegistry:reexport",
+        "useTimezone:reexport"
+      ],
+      "./server": [
+        "AdminPage:function",
+        "AdminPageProps:interface"
+      ],
+      "./ui/*": [
+        "wildcard"
+      ]
+    }
+  },
+  "@dashild/cli": {
+    "name": "@dashild/cli",
+    "exportsKeys": [
+      "./init",
+      "./register"
+    ],
+    "bins": [
+      "dashild"
+    ],
+    "peerDependencies": [],
+    "engines": {
+      "node": ">=22"
+    },
+    "endpoints": {
+      "./init": [
+        "AuthProvider:type",
+        "InitAppend:interface",
+        "InitFile:interface",
+        "InitOptions:interface",
+        "InitPlan:interface",
+        "applyInit:function",
+        "formatInitPlan:function",
+        "planInit:function"
+      ],
+      "./register": [
+        "RegisterResourceInput:interface",
+        "RegisterResourceResult:interface",
+        "RegisterWidgetInput:interface",
+        "RegisterWidgetResult:interface",
+        "registerResource:function",
+        "registerWidget:function"
+      ]
+    }
+  },
+  "create-dashild": {
+    "name": "create-dashild",
+    "exportsKeys": [],
+    "bins": [
+      "create-dashild"
+    ],
+    "peerDependencies": [],
+    "engines": {
+      "node": ">=22"
+    },
+    "endpoints": {}
+  }
+}
