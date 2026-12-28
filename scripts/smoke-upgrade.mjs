@@ -478,9 +478,11 @@ try {
     "Upgraded app before install",
   );
   if (mode === "tarballs") {
+    const tarballs = new Map();
     for (const name of DASHILD_PACKAGES) {
       const base = name.split("/").at(-1);
       const tarball = `file:${join(packagesFrom, `dashild-${base}-${target}.tgz`)}`;
+      tarballs.set(name, tarball);
       if (upgradedPackageJson.dependencies?.[name] !== undefined) {
         upgradedPackageJson.dependencies[name] = tarball;
       } else if (upgradedPackageJson.devDependencies?.[name] !== undefined) {
@@ -494,6 +496,32 @@ try {
       `${JSON.stringify(upgradedPackageJson, null, 2)}\n`,
       "utf8",
     );
+    // pnpm resolves transitive @dashild/* exact versions from the registry
+    // even when the root uses file: tarballs; point its workspace overrides at
+    // the same local tarballs so pre-publish upgrade smoke stays offline.
+    if (packageManager === "pnpm") {
+      const workspacePath = join(app, "pnpm-workspace.yaml");
+      const source = existsSync(workspacePath)
+        ? readFileSync(workspacePath, "utf8")
+        : "";
+      const namesPattern = DASHILD_PACKAGES.map((name) =>
+        name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+      ).join("|");
+      const withoutDashildOverrides = source.replace(
+        new RegExp(`^  "?(?:${namesPattern})"?[^\\n]*\\n`, "gm"),
+        "",
+      );
+      const overrideBlock = [...tarballs.entries()]
+        .map(([name, tarball]) => `  ${JSON.stringify(name)}: ${JSON.stringify(tarball)}`)
+        .join("\n");
+      const next = /^overrides:\s*$/m.test(withoutDashildOverrides)
+        ? withoutDashildOverrides.replace(
+            /^overrides:\s*$/m,
+            `overrides:\n${overrideBlock}`,
+          )
+        : `${withoutDashildOverrides.trimEnd()}${withoutDashildOverrides.trim() ? "\n" : ""}overrides:\n${overrideBlock}\n`;
+      writeFileSync(workspacePath, next, "utf8");
+    }
   } else {
     for (const name of DASHILD_PACKAGES) {
       const spec = dependencySpec(upgradedPackageJson, name);
