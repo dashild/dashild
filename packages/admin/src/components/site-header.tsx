@@ -64,9 +64,12 @@ export function SiteHeader({
 
   return (
     <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
-      <SidebarTrigger className="-ml-1" />
+      <SidebarTrigger
+        className="-ml-1"
+        srLabel={translate(locale, "shell.toggleSidebar")}
+      />
       <Separator orientation="vertical" className="mr-1 h-4" />
-      <Breadcrumb>
+      <Breadcrumb label={translate(locale, "shell.breadcrumb")}>
         <BreadcrumbList>
           <BreadcrumbItem className="hidden md:block">
             <BreadcrumbLink asChild>

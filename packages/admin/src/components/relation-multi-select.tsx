@@ -1,6 +1,6 @@
 "use client";
 
-import type { Locale } from "@dashild/core";
+import { translate, type Locale } from "@dashild/core";
 
 import type { FormOption } from "../types.js";
 
@@ -29,12 +29,12 @@ export function RelationMultiSelect({
     <div
       id={id}
       role="group"
-      aria-label={locale === "es" ? "Selección múltiple" : "Multiple selection"}
+      aria-label={translate(locale, "field.multipleSelection")}
       className="max-h-48 overflow-auto rounded-lg border border-input p-2"
     >
       {options.length === 0 ? (
         <p className="px-1 py-2 text-sm text-muted-foreground">
-          {locale === "es" ? "Sin opciones disponibles." : "No options available."}
+          {translate(locale, "field.noOptions")}
         </p>
       ) : (
         <div className="flex flex-col gap-1">

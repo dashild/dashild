@@ -107,7 +107,7 @@ export function PhoneField({
         value={national}
         onChange={(event) => update(country, event.target.value)}
         onBlur={onBlur}
-        placeholder="612 34 56 78"
+        placeholder={translate(locale, "field.phonePlaceholder")}
       />
     </div>
   );

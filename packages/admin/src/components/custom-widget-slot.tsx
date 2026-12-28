@@ -1,6 +1,6 @@
 "use client";
 
-import type { Locale } from "@dashild/core";
+import { translate, type Locale } from "@dashild/core";
 
 import { useRegistry } from "../registry.js";
 
@@ -22,9 +22,7 @@ export function CustomWidgetSlot({
   if (!Renderer) {
     return (
       <p className="text-sm text-muted-foreground">
-        {locale === "es"
-          ? `Widget no registrado: ${component}`
-          : `Widget not registered: ${component}`}
+        {translate(locale, "widget.notRegistered", { name: component })}
       </p>
     );
   }

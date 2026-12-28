@@ -90,7 +90,9 @@ function WidgetBlock({
     return (
       <Card className="h-full">
         <CardHeader>
-          <CardTitle>{widget.title ?? "Widget"}</CardTitle>
+          <CardTitle>
+            {widget.title ?? translate(locale, "widget.untitled")}
+          </CardTitle>
         </CardHeader>
         <CardContent className="text-sm text-muted-foreground">
           {widget.message ?? translate(locale, "widget.error")}

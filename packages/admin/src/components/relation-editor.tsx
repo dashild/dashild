@@ -312,7 +312,12 @@ export function RelationEditor({
         </p>
       ) : (
         <ul className="flex flex-col gap-3">
-          {data.rows.map((row, index) => (
+          {data.rows.map((row, index) => {
+            const rowLabel =
+              row.child?.display !== null && row.child?.display !== undefined
+                ? String(row.child.display)
+                : (row.childId ?? row.id);
+            return (
             <li
               key={row.id}
               className="rounded-xl border bg-card p-3 text-sm"
@@ -320,9 +325,7 @@ export function RelationEditor({
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="font-medium">
-                    {row.child?.display !== null && row.child?.display !== undefined
-                      ? String(row.child.display)
-                      : row.childId ?? row.id}
+                    {rowLabel}
                   </p>
                   <dl className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                     {data.fields.map((field) => (
@@ -342,7 +345,7 @@ export function RelationEditor({
                         variant="outline"
                         className="min-h-11 sm:min-h-8"
                         disabled={pending || index === 0}
-                        aria-label={translate(locale, "relation.reorderUp")}
+                        aria-label={`${translate(locale, "relation.reorderUp")} ${rowLabel}`}
                         onClick={() => move(index, -1)}
                       >
                         ↑
@@ -353,7 +356,7 @@ export function RelationEditor({
                         variant="outline"
                         className="min-h-11 sm:min-h-8"
                         disabled={pending || index === data.rows.length - 1}
-                        aria-label={translate(locale, "relation.reorderDown")}
+                        aria-label={`${translate(locale, "relation.reorderDown")} ${rowLabel}`}
                         onClick={() => move(index, 1)}
                       >
                         ↓
@@ -367,6 +370,7 @@ export function RelationEditor({
                       variant="outline"
                       className="min-h-11 sm:min-h-8"
                       disabled={pending}
+                      aria-label={`${translate(locale, "action.edit")} ${rowLabel}`}
                       onClick={() =>
                         editingId === row.id ? setEditingId(null) : startEdit(row)
                       }
@@ -381,6 +385,7 @@ export function RelationEditor({
                       variant="destructive"
                       className="min-h-11 sm:min-h-8"
                       disabled={pending}
+                      aria-label={`${translate(locale, "relation.delete")} ${rowLabel}`}
                       onClick={() => {
                         if (!window.confirm(translate(locale, "relation.deleteConfirm"))) {
                           return;
@@ -427,7 +432,8 @@ export function RelationEditor({
                 </form>
               ) : null}
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
 

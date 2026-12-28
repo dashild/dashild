@@ -123,7 +123,7 @@ const PALETTES: Record<PanelColor, Palette> = {
     foreground: { light: "#ffffff", dark: "#1e1b4b" },
   },
   yellow: {
-    light: "#ca8a04",
+    light: "#c08405",
     dark: "#facc15",
     foreground: { light: "#0a0a0a", dark: "#422006" },
   },

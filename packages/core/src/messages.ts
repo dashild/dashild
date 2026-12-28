@@ -120,6 +120,13 @@ const en = {
   "field.colorOpacity": "Alpha",
   "field.colorPresets": "Color presets",
   "field.openUrl": "Open URL",
+  "field.multipleSelection": "Multiple selection",
+  "field.noOptions": "No options available.",
+  "field.invalidFile": "Invalid value",
+  "field.currentFile": "Current file: {size}",
+  "field.noFile": "No file.",
+  "field.removeFile": "Remove",
+  "field.phonePlaceholder": "555 123 4567",
 
   "error.unique": "This value is already in use.",
   "error.uniqueGeneric": "A record with this data already exists.",
@@ -214,6 +221,14 @@ const en = {
   "shell.open": "Open",
   "shell.lightMode": "Light mode",
   "shell.darkMode": "Dark mode",
+  "shell.toggleSidebar": "Toggle sidebar",
+  "shell.sidebar": "Sidebar",
+  "shell.sidebarDescription": "Displays the mobile sidebar.",
+  "shell.close": "Close",
+  "shell.breadcrumb": "Breadcrumb",
+  "shell.actionsFor": "Actions for {label}",
+  "shell.listFor": "List {label}",
+  "shell.selected": "Selected",
 
   "error.session": "Your session expired. Sign in again.",
   "error.resourceNotFound": "Resource not found.",
@@ -246,6 +261,8 @@ const en = {
   "widget.chartDataTitle": "Chart data: {title}",
   "widget.chartCategory": "Category",
   "widget.tableCaption": "Widget table",
+  "widget.untitled": "Widget",
+  "widget.notRegistered": "Widget not registered: {name}",
 
   "relation.title": "Related records",
   "relation.searchPlaceholder": "Search related records…",
@@ -261,6 +278,15 @@ const en = {
   "relation.previous": "Previous",
   "relation.next": "Next",
   "relation.page": "Page {page} of {total}",
+  "relation.kindManyToMany": "Many-to-many relation.",
+  "relation.kindOneToMany": "One-to-many relation.",
+  "relation.detach": "Detach",
+  "relation.dissociate": "Dissociate",
+  "relation.createRelated": "Create related",
+  "relation.selectRelated": "Select related",
+  "relation.selectPlaceholder": "Select…",
+  "relation.attach": "Attach",
+  "relation.associate": "Associate",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -311,6 +337,13 @@ const es: Record<MessageKey, string> = {
   "field.colorOpacity": "Alfa",
   "field.colorPresets": "Colores predefinidos",
   "field.openUrl": "Abrir URL",
+  "field.multipleSelection": "Selección múltiple",
+  "field.noOptions": "Sin opciones disponibles.",
+  "field.invalidFile": "Valor inválido",
+  "field.currentFile": "Archivo actual: {size}",
+  "field.noFile": "Sin archivo.",
+  "field.removeFile": "Quitar",
+  "field.phonePlaceholder": "612 34 56 78",
 
 
   "error.unique": "Este valor ya está en uso.",
@@ -406,6 +439,14 @@ const es: Record<MessageKey, string> = {
   "shell.open": "Abrir",
   "shell.lightMode": "Modo claro",
   "shell.darkMode": "Modo oscuro",
+  "shell.toggleSidebar": "Mostrar u ocultar barra lateral",
+  "shell.sidebar": "Barra lateral",
+  "shell.sidebarDescription": "Muestra la barra lateral móvil.",
+  "shell.close": "Cerrar",
+  "shell.breadcrumb": "Migas de pan",
+  "shell.actionsFor": "Acciones para {label}",
+  "shell.listFor": "Listado de {label}",
+  "shell.selected": "Seleccionada",
 
   "error.session": "La sesión ha caducado. Vuelve a entrar.",
   "error.resourceNotFound": "Recurso no encontrado.",
@@ -441,6 +482,8 @@ const es: Record<MessageKey, string> = {
   "widget.chartDataTitle": "Datos del gráfico: {title}",
   "widget.chartCategory": "Categoría",
   "widget.tableCaption": "Tabla del widget",
+  "widget.untitled": "Widget",
+  "widget.notRegistered": "Widget no registrado: {name}",
 
   "relation.title": "Registros relacionados",
   "relation.searchPlaceholder": "Buscar registros relacionados…",
@@ -456,6 +499,15 @@ const es: Record<MessageKey, string> = {
   "relation.previous": "Anterior",
   "relation.next": "Siguiente",
   "relation.page": "Página {page} de {total}",
+  "relation.kindManyToMany": "Relación muchos a muchos.",
+  "relation.kindOneToMany": "Relación uno a muchos.",
+  "relation.detach": "Desvincular",
+  "relation.dissociate": "Desasociar",
+  "relation.createRelated": "Crear relacionado",
+  "relation.selectRelated": "Seleccionar relacionado",
+  "relation.selectPlaceholder": "Selecciona…",
+  "relation.attach": "Vincular",
+  "relation.associate": "Asociar",
 };
 
 export const messages: Record<string, Record<MessageKey, string>> = {

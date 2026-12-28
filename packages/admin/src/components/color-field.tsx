@@ -298,7 +298,7 @@ export function ColorField({
             <button
               type="button"
               aria-label={translate(locale, "field.chooseColor")}
-              className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-input p-1 shadow-xs transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+              className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-input p-1 shadow-xs transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               style={CHECKERBOARD}
             >
               <span
@@ -333,7 +333,10 @@ export function ColorField({
               <X className="size-3.5" />
             </Button>
           ) : null}
-          <DialogContent className="sm:max-w-md">
+          <DialogContent
+            className="sm:max-w-md"
+            closeLabel={translate(locale, "shell.close")}
+          >
             <DialogHeader>
               <DialogTitle>{translate(locale, "field.colorTitle")}</DialogTitle>
               <DialogDescription>
@@ -351,7 +354,7 @@ export function ColorField({
                 aria-valuemax={360}
                 aria-valuenow={Math.round(hsva.h)}
                 aria-valuetext={hexText}
-                className="relative size-48 touch-none rounded-full border border-border shadow-inner outline-none select-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                className="relative size-48 touch-none rounded-full border border-border shadow-inner outline-none select-none focus-visible:ring-2 focus-visible:ring-ring"
                 style={{
                   backgroundImage:
                     "radial-gradient(circle closest-side, #ffffff 0%, rgba(255,255,255,0) 100%), conic-gradient(from 90deg, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000)",
@@ -493,7 +496,7 @@ export function ColorField({
                 aria-pressed={selected}
                 title={preset.label}
                 onClick={() => onChange(preset.value)}
-                className={`inline-flex size-7 items-center justify-center rounded-md border p-0.5 transition-shadow focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none ${
+                className={`inline-flex size-7 items-center justify-center rounded-md border p-0.5 transition-shadow focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
                   selected ? "border-primary ring-2 ring-primary/40" : "border-input hover:ring-2 hover:ring-ring/30"
                 }`}
                 style={preset.value.length === 9 ? CHECKERBOARD : undefined}

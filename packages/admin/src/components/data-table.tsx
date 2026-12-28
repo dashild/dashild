@@ -28,6 +28,7 @@ import {
 } from "../ui/table.js";
 import type { DeleteAction, FormOption, RunAction } from "../types.js";
 
+import { rowLabelFor } from "./row-label.js";
 import { CellValue } from "./cell-value.js";
 import { RowActions } from "./row-actions.js";
 
@@ -138,6 +139,7 @@ export function DataTable({
           runAction={runAction}
           locale={locale}
           actionOptions={actionOptions}
+          rowLabel={rowLabelFor(row.original, resource.table.columns)}
         />
       ),
     });

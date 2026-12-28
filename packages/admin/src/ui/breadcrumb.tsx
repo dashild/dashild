@@ -2,11 +2,16 @@ import * as React from "react"
 import { cn } from "cn"
 import { Slot } from "radix-ui"
 import { ChevronRightIcon, MoreHorizontalIcon } from "lucide-react"
+import { translate } from "@dashild/core"
 
-function Breadcrumb({ className, ...props }: React.ComponentProps<"nav">) {
+function Breadcrumb({
+  className,
+  label = translate(undefined, "shell.breadcrumb"),
+  ...props
+}: React.ComponentProps<"nav"> & { label?: string }) {
   return (
     <nav
-      aria-label="breadcrumb"
+      aria-label={label}
       data-slot="breadcrumb"
       className={cn(className)}
       {...props}

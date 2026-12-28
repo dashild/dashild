@@ -5,9 +5,11 @@
  * It drives the stock `demo` starter (Better Auth + SQLite) through login,
  * listing, search/filter, create with required-field validation, relation
  * fields, row-action menu and delete dialog, detail navigation, relation
- * manager, keyboard/focus checks, optional theme/locale controls and a 375px
- * mobile viewport. Any failed check exits with code 1 and writes evidence
- * (screenshots + JSON report) to the artifacts directory.
+ * manager, keyboard/focus checks, localized EN/ES labels, theme load/toggle
+ * and persistence, and a 375px mobile viewport. Any failed check exits with
+ * code 1 and writes evidence (screenshots + JSON report) to the artifacts
+ * directory. Pass --locale en|es and --theme light|dark to assert the target's
+ * configured language and initial theme.
  *
  * Targets:
  *   --base-url <url>   Use an already running app (no process is killed).
@@ -24,6 +26,7 @@
  *   node scripts/e2e-admin.mjs --base-url http://localhost:3000
  *   node scripts/e2e-admin.mjs --app-dir /mnt/MAC/.tmp-beta1/app
  *   node scripts/e2e-admin.mjs --scaffold --packages-from /tmp/opencode/alpha29-tarballs
+ *   node scripts/e2e-admin.mjs --app-dir /mnt/MAC/.tmp-beta1/app --locale es --theme dark
  *   node scripts/e2e-admin.mjs --help
  *
  * Credentials default to the demo starter: ana@acme.test / dashild123.
@@ -71,6 +74,8 @@ Options:
   --password <password>     Demo user password (default: dashild123)
   --admin-path <path>       Panel mount path (default: /admin)
   --locale <en|es>          Expected UI language of the target (default: en)
+  --theme <light|dark>      Expected initial theme of the target; asserts the
+                            html.dark class and color-scheme on load and toggle
   --timeout <ms>            Per-action timeout (default: 20000)
   --headed                  Show the browser
   --help                    Show this help
@@ -82,13 +87,20 @@ const TEXTS = {
   en: {
     signInTitle: "Sign in",
     signInButton: "Sign in",
+    loginEmail: "Email",
+    loginPassword: "Password",
     dashboard: "Dashboard",
     navigation: "Panel navigation",
+    breadcrumb: "Breadcrumb",
     skipToContent: "Skip to main content",
     posts: "Posts",
     users: "Users",
     labels: "Labels",
+    created: "Created",
+    from: "From",
+    to: "To",
     list: "List",
+    listFor: "List",
     create: "Create",
     save: "Save",
     edit: "Edit",
@@ -100,6 +112,7 @@ const TEXTS = {
     clear: "Clear",
     clearFilters: "Clear filters",
     actions: "Actions",
+    actionsFor: "Actions for",
     title: "Title",
     author: "Author",
     name: "Name",
@@ -110,31 +123,50 @@ const TEXTS = {
     recordDetail: "Record detail",
     back: "Back",
     relatedRecords: "Related records",
+    relationKindM2M: "Many-to-many relation.",
+    relationKindO2M: "One-to-many relation.",
     selectRelated: "Select related",
+    selectPlaceholder: "Select…",
+    createRelated: "Create related",
     attach: "Attach",
     detach: "Detach",
+    associate: "Associate",
+    dissociate: "Dissociate",
     signOut: "Sign out",
     changeTheme: "Change theme",
+    theme: "Theme",
     themeDark: "Dark",
     themeLight: "Light",
     themeSystem: "System",
-    toggleSidebar: "Toggle Sidebar",
+    toggleSidebar: "Toggle sidebar",
+    sidebar: "Sidebar",
+    sidebarDescription: "Displays the mobile sidebar.",
+    close: "Close",
+    wireHelper: "Sidebar",
     ana: "Ana Torres",
     gamma: "Gamma",
     welcomePost: "Welcome to Dashild",
     internalPost: "Internal notes",
-    listPath: "List",
+    widgetTableCaption: "Widget table",
   },
   es: {
-    signInTitle: "Iniciar sesión",
-    signInButton: "Iniciar sesión",
-    dashboard: "Panel",
+    // Better Auth login pages are generated with fixed English copy.
+    signInTitle: "Sign in",
+    signInButton: "Sign in",
+    loginEmail: "Email",
+    loginPassword: "Password",
+    dashboard: "Dashboard",
     navigation: "Navegación del panel",
+    breadcrumb: "Migas de pan",
     skipToContent: "Saltar al contenido principal",
     posts: "Posts",
     users: "Users",
     labels: "Labels",
+    created: "Created",
+    from: "Desde",
+    to: "Hasta",
     list: "Listado",
+    listFor: "Listado de",
     create: "Crear",
     save: "Guardar",
     edit: "Editar",
@@ -146,6 +178,7 @@ const TEXTS = {
     clear: "Limpiar",
     clearFilters: "Limpiar filtros",
     actions: "Acciones",
+    actionsFor: "Acciones para",
     title: "Title",
     author: "Author",
     name: "Name",
@@ -156,23 +189,33 @@ const TEXTS = {
     recordDetail: "Detalle del registro",
     back: "Volver",
     relatedRecords: "Registros relacionados",
+    relationKindM2M: "Relación muchos a muchos.",
+    relationKindO2M: "Relación uno a muchos.",
     selectRelated: "Seleccionar relacionado",
+    selectPlaceholder: "Selecciona…",
+    createRelated: "Crear relacionado",
     attach: "Vincular",
     detach: "Desvincular",
+    associate: "Asociar",
+    dissociate: "Desasociar",
     signOut: "Cerrar sesión",
     changeTheme: "Cambiar tema",
+    theme: "Tema",
     themeDark: "Oscuro",
     themeLight: "Claro",
     themeSystem: "Sistema",
-    toggleSidebar: "Toggle Sidebar",
+    toggleSidebar: "Mostrar u ocultar barra lateral",
+    sidebar: "Barra lateral",
+    sidebarDescription: "Muestra la barra lateral móvil.",
+    close: "Cerrar",
+    wireHelper: "Barra lateral",
     ana: "Ana Torres",
     gamma: "Gamma",
     welcomePost: "Welcome to Dashild",
     internalPost: "Internal notes",
-    listPath: "Listado",
+    widgetTableCaption: "Tabla del widget",
   },
 };
-
 function parseArgs(argv) {
   const parsed = {};
   for (let index = 0; index < argv.length; index += 1) {
@@ -208,6 +251,39 @@ function escapeRegex(value) {
 
 function check(condition, message) {
   if (!condition) throw new Error(message);
+}
+
+function colorToRgb(value) {
+  if (Array.isArray(value)) return value;
+  const hex = /^#([0-9a-f]{6})$/i.exec(value.trim());
+  if (hex) {
+    return [0, 2, 4].map((index) =>
+      Number.parseInt(hex[1].slice(index, index + 2), 16),
+    );
+  }
+  const rgb = /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/i.exec(
+    value.trim(),
+  );
+  if (rgb) return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])];
+  return null;
+}
+
+function contrastRatio(left, right) {
+  const a = colorToRgb(left);
+  const b = colorToRgb(right);
+  if (!a || !b) return null;
+  const luminance = ([r, g, bValue]) => {
+    const channels = [r, g, bValue].map((channel) => {
+      const value = channel / 255;
+      return value <= 0.03928
+        ? value / 12.92
+        : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+  };
+  const l1 = luminance(a);
+  const l2 = luminance(b);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
 }
 
 function redactArgv(args) {
@@ -423,6 +499,14 @@ async function main() {
   const logPath = join(workdir, "e2e-server.log");
 
   const locale = args.locale === "es" ? "es" : "en";
+  if (args.locale && args.locale !== "en" && args.locale !== "es") {
+    throw new Error(`--locale must be en or es, received: ${args.locale}`);
+  }
+  const expectedTheme =
+    args.theme === "light" || args.theme === "dark" ? args.theme : null;
+  if (args.theme && !expectedTheme) {
+    throw new Error(`--theme must be light or dark, received: ${args.theme}`);
+  }
   const T = TEXTS[locale];
   const timeout = Number(args.timeout ?? 20000);
   const adminPath = String(args["admin-path"] ?? "/admin").replace(/\/+$/, "") || "/admin";
@@ -454,6 +538,7 @@ async function main() {
     target: targets[0],
     adminPath,
     locale,
+    theme: expectedTheme,
     email,
     options: redactArgv(args),
     steps,
@@ -617,13 +702,17 @@ async function main() {
 
     async function openResource(label, slug) {
       const href = `${adminPath}/${slug}`;
-      const link = page.locator(`a[href="${href}"]`).first();
+      const nav = page.getByRole("navigation", { name: T.navigation }).first();
+      const scope = (await nav.count()) ? nav : page;
+      const link = scope.locator(`a[href="${href}"]`).first();
       if (!(await link.isVisible().catch(() => false))) {
-        const trigger = page.getByRole("button", { name: label, exact: true }).first();
+        const trigger = scope
+          .getByRole("button", { name: label, exact: true })
+          .first();
         await trigger.waitFor({ state: "visible" });
         await trigger.click();
       }
-      const target = page.locator(`a[href="${href}"]`).first();
+      const target = scope.locator(`a[href="${href}"]`).first();
       await target.waitFor({ state: "visible" });
       await target.click();
       await page.waitForURL(
@@ -632,9 +721,15 @@ async function main() {
       await page.locator("h1").first().waitFor({ state: "visible" });
     }
 
-    async function openRowAction(row, label) {
-      const trigger = row.getByRole("button", { name: T.actions }).first();
+    async function rowActionTrigger(row, rowLabel) {
+      const name = rowLabel ? `${T.actionsFor} ${rowLabel}` : T.actions;
+      const trigger = row.getByRole("button", { name, exact: true }).first();
       await trigger.waitFor({ state: "visible" });
+      return trigger;
+    }
+
+    async function openRowAction(row, label, rowLabel) {
+      const trigger = await rowActionTrigger(row, rowLabel);
       const item = page.getByRole("menuitem", { name: label, exact: true }).first();
       let lastError = null;
       for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -658,12 +753,36 @@ async function main() {
       throw lastError ?? new Error(`row action "${label}" did not open`);
     }
 
-    async function confirmDelete(row) {
-      await openRowAction(row, T.delete);
+    async function confirmDelete(row, rowLabel) {
+      await openRowAction(row, T.delete, rowLabel);
       const dialog = page.getByRole("alertdialog");
       await dialog.waitFor({ state: "visible" });
       await dialog.getByRole("button", { name: T.delete, exact: true }).click();
       await dialog.waitFor({ state: "hidden" });
+    }
+
+    async function waitForTheme(theme) {
+      const deadline = Date.now() + Math.max(timeout, 10000);
+      let last = "";
+      while (Date.now() < deadline) {
+        try {
+          const state = await page.evaluate(() => ({
+            dark: document.documentElement.classList.contains("dark"),
+            colorScheme: document.documentElement.style.colorScheme,
+          }));
+          last = JSON.stringify(state);
+          if (
+            state.dark === (theme === "dark") &&
+            state.colorScheme === theme
+          ) {
+            return state;
+          }
+        } catch (error) {
+          last = error instanceof Error ? error.message : String(error);
+        }
+        await sleep(100);
+      }
+      throw new Error(`theme did not become ${theme} (last state: ${last})`);
     }
 
     // ------------------------------------------------------------------
@@ -674,30 +793,85 @@ async function main() {
       await page.locator("#email").waitFor({ state: "visible" });
       check(/\/login/.test(new URL(page.url()).pathname), `expected /login redirect, got ${page.url()}`);
       await page.getByRole("heading", { name: T.signInTitle, level: 1 }).waitFor({ state: "visible" });
-      await page.getByLabel("Email", { exact: true }).waitFor({ state: "visible" });
-      await page.getByLabel("Password", { exact: true }).waitFor({ state: "visible" });
-      await page.getByLabel("Email", { exact: true }).fill(email);
-      await page.getByLabel("Password", { exact: true }).fill(password);
+      await page.getByLabel(T.loginEmail, { exact: true }).waitFor({ state: "visible" });
+      await page.getByLabel(T.loginPassword, { exact: true }).waitFor({ state: "visible" });
+      await page.getByLabel(T.loginEmail, { exact: true }).fill(email);
+      await page.getByLabel(T.loginPassword, { exact: true }).fill(password);
       await screenshot("01-login");
       await page.getByRole("button", { name: T.signInButton, exact: true }).click();
       await page.waitForURL((url) => adminPattern.test(url.pathname));
       await page.getByRole("main").waitFor({ state: "visible" });
       await page.getByRole("navigation", { name: T.navigation }).waitFor({ state: "visible" });
       await page.getByRole("heading", { name: T.dashboard, level: 1 }).waitFor({ state: "visible" });
-      return `signed in as ${email}`;
+      const htmlLang = await page.evaluate(() => document.documentElement.lang);
+      check(
+        htmlLang === locale,
+        `expected <html lang="${locale}"> for --locale ${locale}, got "${htmlLang}"`,
+      );
+      return `signed in as ${email} (document lang=${htmlLang})`;
+    });
+
+    await step("theme: configured initial mode is active on load", async () => {
+      if (!expectedTheme) {
+        return { skip: "--theme not provided; initial theme not asserted" };
+      }
+      const state = await page.evaluate(() => ({
+        dark: document.documentElement.classList.contains("dark"),
+        colorScheme: document.documentElement.style.colorScheme,
+      }));
+      check(
+        state.dark === (expectedTheme === "dark"),
+        `expected initial ${expectedTheme} theme on load, but html.dark=${state.dark}`,
+      );
+      check(
+        state.colorScheme === expectedTheme,
+        `expected initial color-scheme ${expectedTheme}, got "${state.colorScheme}"`,
+      );
+      return `initial ${expectedTheme} active on load (html.dark=${state.dark}, color-scheme=${state.colorScheme})`;
+    });
+
+    await step("localized labels: dashboard widget table caption fallback", async () => {
+      const caption = page.locator("main table caption").first();
+      if ((await caption.count()) === 0) {
+        return { skip: "no dashboard widget table exposed by this target" };
+      }
+      const text = (await caption.textContent())?.trim() ?? "";
+      check(
+        text === T.widgetTableCaption,
+        `expected localized widget caption "${T.widgetTableCaption}", got "${text}"`,
+      );
+      return `widget caption "${text}"`;
     });
 
     // ------------------------------------------------------------------
     // 2. Sidebar navigation + listing + search + filters
     // ------------------------------------------------------------------
-    await step("navigation and list: open Posts from the sidebar", async () => {
+    await step("navigation and list: sidebar, breadcrumb, Create affordance and localized names", async () => {
       await openResource(T.posts, "posts");
       check(new URL(page.url()).pathname === `${adminPath}/posts`, `unexpected URL ${page.url()}`);
       await page.getByRole("heading", { name: T.posts, level: 1 }).waitFor({ state: "visible" });
-      await rowFor(T.welcomePost);
+      await page.getByRole("navigation", { name: T.breadcrumb }).waitFor({ state: "visible" });
+      const postsLink = page
+        .getByRole("navigation", { name: T.navigation })
+        .locator(`a[href="${adminPath}/posts"]`)
+        .first();
+      const listLabel = await postsLink.getAttribute("aria-label");
+      check(
+        listLabel === `${T.listFor} ${T.posts}`,
+        `expected list link aria-label "${T.listFor} ${T.posts}", got "${listLabel}"`,
+      );
+      check(
+        (await postsLink.getAttribute("aria-current")) === "page",
+        "active sidebar list link is missing aria-current=page",
+      );
+      await page.getByRole("button", { name: T.toggleSidebar }).first().waitFor({ state: "visible" });
+      const createLink = page.locator(`a[href="${adminPath}/posts/create"]`).first();
+      await createLink.waitFor({ state: "visible" });
+      const welcomeRow = await rowFor(T.welcomePost);
+      await rowActionTrigger(welcomeRow, T.welcomePost);
       await rowFor(T.internalPost);
       await screenshot("02-posts-list");
-      return "2 seeded posts visible for the demo user";
+      return "sidebar, breadcrumb, contextual list/action names, Create link and 2 seeded posts visible";
     });
 
     await step("search: POST-free GET search filters the table", async () => {
@@ -716,7 +890,7 @@ async function main() {
       return 'query "q=Internal" narrowed to 1 row and cleared';
     });
 
-    await step("filters: boolean filter applies and clears", async () => {
+    await step("filters: boolean filter applies and date-range labels are localized", async () => {
       await page.locator("#filter-published").selectOption("true");
       await page.getByRole("button", { name: T.apply, exact: true }).click();
       await page.waitForURL((url) => url.searchParams.get("published") === "true");
@@ -726,16 +900,95 @@ async function main() {
       await page.getByRole("link", { name: T.clearFilters, exact: true }).click();
       await page.waitForURL((url) => !url.searchParams.has("published"));
       await rowFor(T.internalPost);
-      return "published=true filtered to 1 row; Clear filters restored both";
+      const rangeFrom = page.locator('input[name="createdAtFrom"]');
+      let rangeDetail = "no date-range filter exposed";
+      if ((await rangeFrom.count()) > 0) {
+        const expectedFrom = `${T.created} ${T.from}`;
+        const expectedTo = `${T.created} ${T.to}`;
+        check(
+          (await rangeFrom.first().getAttribute("aria-label")) === expectedFrom,
+          `expected date-range From aria-label "${expectedFrom}", got "${await rangeFrom.first().getAttribute("aria-label")}"`,
+        );
+        const rangeTo = page.locator('input[name="createdAtTo"]').first();
+        check(
+          (await rangeTo.getAttribute("aria-label")) === expectedTo,
+          `expected date-range To aria-label "${expectedTo}", got "${await rangeTo.getAttribute("aria-label")}"`,
+        );
+        check(
+          (await rangeTo.getAttribute("id")) === "filter-createdAt-to",
+          `expected date-range To id "filter-createdAt-to", got "${await rangeTo.getAttribute("id")}"`,
+        );
+        rangeDetail = `date-range labels "${expectedFrom}"/"${expectedTo}" and id filter-createdAt-to`;
+      }
+      return `published=true filtered to 1 row; Clear filters restored both; ${rangeDetail}`;
+    });
+
+    await step("focus visible: A1 ring style and contrast in the active theme", async () => {
+      const search = page.getByRole("searchbox", { name: T.search });
+      await search.focus();
+      const data = await page.evaluate(() => {
+        const element = document.activeElement;
+        const style = element ? getComputedStyle(element) : null;
+        const rootStyle = getComputedStyle(document.documentElement);
+        const canvas = document.createElement("canvas");
+        canvas.width = 1;
+        canvas.height = 1;
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+        const toRgb = (value) => {
+          if (!ctx) return null;
+          ctx.clearRect(0, 0, 1, 1);
+          ctx.fillStyle = "#000000";
+          ctx.fillStyle = value;
+          ctx.fillRect(0, 0, 1, 1);
+          const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+          return { rgb: [r, g, b], alpha: a };
+        };
+        const ring = rootStyle.getPropertyValue("--ring").trim();
+        const background = getComputedStyle(document.body).backgroundColor;
+        const boxShadow = style?.boxShadow ?? "";
+        const ringMatch = /((?:rgba?|lab|lch|oklch|color)\([^)]*\))\s+0px 0px 0px 3px/i.exec(
+          boxShadow,
+        );
+        return {
+          boxShadow,
+          outline: style?.outline ?? "",
+          ring,
+          background,
+          ringColor: toRgb(ring),
+          backgroundRgb: toRgb(background),
+          ringShadowColor: ringMatch?.[1] ?? null,
+        };
+      });
+      check(data.ring.length > 0, "CSS --ring token is empty");
+      check(
+        Boolean(data.ringShadowColor),
+        `focused input has no 3px focus ring box-shadow: "${data.boxShadow}"`,
+      );
+      check(
+        !/rgba\([^)]*,\s*0\s*\)/.test(data.ringShadowColor) &&
+          !/transparent/i.test(data.ringShadowColor),
+        `focus ring box-shadow color is transparent: "${data.ringShadowColor}"`,
+      );
+      const ratio =
+        data.ringColor && data.backgroundRgb
+          ? contrastRatio(data.ringColor.rgb, data.backgroundRgb.rgb)
+          : null;
+      check(
+        ratio !== null && ratio >= 3,
+        `CSS --ring contrast against page background is ${ratio === null ? "unparseable" : ratio.toFixed(2) + ":1"} (ring=${JSON.stringify(data.ringColor)} bg=${JSON.stringify(data.backgroundRgb)})`,
+      );
+      return `input ring "${data.ringShadowColor} 3px"; --ring (${data.ringColor.rgb.join(",")}) on page background (${data.backgroundRgb.rgb.join(",")}) = ${ratio.toFixed(2)}:1`;
     });
 
     // ------------------------------------------------------------------
-    // 3. Existing Post edit: row-actions keyboard menu, relation display and
-    //    required validation without mutating the record.
+    // 3. Row actions, edit validation and Post create/delete
     // ------------------------------------------------------------------
-    await step("row actions: keyboard opens menu, Escape closes and restores focus", async () => {
+    const stamp = Date.now().toString(36);
+    const postTitle = `E2E Post ${stamp}`;
+
+    await step("row actions: contextual accessible name + keyboard open/Escape/focus restore", async () => {
       const row = await rowFor(T.internalPost);
-      const trigger = row.getByRole("button", { name: T.actions }).first();
+      const trigger = await rowActionTrigger(row, T.internalPost);
       await trigger.focus();
       check(
         await trigger.evaluate((element) => element === document.activeElement),
@@ -744,16 +997,18 @@ async function main() {
       await page.keyboard.press("Enter");
       const menu = page.getByRole("menu").first();
       await menu.waitFor({ state: "visible" });
+      await page.getByRole("menuitem", { name: T.edit, exact: true }).waitFor({ state: "visible" });
+      await page.getByRole("menuitem", { name: T.delete, exact: true }).waitFor({ state: "visible" });
       await page.keyboard.press("Escape");
       await menu.waitFor({ state: "hidden" });
       const restored = await trigger.evaluate((element) => element === document.activeElement);
       check(restored, "focus was not restored to the row action trigger after Escape");
-      return "Enter opens menu; Escape closes and returns focus to trigger";
+      return `trigger name "${T.actionsFor} ${T.internalPost}"; Enter opens, Escape closes and restores focus`;
     });
 
-    await step("edit validation: Post form requires Title, focuses it, Cancel leaves record intact", async () => {
+    await step("edit validation: required Title, aria-invalid/describedby, Cancel keeps record", async () => {
       const row = await rowFor(T.internalPost);
-      await openRowAction(row, T.edit);
+      await openRowAction(row, T.edit, T.internalPost);
       await page.waitForURL((url) => new RegExp(`^${escapeRegex(adminPath)}/posts/[^/]+/edit$`).test(url.pathname));
       await page.getByRole("heading", { name: /Edit|Editar/ }).waitFor({ state: "visible" });
       const titleInput = page.getByLabel(T.title, { exact: true });
@@ -763,8 +1018,17 @@ async function main() {
       check(authorText.includes(T.ana), `single relation field did not show ${T.ana}: ${authorText}`);
       await titleInput.fill("");
       await page.getByRole("button", { name: T.save, exact: true }).click();
-      const error = page.getByText(T.required, { exact: true }).first();
-      await error.waitFor({ state: "visible" });
+      await page.locator("#title-error").waitFor({ state: "visible" });
+      const errorText = (await page.locator("#title-error").textContent())?.trim() ?? "";
+      check(errorText === T.required, `expected error "${T.required}", got "${errorText}"`);
+      check(
+        (await titleInput.getAttribute("aria-invalid")) === "true",
+        "invalid Title input is missing aria-invalid=true",
+      );
+      check(
+        (await titleInput.getAttribute("aria-describedby")) === "title-error",
+        `invalid Title input aria-describedby is "${await titleInput.getAttribute("aria-describedby")}"`,
+      );
       await page
         .waitForFunction(() => document.activeElement?.id === "title", null, { timeout: 1500 })
         .catch(() => {});
@@ -772,14 +1036,64 @@ async function main() {
       if (activeId !== "title") {
         observe(
           currentStep,
-          `required validation shows role=alert but does not move focus to #title (activeElement id="${activeId}")`,
+          `validation error is associated (aria-invalid/aria-describedby) but focus stays on #${activeId || "(none)"} instead of #title`,
         );
       }
       await screenshot("03-validation-errors");
       await page.getByRole("link", { name: T.cancel, exact: true }).click();
       await page.waitForURL((url) => url.pathname === `${adminPath}/posts`);
       await rowFor(T.internalPost);
-      return `required Title error shown; single relation displayed; Cancel kept the record${activeId === "title" ? "; focus #title" : ""}`;
+      return `required Title error associated via aria; Cancel kept record${activeId === "title" ? "; focus #title" : ""}`;
+    });
+
+    await step("create Post: required validation, author relation, save and delete", async () => {
+      await page.locator(`a[href="${adminPath}/posts/create"]`).first().click();
+      await page.waitForURL((url) => url.pathname === `${adminPath}/posts/create`);
+      await page.getByRole("heading", { name: /Create|Crear/ }).waitFor({ state: "visible" });
+      const titleInput = page.getByLabel(T.title, { exact: true });
+      await titleInput.waitFor({ state: "visible" });
+      await page.getByRole("button", { name: T.save, exact: true }).click();
+      await page.locator("#title-error").waitFor({ state: "visible" });
+      await page.locator("#author-error").waitFor({ state: "visible" });
+      check(
+        (await titleInput.getAttribute("aria-invalid")) === "true" &&
+          (await titleInput.getAttribute("aria-describedby")) === "title-error",
+        "Title error is not wired with aria-invalid/aria-describedby on create",
+      );
+      const authorTrigger = page.locator("#author");
+      check(
+        (await authorTrigger.getAttribute("aria-invalid")) === "true" &&
+          (await authorTrigger.getAttribute("aria-describedby")) === "author-error",
+        "Author relation error is not wired with aria-invalid/aria-describedby on create",
+      );
+      const titleError = (await page.locator("#title-error").textContent())?.trim() ?? "";
+      const authorError = (await page.locator("#author-error").textContent())?.trim() ?? "";
+      check(titleError === T.required, `create Title error "${titleError}" != "${T.required}"`);
+      check(authorError === T.required, `create Author error "${authorError}" != "${T.required}"`);
+      await page
+        .waitForFunction(() => document.activeElement?.id === "title", null, { timeout: 1500 })
+        .catch(() => {});
+      const activeId = await page.evaluate(() => document.activeElement?.id ?? "");
+      if (activeId !== "title") {
+        observe(
+          currentStep,
+          `create validation hides required errors from focus: focus stays on #${activeId || "(none)"} instead of #title`,
+        );
+      }
+      await titleInput.fill(postTitle);
+      await authorTrigger.click();
+      await page.getByRole("option", { name: T.ana, exact: true }).click();
+      check(
+        (await authorTrigger.innerText()).includes(T.ana),
+        `relation select did not show ${T.ana}`,
+      );
+      await page.getByRole("button", { name: T.save, exact: true }).click();
+      await page.waitForURL((url) => url.pathname === `${adminPath}/posts`);
+      const createdRow = await rowFor(postTitle);
+      await confirmDelete(createdRow, postTitle);
+      await page.locator("tbody tr", { hasText: postTitle }).first().waitFor({ state: "detached" });
+      await page.waitForURL((url) => url.pathname === `${adminPath}/posts`);
+      return `required Title+Author errors associated via aria; created "${postTitle}" with ${T.ana} and deleted it`;
     });
 
     // ------------------------------------------------------------------
@@ -787,7 +1101,7 @@ async function main() {
     // ------------------------------------------------------------------
     await step("detail: row menu → view detail → back to list", async () => {
       const row = await rowFor(T.welcomePost);
-      await openRowAction(row, T.view);
+      await openRowAction(row, T.view, T.welcomePost);
       await page.waitForURL((url) => new RegExp(`^${escapeRegex(adminPath)}/posts/[^/]+$`).test(url.pathname));
       await page.getByRole("heading", { name: T.posts, level: 1 }).waitFor({ state: "visible" });
       await page.getByText(T.recordDetail, { exact: true }).waitFor({ state: "visible" });
@@ -802,19 +1116,26 @@ async function main() {
     // 5. Label create with required validation, multi relation, edit and
     //    delete alertdialog.
     // ------------------------------------------------------------------
-    const stamp = Date.now().toString(36);
     const labelName = `E2E Label ${stamp}`;
     const editedLabelName = `${labelName} edited`;
 
-    await step("create validation: Label requires Name and focuses #name", async () => {
+    await step("create validation: Label requires Name, aria-invalid/describedby", async () => {
       await openResource(T.labels, "labels");
       await page.getByRole("heading", { name: T.labels, level: 1 }).waitFor({ state: "visible" });
       await page.locator(`a[href="${adminPath}/labels/create"]`).first().click();
       await page.waitForURL((url) => url.pathname === `${adminPath}/labels/create`);
       await page.getByRole("heading", { name: /Create|Crear/ }).waitFor({ state: "visible" });
-      await page.getByLabel(T.name, { exact: true }).waitFor({ state: "visible" });
+      const nameInput = page.getByLabel(T.name, { exact: true });
+      await nameInput.waitFor({ state: "visible" });
       await page.getByRole("button", { name: T.save, exact: true }).click();
-      await page.getByText(T.required, { exact: true }).first().waitFor({ state: "visible" });
+      await page.locator("#name-error").waitFor({ state: "visible" });
+      check(
+        (await nameInput.getAttribute("aria-invalid")) === "true" &&
+          (await nameInput.getAttribute("aria-describedby")) === "name-error",
+        "Name error is not wired with aria-invalid/aria-describedby",
+      );
+      const errorText = (await page.locator("#name-error").textContent())?.trim() ?? "";
+      check(errorText === T.required, `Label Name error "${errorText}" != "${T.required}"`);
       await page
         .waitForFunction(() => document.activeElement?.id === "name", null, { timeout: 1500 })
         .catch(() => {});
@@ -822,11 +1143,10 @@ async function main() {
       if (activeId !== "name") {
         observe(
           currentStep,
-          `required validation shows role=alert but does not move focus to #name (activeElement id="${activeId}")`,
+          `Label required error is associated via aria but focus stays on #${activeId || "(none)"} instead of #name`,
         );
       }
-      await screenshot("03-validation-errors");
-      return `required Name error shown${activeId === "name" ? "; focus #name" : ""}`;
+      return `required Name error associated via aria${activeId === "name" ? "; focus #name" : ""}`;
     });
 
     await step("relation multi-select: create Label with users, edit and delete", async () => {
@@ -840,7 +1160,7 @@ async function main() {
       await page.waitForURL((url) => url.pathname === `${adminPath}/labels`);
       await rowFor(labelName);
       let row = await rowFor(labelName);
-      await openRowAction(row, T.edit);
+      await openRowAction(row, T.edit, labelName);
       await page.waitForURL((url) => new RegExp(`^${escapeRegex(adminPath)}/labels/[^/]+/edit$`).test(url.pathname));
       const editGroup = page.getByRole("group", { name: T.multipleSelection });
       check(
@@ -857,7 +1177,7 @@ async function main() {
 
     await step("dialog: delete alertdialog traps focus, Escape cancels, confirm deletes", async () => {
       let row = await rowFor(editedLabelName);
-      await openRowAction(row, T.delete);
+      await openRowAction(row, T.delete, editedLabelName);
       let dialog = page.getByRole("alertdialog");
       await dialog.waitFor({ state: "visible" });
       await dialog.getByRole("heading", { name: T.deleteTitle }).waitFor({ state: "visible" });
@@ -886,7 +1206,7 @@ async function main() {
         await leftoverMenu.waitFor({ state: "hidden" });
       }
       row = await rowFor(editedLabelName);
-      await openRowAction(row, T.delete);
+      await openRowAction(row, T.delete, editedLabelName);
       dialog = page.getByRole("alertdialog");
       await dialog.waitFor({ state: "visible" });
       await dialog.getByRole("button", { name: T.delete, exact: true }).click();
@@ -901,7 +1221,7 @@ async function main() {
     // ------------------------------------------------------------------
     await step("relation manager (public scope): Label Gamma attach and detach Ana", async () => {
       let row = await rowFor(T.gamma);
-      await openRowAction(row, T.view);
+      await openRowAction(row, T.view, T.gamma);
       await page.waitForURL((url) => new RegExp(`^${escapeRegex(adminPath)}/labels/[^/]+$`).test(url.pathname));
       await page.getByRole("heading", { name: T.labels, level: 1 }).waitFor({ state: "visible" });
       await page.getByText(T.recordDetail, { exact: true }).waitFor({ state: "visible" });
@@ -910,20 +1230,38 @@ async function main() {
         .filter({ has: page.getByRole("heading", { name: T.users, level: 2 }) })
         .first();
       await usersSection.waitFor({ state: "visible" });
+      await usersSection.getByText(T.relationKindM2M, { exact: true }).waitFor({ state: "visible" });
+      await usersSection.getByRole("link", { name: T.createRelated, exact: true }).waitFor({ state: "visible" });
       const select = usersSection.getByRole("combobox", { name: T.selectRelated });
       const picker = (await select.count())
         ? select.first()
         : usersSection.locator("select").first();
+      await picker.waitFor({ state: "visible" });
+      const placeholder = ((await picker.locator("option").first().textContent()) ?? "").trim();
+      check(
+        placeholder === T.selectPlaceholder,
+        `expected relation placeholder "${T.selectPlaceholder}", got "${placeholder}"`,
+      );
       await picker.selectOption({ label: T.ana });
       await usersSection.getByRole("button", { name: T.attach, exact: true }).click();
       const anaRow = usersSection.locator("tbody tr", { hasText: T.ana }).first();
       await anaRow.waitFor({ state: "visible" });
-      await anaRow.getByRole("button", { name: T.detach, exact: true }).click();
+      const detachButton = anaRow.getByRole("button", {
+        name: `${T.detach} ${T.ana}`,
+        exact: true,
+      }).first();
+      await detachButton.waitFor({ state: "visible" });
+      const editLink = anaRow.getByRole("link", {
+        name: `${T.edit} ${T.ana}`,
+        exact: true,
+      }).first();
+      await editLink.waitFor({ state: "visible" });
+      await detachButton.click();
       await anaRow.waitFor({ state: "detached" });
       await page.getByRole("link", { name: T.back, exact: true }).click();
       await page.waitForURL((url) => url.pathname === `${adminPath}/labels`);
       await rowFor(T.gamma);
-      return "Gamma Users relation manager attached and detached Ana";
+      return `localized m2m labels; contextual buttons "${T.detach} ${T.ana}"/"${T.edit} ${T.ana}"; attached and detached`;
     });
 
     // ------------------------------------------------------------------
@@ -934,17 +1272,23 @@ async function main() {
       await openResource(T.users, "users");
       await page.getByRole("heading", { name: T.users, level: 1 }).waitFor({ state: "visible" });
       const row = await rowFor(T.ana);
-      await openRowAction(row, T.view);
+      await openRowAction(row, T.view, T.ana);
       await page.waitForURL((url) => new RegExp(`^${escapeRegex(adminPath)}/users/[^/]+$`).test(url.pathname));
       await page.getByRole("heading", { name: T.users, level: 1 }).waitFor({ state: "visible" });
-      await page.getByRole("heading", { name: T.posts, level: 2 }).waitFor({ state: "visible" });
-      await page.getByRole("heading", { name: T.labels, level: 2 }).waitFor({ state: "visible" });
+      const postsSection = page
+        .locator("section")
+        .filter({ has: page.getByRole("heading", { name: T.posts, level: 2 }) })
+        .first();
+      await postsSection.waitFor({ state: "visible" });
+      await postsSection.getByText(T.relationKindO2M, { exact: true }).waitFor({ state: "visible" });
       const labelsSection = page
         .locator("section")
         .filter({ has: page.getByRole("heading", { name: T.labels, level: 2 }) })
         .first();
+      await labelsSection.waitFor({ state: "visible" });
+      await labelsSection.getByText(T.relationKindM2M, { exact: true }).waitFor({ state: "visible" });
       await labelsSection.locator("tbody tr").first().waitFor({ state: "visible" });
-      return "Posts and Labels relation managers visible on the user detail";
+      return "Posts (one-to-many) and Labels (many-to-many) relation managers visible and localized";
     });
 
     await step("RelationEditor probe (native relations config)", async () => {
@@ -981,17 +1325,29 @@ async function main() {
         attached = false;
       }
       if (!attached) {
+        const toastText = await page
+          .locator("[data-sonner-toast]")
+          .allInnerTexts()
+          .catch(() => []);
         const bodyText = await page.locator("body").innerText();
-        const reason = bodyText.includes("Could not save the record.")
-          ? 'UI shows "Could not save the record."'
-          : "no row appeared after clicking Attach";
+        const reason = toastText.length
+          ? `toast: ${toastText.join(" | ")}`
+          : bodyText.includes("Could not save the record.") ||
+              bodyText.includes("No se pudo guardar")
+            ? `UI error text present`
+            : "no row appeared after clicking Attach";
         throw new Error(
           `relation manager Attach did not attach ${T.gamma} to the scoped parent: ${reason}`,
         );
       }
-      await gammaRow.getByRole("button", { name: T.detach, exact: true }).click();
+      const detachButton = gammaRow.getByRole("button", {
+        name: `${T.detach} ${T.gamma}`,
+        exact: true,
+      }).first();
+      await detachButton.waitFor({ state: "visible" });
+      await detachButton.click();
       await gammaRow.waitFor({ state: "detached" });
-      return "Gamma attached to Ana and detached";
+      return `Gamma attached to Ana and detached (button "${T.detach} ${T.gamma}")`;
     });
 
     // ------------------------------------------------------------------
@@ -1014,28 +1370,87 @@ async function main() {
     });
 
     // ------------------------------------------------------------------
-    // 9. Theme / language probes (only when exposed by the app)
+    // 9. Theme and language probes
     // ------------------------------------------------------------------
-    await step("theme switch (probe; exercised when exposed)", async () => {
-      const themeButton = page
-        .getByRole("button", { name: new RegExp(`${T.changeTheme}|Change theme|Cambiar tema`, "i") })
-        .first();
-      if ((await themeButton.count()) === 0) {
+    await step("theme switch: initial state, toggle, cookie persistence and reload", async () => {
+      const buttonName = new RegExp(`^${escapeRegex(T.changeTheme)}:`);
+      const themeButton = () => page.getByRole("button", { name: buttonName }).first();
+      if ((await themeButton().count()) === 0) {
         return {
-          skip: "target exposes no theme toggle (demo panel has no panel.theme.toggle)",
+          skip: "target exposes no theme toggle (panel.theme.toggle false in this app)",
         };
       }
-      await themeButton.click();
-      await page.getByRole("menuitem", { name: T.themeLight, exact: true }).click();
-      await page.waitForFunction(() => !document.documentElement.classList.contains("dark"));
-      check(
-        !(await page.evaluate(() => document.documentElement.classList.contains("dark"))),
-        "light theme did not remove the dark class",
+      const initial = await page.evaluate(() =>
+        document.documentElement.classList.contains("dark") ? "dark" : "light",
       );
-      await themeButton.click();
-      await page.getByRole("menuitem", { name: T.themeDark, exact: true }).click();
-      await page.waitForFunction(() => document.documentElement.classList.contains("dark"));
-      return "theme toggled light → dark";
+      if (expectedTheme) {
+        check(
+          initial === expectedTheme,
+          `expected theme switch step to start in ${expectedTheme}, got ${initial}`,
+        );
+      }
+      const initialLabel = initial === "dark" ? T.themeDark : T.themeLight;
+      const initialAria = await themeButton().getAttribute("aria-label");
+      check(
+        initialAria === `${T.changeTheme}: ${initialLabel}`,
+        `expected theme button aria-label "${T.changeTheme}: ${initialLabel}", got "${initialAria}"`,
+      );
+      const target = initial === "dark" ? "light" : "dark";
+      const targetLabel = target === "dark" ? T.themeDark : T.themeLight;
+
+      await themeButton().click();
+      const menu = page.getByRole("menu").first();
+      await menu.waitFor({ state: "visible" });
+      await menu.getByText(T.theme, { exact: true }).waitFor({ state: "visible" });
+      for (const optionLabel of [T.themeSystem, T.themeLight, T.themeDark]) {
+        await page
+          .getByRole("menuitem", { name: optionLabel, exact: true })
+          .first()
+          .waitFor({ state: "visible" });
+      }
+      await page
+        .getByRole("menuitem", { name: targetLabel, exact: true })
+        .first()
+        .click();
+      await waitForTheme(target);
+      const cookieAfterToggle = (await context.cookies(baseUrl)).find(
+        (cookie) => cookie.name === "dashild_theme",
+      )?.value;
+      check(
+        cookieAfterToggle === target,
+        `expected dashild_theme cookie ${target} after toggle, got "${cookieAfterToggle}"`,
+      );
+
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await page.getByRole("heading", { name: T.posts, level: 1 }).waitFor({ state: "visible" });
+      await waitForTheme(target);
+      const persistedAria = await themeButton().getAttribute("aria-label");
+      check(
+        persistedAria === `${T.changeTheme}: ${targetLabel}`,
+        `theme button did not show ${targetLabel} after reload: "${persistedAria}"`,
+      );
+
+      await themeButton().click();
+      await page
+        .getByRole("menuitem", { name: initialLabel, exact: true })
+        .first()
+        .waitFor({ state: "visible" });
+      await page
+        .getByRole("menuitem", { name: initialLabel, exact: true })
+        .first()
+        .click();
+      await waitForTheme(initial);
+      const cookieRestored = (await context.cookies(baseUrl)).find(
+        (cookie) => cookie.name === "dashild_theme",
+      )?.value;
+      check(
+        cookieRestored === initial,
+        `expected dashild_theme cookie ${initial} after restoring theme, got "${cookieRestored}"`,
+      );
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await page.getByRole("heading", { name: T.posts, level: 1 }).waitFor({ state: "visible" });
+      await waitForTheme(initial);
+      return `initial ${initial} → ${target} persisted across reload (cookie) → restored ${initial}`;
     });
 
     await step("language switch (probe; exercised when exposed)", async () => {
@@ -1054,7 +1469,7 @@ async function main() {
       }
       if (!control) {
         return {
-          skip: "target exposes no language control (scaffolded panel fixes panel.locale and has no locale switcher)",
+          skip: "target exposes no runtime language control (scaffolded panel fixes panel.locale; EN/ES localized UI is covered by separate generated apps and the --locale flag)",
         };
       }
       const tag = await control.evaluate((element) => element.tagName.toLowerCase());
@@ -1112,13 +1527,26 @@ async function main() {
       const toggle = page.getByRole("button", { name: T.toggleSidebar }).first();
       await toggle.waitFor({ state: "visible" });
       await toggle.click();
+      const mobileDialog = page.getByRole("dialog", { name: T.sidebar }).first();
+      await mobileDialog.waitFor({ state: "visible" });
+      const sheetDescription = mobileDialog
+        .getByText(T.sidebarDescription, { exact: true })
+        .first();
+      await sheetDescription.waitFor({ state: "attached" });
+      const sheetClose = mobileDialog.locator('[data-slot="sheet-close"]').first();
+      await sheetClose.waitFor({ state: "attached" });
+      const sheetCloseLabel = ((await sheetClose.textContent()) ?? "").trim();
+      check(
+        sheetCloseLabel === T.close,
+        `expected localized sheet close label "${T.close}", got "${sheetCloseLabel}"`,
+      );
       const mobileNav = page.getByRole("navigation", { name: T.navigation }).first();
       await mobileNav.waitFor({ state: "visible" });
       await screenshot("07-mobile-nav");
       await page.keyboard.press("Escape");
       await mobileNav.waitFor({ state: "hidden" });
       await page.setViewportSize({ width: 1280, height: 900 });
-      return `no horizontal overflow at 375px (scrollWidth=${metrics.documentScrollWidth}); mobile sidebar opens/closes`;
+      return `no horizontal overflow at 375px (scrollWidth=${metrics.documentScrollWidth}); mobile dialog "${T.sidebar}" description/close localized; opens/closes`;
     });
 
     // ------------------------------------------------------------------

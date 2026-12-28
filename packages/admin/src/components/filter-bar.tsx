@@ -95,15 +95,16 @@ export function FilterBar({
                   id={id}
                   name={`${filter.field}From`}
                   type="date"
-                  aria-label={`${label} from`}
+                  aria-label={`${label} ${translate(locale, "shell.from")}`}
                   defaultValue={activeFilter?.from ?? ""}
                   className="min-h-11 min-w-36 sm:min-h-9 sm:h-9"
                 />
                 <span className="text-xs text-muted-foreground">–</span>
                 <Input
+                  id={`${id}-to`}
                   name={`${filter.field}To`}
                   type="date"
-                  aria-label={`${label} to`}
+                  aria-label={`${label} ${translate(locale, "shell.to")}`}
                   defaultValue={activeFilter?.to ?? ""}
                   className="min-h-11 min-w-36 sm:min-h-9 sm:h-9"
                 />

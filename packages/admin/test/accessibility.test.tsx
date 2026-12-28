@@ -3,8 +3,12 @@ import { test } from "node:test";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime.js";
+import { PathnameContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime.js";
 
-import type { ResourceDefinition } from "@dashild/core";
+import type {
+  FieldDefinition,
+  ResourceDefinition,
+} from "@dashild/core";
 import type {
   NormalizedListParams,
   RelationEditorData,
@@ -12,7 +16,9 @@ import type {
 } from "@dashild/core/server";
 
 import { AdminShell } from "../src/components/admin-shell.js";
+import { BytesField } from "../src/components/bytes-field.js";
 import { ColorField } from "../src/components/color-field.js";
+import { CustomWidgetSlot } from "../src/components/custom-widget-slot.js";
 import { DashboardHome } from "../src/components/dashboard-home.js";
 import {
   DashboardWidgets,
@@ -20,8 +26,12 @@ import {
 } from "../src/components/dashboard-widgets.js";
 import { FilterBar } from "../src/components/filter-bar.js";
 import { formatCell } from "../src/components/format-cell.js";
+import { NavMain } from "../src/components/nav-main.js";
+import { OrganizationSwitcher } from "../src/components/organization-switcher.js";
+import { PhoneField } from "../src/components/phone-field.js";
 import { RelationEditor } from "../src/components/relation-editor.js";
 import { RelationManager } from "../src/components/relation-manager.js";
+import { RelationMultiSelect } from "../src/components/relation-multi-select.js";
 import {
   renderControl,
   ResourceForm,
@@ -29,7 +39,11 @@ import {
 import { ResourceTable } from "../src/components/resource-table.js";
 import { RowActions } from "../src/components/row-actions.js";
 import { UrlField } from "../src/components/url-field.js";
+import { Button } from "../src/ui/button.js";
 import { Field, FieldError, FieldLabel } from "../src/ui/field.js";
+import { Input } from "../src/ui/input.js";
+import { SidebarProvider } from "../src/ui/sidebar.js";
+import { TooltipProvider } from "../src/ui/tooltip.js";
 import { WidgetChart } from "../src/components/widget-chart.js";
 import { WidgetPreferencesForm } from "../src/components/widget-preferences-form.js";
 import { ThemeScript } from "../src/theme-script.js";
@@ -190,6 +204,9 @@ test("AdminShell keeps header, navigation and a single main landmark with locali
   );
   assert.match(html, /<header[^>]*class="flex h-14/);
   assert.match(html, /<nav[^>]*aria-label="Navegación del panel"/);
+  assert.match(html, /<nav[^>]*aria-label="Migas de pan"/);
+  assert.match(html, /<span class="sr-only">Mostrar u ocultar barra lateral<\/span>/);
+  assert.doesNotMatch(html, /Toggle Sidebar/);
   assert.equal((html.match(/<main\b/g) ?? []).length, 1);
   assert.match(html, /<main[^>]*id="dashild-main-content"/);
   assert.match(html, /<a[^>]*href="#dashild-main-content"/);
@@ -388,6 +405,10 @@ test("widget preferences form labels every control and keeps localized feedback 
   assert.match(html, /name="order:sales"/);
   assert.match(html, /name="width:sales"/);
   assert.match(html, /name="hidden:sales"/);
+  assert.match(html, /<fieldset[^>]*>[\s\S]*<legend[^>]*>Ventas<\/legend>/);
+  assert.match(html, /aria-label="Orden: Ventas"/);
+  assert.match(html, /aria-label="Ancho: Ventas"/);
+  assert.match(html, /aria-label="Oculto: Ventas"/);
   assert.match(html, /<label[^>]*>[\s\S]*Orden[\s\S]*<input[^>]*name="order:sales"/);
   assert.match(html, /<label[^>]*>[\s\S]*Ancho[\s\S]*<select[^>]*name="width:sales"/);
   assert.match(html, /checked=""/);
@@ -418,7 +439,10 @@ test("filter bar localizes its form label and names every filter control", () =>
   assert.match(html, /<form[^>]*aria-label="Filtros"/);
   assert.match(html, /<label[^>]*for="filter-range"[^>]*>Rango<\/label>/);
   assert.match(html, /<input[^>]*id="filter-range"/);
+  assert.match(html, /<input[^>]*id="filter-range-to"/);
   assert.match(html, /<input[^>]*name="rangeTo"/);
+  assert.match(html, /aria-label="Rango Desde"/);
+  assert.match(html, /aria-label="Rango Hasta"/);
   assert.equal((html.match(/aria-label="Rango[^"]*"/g) ?? []).length, 2);
   assert.match(html, /<label[^>]*for="filter-status"[^>]*>Estado<\/label>/);
   assert.match(html, /<select[^>]*id="filter-status"[^>]*>/);
@@ -587,8 +611,11 @@ test("relation editor keeps a labelled section and localizes reorder and search 
   assert.match(html, /<section[^>]*aria-labelledby="relation-items"/);
   assert.match(html, /<h2[^>]*id="relation-items"[^>]*>Elementos<\/h2>/);
   assert.match(html, /<input[^>]*type="search"[^>]*aria-label="Buscar registros relacionados…"/);
-  assert.match(html, /aria-label="Subir"/);
-  assert.match(html, /aria-label="Bajar"/);
+  assert.match(html, /aria-label="Subir Pan"/);
+  assert.match(html, /aria-label="Bajar Pan"/);
+  assert.match(html, /aria-label="Subir Café"/);
+  assert.match(html, /aria-label="Editar Pan"/);
+  assert.match(html, /aria-label="Quitar Pan"/);
   assert.match(html, /<button[^>]*>Quitar<\/button>/);
   assert.match(html, /<h3[^>]*>Añadir relación<\/h3>/);
   assert.match(html, /<label[^>]*for="create-items-qty"[^>]*>Cantidad<\/label>/);
@@ -624,10 +651,11 @@ test("relation manager localizes action header, edit links and association contr
     />,
   );
   assert.match(html, /<h2[^>]*>Elementos<\/h2>/);
+  assert.match(html, /Relación uno a muchos\./);
   assert.match(html, /<span[^>]*class="sr-only"[^>]*>Acciones<\/span>/);
-  assert.match(html, /<a[^>]*href="\/admin\/items\/c1\/edit"[^>]*>Editar<\/a>/);
-  assert.match(html, /<button[^>]*>Desasociar<\/button>/);
-  assert.match(html, /<button[^>]*>Eliminar<\/button>/);
+  assert.match(html, /<a(?=[^>]*href="\/admin\/items\/c1\/edit")(?=[^>]*aria-label="Editar Pan")[^>]*>Editar<\/a>/);
+  assert.match(html, /<button[^>]*aria-label="Desasociar Pan"[^>]*>Desasociar<\/button>/);
+  assert.match(html, /<button[^>]*aria-label="Eliminar Pan"[^>]*>Eliminar<\/button>/);
   assert.match(html, /<select[^>]*aria-label="Seleccionar relacionado"/);
   assert.match(html, /<option value="c2">Té<\/option>/);
   assert.match(html, /<button[^>]*disabled=""[^>]*>\s*Asociar\s*<\/button>/);
@@ -920,4 +948,262 @@ test("resource form controls wire validation errors through aria-invalid and ari
   );
   assert.doesNotMatch(cleanHtml, /aria-invalid="/);
   assert.doesNotMatch(cleanHtml, /aria-describedby="/);
+});
+
+test("form primitives expose solid focus rings instead of half-alpha ones", () => {
+  const button = renderToStaticMarkup(<Button>Guardar</Button>);
+  assert.match(button, /focus-visible:ring-ring(?:\s|")/);
+  assert.doesNotMatch(button, /focus-visible:ring-ring\/50/);
+  const destructive = renderToStaticMarkup(
+    <Button variant="destructive">Eliminar</Button>,
+  );
+  assert.match(destructive, /focus-visible:ring-destructive(?:\s|")/);
+  assert.doesNotMatch(destructive, /focus-visible:ring-destructive\/20/);
+  const input = renderToStaticMarkup(<Input aria-label="Nombre" />);
+  assert.match(input, /focus-visible:ring-ring(?:\s|")/);
+  assert.doesNotMatch(input, /ring-ring\/50/);
+});
+
+test("field compound controls localize their labels and empty states", () => {
+  const multi = renderToStaticMarkup(
+    <RelationMultiSelect
+      id="owners"
+      value={[]}
+      onChange={() => {}}
+      options={[]}
+      locale="es"
+    />,
+  );
+  assert.match(multi, /aria-label="Selección múltiple"/);
+  assert.match(multi, /Sin opciones disponibles\./);
+
+  const fallback = renderToStaticMarkup(
+    <RelationMultiSelect
+      id="owners"
+      value={[]}
+      onChange={() => {}}
+      options={[]}
+      locale="fr"
+    />,
+  );
+  assert.match(fallback, /aria-label="Multiple selection"/);
+  assert.match(fallback, /No options available\./);
+
+  const widget = renderToStaticMarkup(
+    <CustomWidgetSlot component="missing" data={{}} locale="es" />,
+  );
+  assert.match(widget, /Widget no registrado: missing/);
+});
+
+test("bytes and phone fields localize status text and placeholders", () => {
+  const bytes = renderToStaticMarkup(
+    <BytesField
+      id="file"
+      value={Buffer.from("hola").toString("base64")}
+      onChange={() => {}}
+      onBlur={() => {}}
+      locale="es"
+    />,
+  );
+  assert.match(bytes, /Archivo actual: \d+ B/);
+  assert.match(bytes, />Quitar</);
+
+  const emptyBytes = renderToStaticMarkup(
+    <BytesField
+      id="file"
+      value=""
+      onChange={() => {}}
+      onBlur={() => {}}
+      locale="en"
+    />,
+  );
+  assert.match(emptyBytes, /No file\./);
+
+  const phoneField: FieldDefinition = {
+    field: "phone",
+    type: "phone",
+    label: { en: "Phone", es: "Teléfono" },
+  };
+  const phoneEs = renderToStaticMarkup(
+    <PhoneField
+      id="phone"
+      field={phoneField}
+      value=""
+      onChange={() => {}}
+      onBlur={() => {}}
+      options={[{ value: "ES", label: "España" }]}
+      locale="es"
+    />,
+  );
+  assert.match(phoneEs, /placeholder="612 34 56 78"/);
+
+  const phoneEn = renderToStaticMarkup(
+    <PhoneField
+      id="phone"
+      field={phoneField}
+      value=""
+      onChange={() => {}}
+      onBlur={() => {}}
+      options={[{ value: "US", label: "United States" }]}
+      locale="en"
+    />,
+  );
+  assert.match(phoneEn, /placeholder="555 123 4567"/);
+});
+
+test("relation manager localizes many-to-many and empty relation states", () => {
+  const data: RelationManagerData[] = [
+    {
+      field: "tags",
+      label: "Etiquetas",
+      kind: "m2m",
+      childSlug: "tags",
+      columns: [{ field: "name", label: { en: "Name", es: "Nombre" } }],
+      rows: [],
+      canAssociate: false,
+      canDissociate: false,
+      canDelete: false,
+      candidates: [],
+    },
+  ];
+  const html = renderWithRouter(
+    <RelationManager
+      data={data}
+      parentSlug="orders"
+      parentId="o1"
+      basePath="/admin"
+      locale="es"
+      runAction={async () => ({ ok: true })}
+    />,
+  );
+  assert.match(html, /Relación muchos a muchos\./);
+  assert.match(html, /No hay registros relacionados\./);
+  assert.match(html, />Crear relacionado</);
+});
+
+test("dashboard home resource links include the resource name", () => {
+  const resource = {
+    model: "Order",
+    navigation: {
+      slug: "orders",
+      label: { en: "Orders", es: "Pedidos" },
+    },
+  } as unknown as ResourceDefinition;
+  const html = renderToStaticMarkup(
+    <DashboardHome resources={[resource]} path="/admin" locale="es" />,
+  );
+  assert.match(html, />Pedidos</);
+  assert.match(html, /<a[^>]*aria-label="Abrir Pedidos"[^>]*>Abrir<\/a>/);
+});
+
+test("row actions and resource rows include the record name in the actions label", () => {
+  const actions = [
+    { name: "view", label: { en: "View", es: "Ver" } },
+    { name: "edit", label: { en: "Edit", es: "Editar" } },
+    { name: "delete", label: { en: "Delete", es: "Eliminar" } },
+  ];
+  const direct = renderWithRouter(
+    <RowActions
+      slug="orders"
+      id="1"
+      rowLabel="A-1"
+      actions={actions}
+      viewHref="/admin/orders/1"
+      editHref="/admin/orders/1/edit"
+      deleteAction={async () => ({ ok: true })}
+      runAction={async () => ({ ok: true })}
+      locale="es"
+    />,
+  );
+  assert.match(direct, /aria-label="Acciones para A-1"/);
+
+  const resource = {
+    model: "Order",
+    navigation: {
+      slug: "orders",
+      label: { en: "Orders", es: "Pedidos" },
+    },
+    table: {
+      columns: [{ field: "number", label: { en: "Number", es: "Número" } }],
+    },
+    form: { fields: [] },
+  } as unknown as ResourceDefinition;
+  const table = renderWithRouter(
+    <ResourceTable
+      resource={resource}
+      rows={[{ id: "1", number: "A-1" }]}
+      total={1}
+      params={baseParams}
+      basePath="/admin/orders"
+      locale="es"
+      deleteAction={async () => ({ ok: true })}
+      runAction={async () => ({ ok: true })}
+    />,
+  );
+  assert.match(table, /aria-label="Acciones para A-1"/);
+});
+
+test("navigation labels each resource list and marks the current page", () => {
+  const groups = [
+    {
+      label: "General",
+      resources: [
+        { label: "Panel", url: "/admin", kind: "dashboard" as const },
+        { label: "Pedidos", url: "/admin/orders", kind: "resource" as const },
+        { label: "Ajustes", url: "/admin/settings", kind: "page" as const },
+      ],
+    },
+  ];
+  const renderNav = (pathname: string) =>
+    renderToStaticMarkup(
+      <PathnameContext.Provider value={pathname}>
+        <TooltipProvider>
+          <SidebarProvider>
+            <NavMain groups={groups} locale="es" />
+          </SidebarProvider>
+        </TooltipProvider>
+      </PathnameContext.Provider>,
+    );
+
+  const orders = renderNav("/admin/orders");
+  assert.match(orders, /aria-label="Listado de Pedidos"/);
+  assert.match(
+    orders,
+    /<a(?=[^>]*href="\/admin\/orders")(?=[^>]*aria-label="Listado de Pedidos")(?=[^>]*aria-current="page")[^>]*>/,
+  );
+  assert.doesNotMatch(
+    orders,
+    /<a(?=[^>]*href="\/admin\/orders")(?=[^>]*aria-label="Listado de Pedidos")(?![^>]*aria-current)[^>]*>/,
+  );
+
+  const settings = renderNav("/admin/settings");
+  assert.match(
+    settings,
+    /<a(?=[^>]*href="\/admin\/settings")(?=[^>]*aria-current="page")[^>]*>/,
+  );
+
+  const dashboard = renderNav("/admin");
+  assert.match(
+    dashboard,
+    /<a(?=[^>]*href="\/admin")(?=[^>]*aria-current="page")[^>]*>/,
+  );
+});
+
+test("organization switcher exposes the active organization in its trigger", () => {
+  const html = renderToStaticMarkup(
+    <SidebarProvider>
+      <OrganizationSwitcher
+        organizations={[
+          { id: "o1", name: "Acme" },
+          { id: "o2", name: "Beta" },
+        ]}
+        activeId="o2"
+        title="Panel"
+        switchOrganization={async () => {}}
+        locale="es"
+      />
+    </SidebarProvider>,
+  );
+  assert.match(html, /<button[^>]*aria-haspopup="menu"[^>]*>[\s\S]*Beta[\s\S]*<\/button>/);
+  assert.match(html, /data-slot="dropdown-menu-trigger"/);
 });

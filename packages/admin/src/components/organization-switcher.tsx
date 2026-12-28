@@ -96,29 +96,38 @@ export function OrganizationSwitcher({
                   {translate(locale, "shell.noOrganizations")}
                 </DropdownMenuItem>
               ) : (
-                organizations.map((organization) => (
-                  <DropdownMenuItem key={organization.id} asChild>
-                    <form action={switchOrganization}>
-                      <input
-                        type="hidden"
-                        name="organizationId"
-                        value={organization.id}
-                      />
-                      {nextPath ? (
-                        <input type="hidden" name="next" value={nextPath} />
-                      ) : null}
-                      <button
-                        type="submit"
-                        className="flex w-full cursor-pointer items-center gap-2"
-                      >
-                        <span className="truncate">{organization.name}</span>
-                        {organization.id === activeId ? (
-                          <Check className="ml-auto" />
+                organizations.map((organization) => {
+                  const selected = organization.id === activeId;
+                  return (
+                    <DropdownMenuItem key={organization.id} asChild>
+                      <form action={switchOrganization}>
+                        <input
+                          type="hidden"
+                          name="organizationId"
+                          value={organization.id}
+                        />
+                        {nextPath ? (
+                          <input type="hidden" name="next" value={nextPath} />
                         ) : null}
-                      </button>
-                    </form>
-                  </DropdownMenuItem>
-                ))
+                        <button
+                          type="submit"
+                          className="flex w-full cursor-pointer items-center gap-2"
+                          aria-current={selected ? "true" : undefined}
+                        >
+                          <span className="truncate">{organization.name}</span>
+                          {selected ? (
+                            <>
+                              <span className="sr-only">
+                                {translate(locale, "shell.selected")}
+                              </span>
+                              <Check className="ml-auto" aria-hidden="true" />
+                            </>
+                          ) : null}
+                        </button>
+                      </form>
+                    </DropdownMenuItem>
+                  );
+                })
               )}
             </DropdownMenuGroup>
           </DropdownMenuContent>

@@ -1,7 +1,7 @@
 # Dashild — TODO operativo
 
 **Actualizado:** 28 de diciembre de 2026
-**Versión base verificada:** `0.1.0-alpha.29` preparada en árbol de trabajo (pendiente de publicar)
+**Versión base verificada:** `0.1.0-alpha.29` publicada en el canal `alpha`; `0.1.0-beta.1` en preparación/validación en la rama `release/0.1.0-beta.1` (no publicada)
 **Fuente de verdad:** `vision.md` (producto), `Architecture.md` (técnico), `spike.md` (validación), `ROADMAP.md` (plan consolidado de auditoría BookingCore 1.0).
 Este archivo conserva el historial verificado y las deudas operativas; `ROADMAP.md` define las entregas nuevas DSH-A a DSH-E, tareas, dependencias y criterios de aceptación.
 
@@ -18,9 +18,11 @@ Este archivo conserva el historial verificado y las deudas operativas; `ROADMAP.
 
 **Fase de estabilización aprobada tras la auditoría del 28/12/2026.** DSH-A..E siguen completas, pero `0.1.0-alpha.28` quedó rechazada como base de beta (scaffold que no compila, CI rojo, `tar` vulnerable) y se decidió una secuencia `0.1.0-alpha.29` (corrección) → `0.1.0-beta.1` → `beta.N` si hace falta → `0.1.0-rc.1` → `0.1.0` estable (semver `0.x`, aprobación expresa de Daljomar).
 
-- R3-09: `latest` permanece temporalmente en `0.1.0-alpha.28`; advertir a consumidores en README/docs/CHANGELOG y no promocionar `alpha.29` hasta CI completa y smoke de instalación desde npm.
-- `0.1.0-alpha.29` está preparada en el árbol de trabajo (tipos/scaffolder, tar/seguridad, pipeline de publicación, smokes desde npm, avisos y política). Pendiente: commit definitivo, CI verde, tag `v0.1.0-alpha.29`, publicación por workflow y smoke post-publicación; después promoción de canal separada.
+- R3-09: `latest` permanece temporalmente en `0.1.0-alpha.28`; advertir a consumidores en README/docs/CHANGELOG. La excepción solo se retira con autorización de Daljomar.
+- `0.1.0-alpha.29` quedó publicada en el canal `alpha` (2026-12-28) tras CI verde, verificación de artefactos y smoke de instalación limpia desde npm; no se promociona a `latest`.
+- `0.1.0-beta.1` está **en preparación/validación, no publicada**, en la rama `release/0.1.0-beta.1` (bump en manifiestos y `CHANGELOG.md`/docs marcados como "en preparación"). Pendientes antes de publicar: correcciones de accesibilidad A1, A4 y A5 (A2/A3 ya corregidos en el árbol), validación E2E/axe con Francisco, cierre de matriz de pruebas/evidencia conjunta con BookingCore, commit definitivo y CI completa en verde sobre ese commit; después publicación por workflow con staging, smoke de instalación limpia desde npm con versión exacta y **promoción separada** al canal `beta`. No se afirma publicación hasta completar esos pasos.
 - Oleada 2 para `beta.1`: integración real con bases de datos, E2E/axe de interacción, compatibilidad de tipos/exportaciones y validación conjunta con BookingCore. No hay funcionalidades nuevas en el alcance.
+- Deuda diferida post-beta.1: A6–A12 (accesibilidad P2) y R1–R8 (rendimiento P2/P3) documentados en `internal/ROADMAP.md` §12 y en §9.1 de este archivo. No bloquean beta.1 ni se implementan en esta oleada; los R* no se optimizan sin medición/perfilado previo que justifique el cambio.
 
 Las deudas no bloqueantes existentes (dominio propio, deploy automático de Vercel bloqueado por la GitHub App, Astro 7 por AVX2, catálogos adicionales de idioma, **Dashild Pro**) permanecen fuera del gate de BookingCore 1.0. El procedimiento de release está en `internal/Releasing.md`; el triaje de seguridad en `internal/reunion3/seguridad-alpha29.md` y la matriz de pruebas en `internal/reunion3/matriz-pruebas-queta.md`.
 
@@ -285,6 +287,31 @@ Ordenadas por cuándo duelen:
 - [x] **Desplegar el sitio.** `https://dashild.vercel.app` (EN y `/es`), despliegue manual desde la raíz con `vercel --prod` (Root Directory: `docs`).
 - [ ] **Dominio propio.** Comprar/configurar el dominio y apuntar `SITE_URL`; el deploy automático en Vercel sigue bloqueado por la GitHub App.
 - [ ] **Astro 7 / Rolldown.** Astro 6 se queda por la CPU sin AVX2; revisar cuando el hardware cambie.
+
+### 9.1 Deuda planificada post-beta.1 — accesibilidad y rendimiento (A6–A12, R1–R8)
+
+**Referencia detallada:** `internal/ROADMAP.md` §12 (descripción, criterio de validación/prueba y condición de medición por ID). **Origen:** `internal/reunion3/accesibilidad-rendimiento-beta1.md`. **No bloquea `0.1.0-beta.1`; no se implementa en la oleada actual.** A2 y A3 ya están corregidos; A1, A4 y A5 siguen en curso para beta.1. A13 (P3, puntos menores) permanece en el informe para triaje conjunto.
+
+Accesibilidad (A6–A12, P2):
+
+- [ ] **A6** — caption, `scope` y `aria-sort` en `DataTable` y `RelationManager`. Validación: tests SSR/axe/E2E.
+- [ ] **A7** — confirmaciones con `AlertDialog` en relaciones y `aria-expanded`/`aria-controls` con foco en edición inline. Validación: test de componente/E2E.
+- [ ] **A8** — `prefers-reduced-motion` en plantilla y primitivas. Validación: E2E con CSS computado/movimiento reducido.
+- [ ] **A9** — etiquetas de controles compuestos (`RelationMultiSelect`, `PhoneField`, `ColorField`, `FilterBar`, búsqueda). Validación: tests SSR/axe/E2E.
+- [ ] **A10** — `lang` del documento sigue al locale del panel. Validación: test/E2E con locale distinto y lector/axe.
+- [ ] **A11** — objetivos táctiles ≥44 px en móvil 320–430 px. Validación: Playwright 320–430 px + axe (coordinar con Francisco).
+- [ ] **A12** — contraste/diferenciación de series de gráficos (`--chart-1..5`). Validación: contraste con axe/DevTools y test de tokens, manteniendo resumen y tabla.
+
+Rendimiento (R1–R4 P2, R5 P2/P3, R6–R8 P3). **Condición común: no optimizar sin medición/perfilado previo y comparación antes/después; sin acción para beta.1.**
+
+- [ ] **R1** — formateadores `Intl` por celda y render. Validación: benchmark/React Profiler a 25/100 filas.
+- [ ] **R2** — render duplicado móvil/escritorio en `ResourceTable`/`TableWidgetTable`. Validación: medición de render/DOM con 25/100 filas.
+- [ ] **R3** — carga secuencial de widgets y relaciones en servidor. Validación: perfilado real contra PostgreSQL (latencia/consultas/N+1) y prueba de concurrencia.
+- [ ] **R4** — temporizador y `router.refresh()` por widget. Validación: medición de INP/refrescos con varios widgets.
+- [ ] **R5** — columnas/configuración TanStack recreadas en cada render. Validación: React Profiler/render count antes/después.
+- [ ] **R6** — contextos con valor nuevo en cada render. Validación: React Profiler de consumidores y test de estabilidad.
+- [ ] **R7** — bundle de `recharts` y render cliente de gráficos. Validación: bundle analyzer de la ruta dashboard antes/después.
+- [ ] **R8** — micro-costes varios (`panel-theme`, copias de widgets, navegación por request, `ColorField`). Validación: perfilado puntual por separado antes de tocar cada punto.
 
 ---
 

@@ -242,26 +242,35 @@ export function DashboardHome({
             <h2 className="text-sm font-medium">{resourcesTitle}</h2>
           ) : null}
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {resources.map((resource) => (
-              <Card key={resource.navigation.slug}>
-                <CardHeader>
-                  <CardTitle>{resolveLocalized(resource.navigation.label, locale)}</CardTitle>
-                  {showModel ? (
-                    <CardDescription>
-                      {translate(locale, "shell.model")}{" "}
-                      <code>{resource.model}</code>
-                    </CardDescription>
-                  ) : null}
-                </CardHeader>
-                <CardContent>
-                  <Button asChild size="sm">
-                    <Link href={`${path}/${resource.navigation.slug}`}>
-                      {translate(locale, "shell.open")}
-                    </Link>
-                  </Button>
-                </CardContent>
-              </Card>
-            ))}
+            {resources.map((resource) => {
+              const resourceLabel = resolveLocalized(
+                resource.navigation.label,
+                locale,
+              );
+              return (
+                <Card key={resource.navigation.slug}>
+                  <CardHeader>
+                    <CardTitle>{resourceLabel}</CardTitle>
+                    {showModel ? (
+                      <CardDescription>
+                        {translate(locale, "shell.model")}{" "}
+                        <code>{resource.model}</code>
+                      </CardDescription>
+                    ) : null}
+                  </CardHeader>
+                  <CardContent>
+                    <Button asChild size="sm">
+                      <Link
+                        href={`${path}/${resource.navigation.slug}`}
+                        aria-label={`${translate(locale, "shell.open")} ${resourceLabel}`}
+                      >
+                        {translate(locale, "shell.open")}
+                      </Link>
+                    </Button>
+                  </CardContent>
+                </Card>
+              );
+            })}
           </div>
         </section>
       ) : null}

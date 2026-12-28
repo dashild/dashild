@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 
-import type { Locale } from "@dashild/core";
+import { translate, type Locale } from "@dashild/core";
 
 import { Button } from "../ui/button.js";
 import { Input } from "../ui/input.js";
@@ -16,7 +16,7 @@ function base64Size(value: string): number | null {
 }
 
 function formatSize(bytes: number | null, locale?: Locale): string {
-  if (bytes === null) return locale === "es" ? "Valor inválido" : "Invalid value";
+  if (bytes === null) return translate(locale, "field.invalidFile");
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
@@ -64,12 +64,10 @@ export function BytesField({
       <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
         <span>
           {current
-            ? locale === "es"
-              ? `Archivo actual: ${formatSize(size, locale)}`
-              : `Current file: ${formatSize(size, locale)}`
-            : locale === "es"
-              ? "Sin archivo."
-              : "No file."}
+            ? translate(locale, "field.currentFile", {
+                size: formatSize(size, locale),
+              })
+            : translate(locale, "field.noFile")}
         </span>
         {current ? (
           <Button
@@ -81,7 +79,7 @@ export function BytesField({
               if (input.current) input.current.value = "";
             }}
           >
-            {locale === "es" ? "Quitar" : "Remove"}
+            {translate(locale, "field.removeFile")}
           </Button>
         ) : null}
       </div>

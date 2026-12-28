@@ -86,14 +86,15 @@ export function WidgetPreferencesForm({
           const order = preferences?.order?.indexOf(widget.id) ?? -1;
           const hidden = preferences?.hidden?.includes(widget.id) ?? false;
           const width = preferences?.widths?.[widget.id] ?? widget.width;
+          const widgetLabel = widget.title ?? widget.id;
           return (
-            <div
+            <fieldset
               key={widget.id}
               className="flex flex-wrap items-end gap-3 border-t pt-3 first:border-t-0 first:pt-0"
             >
-              <p className="min-w-40 flex-1 text-sm font-medium">
-                {widget.title ?? widget.id}
-              </p>
+              <legend className="min-w-40 flex-1 text-sm font-medium">
+                {widgetLabel}
+              </legend>
               <label className="flex flex-col gap-1 text-xs text-muted-foreground">
                 {translate(locale, "widget.order")}
                 <Input
@@ -102,6 +103,7 @@ export function WidgetPreferencesForm({
                   defaultValue={order >= 0 ? order : index}
                   disabled={pending}
                   className="h-9 w-20"
+                  aria-label={`${translate(locale, "widget.order")}: ${widgetLabel}`}
                 />
               </label>
               <label className="flex flex-col gap-1 text-xs text-muted-foreground">
@@ -111,6 +113,7 @@ export function WidgetPreferencesForm({
                   defaultValue={width}
                   disabled={pending}
                   className="h-9 rounded-md border border-input bg-transparent px-2 text-sm"
+                  aria-label={`${translate(locale, "widget.width")}: ${widgetLabel}`}
                 >
                   {["full", "half", "third", "two-thirds"].map((option) => (
                     <option key={option} value={option}>
@@ -125,10 +128,11 @@ export function WidgetPreferencesForm({
                   name={`hidden:${widget.id}`}
                   defaultChecked={hidden}
                   disabled={pending}
+                  aria-label={`${translate(locale, "widget.hidden")}: ${widgetLabel}`}
                 />
                 {translate(locale, "widget.hidden")}
               </label>
-            </div>
+            </fieldset>
           );
         })}
         {feedback ? (

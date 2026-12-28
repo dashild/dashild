@@ -78,7 +78,10 @@ export function NavMain({ groups, locale }: NavMainProps) {
                       tooltip={resource.label}
                       className="data-[active=true]:bg-sidebar-primary! data-[active=true]:text-sidebar-primary-foreground! data-[active=true]:hover:bg-sidebar-primary/90! data-[active=true]:hover:text-sidebar-primary-foreground!"
                     >
-                      <Link href={resource.url}>
+                      <Link
+                        href={resource.url}
+                        aria-current={isActive ? "page" : undefined}
+                      >
                         <Icon />
                         <span>{resource.label}</span>
                       </Link>
@@ -100,7 +103,10 @@ export function NavMain({ groups, locale }: NavMainProps) {
                       tooltip={resource.label}
                       className="data-[active=true]:bg-sidebar-primary! data-[active=true]:text-sidebar-primary-foreground! data-[active=true]:hover:bg-sidebar-primary/90! data-[active=true]:hover:text-sidebar-primary-foreground!"
                     >
-                      <Link href={resource.url}>
+                      <Link
+                        href={resource.url}
+                        aria-current={isActive ? "page" : undefined}
+                      >
                         <Icon />
                         <span>{resource.label}</span>
                       </Link>
@@ -135,7 +141,13 @@ export function NavMain({ groups, locale }: NavMainProps) {
                             isActive={isActive}
                             className="data-[active=true]:bg-sidebar-primary/10! data-[active=true]:text-sidebar-primary! data-[active=true]:font-medium!"
                           >
-                            <Link href={resource.url}>
+                            <Link
+                              href={resource.url}
+                              aria-label={translate(locale, "shell.listFor", {
+                                label: resource.label,
+                              })}
+                              aria-current={isActive ? "page" : undefined}
+                            >
                               <span>{translate(locale, "shell.list")}</span>
                             </Link>
                           </SidebarMenuSubButton>

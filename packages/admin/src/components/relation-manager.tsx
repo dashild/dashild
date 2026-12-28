@@ -27,6 +27,7 @@ import {
 import type { SaveResult } from "../types.js";
 
 import { CellValue } from "./cell-value.js";
+import { rowLabelFor } from "./row-label.js";
 
 interface RelationManagerProps {
   data: RelationManagerData[];
@@ -89,6 +90,14 @@ export function RelationManager({
         const detachOperation =
           relation.kind === "m2m" ? "detach" : "dissociate";
         const selectedId = selected[relation.field] ?? "";
+        const detachLabel =
+          relation.kind === "m2m"
+            ? translate(locale, "relation.detach")
+            : translate(locale, "relation.dissociate");
+        const attachLabel =
+          relation.kind === "m2m"
+            ? translate(locale, "relation.attach")
+            : translate(locale, "relation.associate");
 
         return (
           <section key={relation.field} className="flex flex-col gap-3">
@@ -98,20 +107,14 @@ export function RelationManager({
               </h2>
               <p className="text-sm text-muted-foreground">
                 {relation.kind === "m2m"
-                  ? locale === "es"
-                    ? "Relación muchos a muchos."
-                    : "Many-to-many relation."
-                  : locale === "es"
-                    ? "Relación uno a muchos."
-                    : "One-to-many relation."}
+                  ? translate(locale, "relation.kindManyToMany")
+                  : translate(locale, "relation.kindOneToMany")}
               </p>
             </div>
 
             {relation.rows.length === 0 ? (
               <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-                {locale === "es"
-                  ? "No hay registros relacionados."
-                  : "No related records."}
+                {translate(locale, "relation.empty")}
               </p>
             ) : (
               <div className="overflow-hidden rounded-xl border">
@@ -133,6 +136,7 @@ export function RelationManager({
                   <TableBody>
                     {relation.rows.map((row) => {
                       const id = String(row.id);
+                      const rowLabel = rowLabelFor(row, relation.columns) || id;
                       return (
                         <TableRow key={id}>
                           {relation.columns.map((column) => (
@@ -150,6 +154,7 @@ export function RelationManager({
                               <Button asChild variant="ghost" size="sm">
                                 <Link
                                   href={`${basePath}/${relation.childSlug}/${id}/edit`}
+                                  aria-label={`${translate(locale, "action.edit")} ${rowLabel}`}
                                 >
                                   {translate(locale, "action.edit")}
                                 </Link>
@@ -160,17 +165,12 @@ export function RelationManager({
                                   variant="outline"
                                   size="sm"
                                   disabled={pending}
+                                  aria-label={`${detachLabel} ${rowLabel}`}
                                   onClick={() =>
                                     execute(relation, detachOperation, id)
                                   }
                                 >
-                                  {relation.kind === "m2m"
-                                    ? locale === "es"
-                                      ? "Desvincular"
-                                      : "Detach"
-                                    : locale === "es"
-                                      ? "Desasociar"
-                                      : "Dissociate"}
+                                  {detachLabel}
                                 </Button>
                               ) : null}
                               {relation.canDelete ? (
@@ -179,6 +179,7 @@ export function RelationManager({
                                   variant="destructive"
                                   size="sm"
                                   disabled={pending}
+                                  aria-label={`${translate(locale, "action.delete")} ${rowLabel}`}
                                   onClick={() => execute(relation, "delete", id)}
                                 >
                                   {translate(locale, "action.delete")}
@@ -197,7 +198,7 @@ export function RelationManager({
             <div className="flex flex-wrap items-center gap-2">
               <Button asChild variant="outline" size="sm">
                 <Link href={`${basePath}/${relation.childSlug}/create`}>
-                  {locale === "es" ? "Crear relacionado" : "Create related"}
+                  {translate(locale, "relation.createRelated")}
                 </Link>
               </Button>
 
@@ -212,12 +213,10 @@ export function RelationManager({
                         [relation.field]: event.target.value,
                       }))
                     }
-                    aria-label={
-                      locale === "es" ? "Seleccionar relacionado" : "Select related"
-                    }
+                    aria-label={translate(locale, "relation.selectRelated")}
                   >
                     <option value="">
-                      {locale === "es" ? "Selecciona…" : "Select…"}
+                      {translate(locale, "relation.selectPlaceholder")}
                     </option>
                     {relation.candidates.map((option) => (
                       <option key={option.value} value={option.value}>
@@ -233,13 +232,7 @@ export function RelationManager({
                       selectedId && execute(relation, operation, selectedId)
                     }
                   >
-                    {relation.kind === "m2m"
-                      ? locale === "es"
-                        ? "Vincular"
-                        : "Attach"
-                      : locale === "es"
-                        ? "Asociar"
-                        : "Associate"}
+                    {attachLabel}
                   </Button>
                 </>
               ) : null}

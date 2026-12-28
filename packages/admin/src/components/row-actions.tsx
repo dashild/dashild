@@ -50,6 +50,8 @@ interface RowActionsProps {
   actionOptions?: Record<string, Record<string, FormOption[]>>;
   /** Larger targets and menu rows for mobile card lists. */
   touch?: boolean;
+  /** Visible row label used to disambiguate the trigger's accessible name. */
+  rowLabel?: string;
 }
 
 type Pending =
@@ -77,6 +79,7 @@ export function RowActions({
   locale,
   actionOptions,
   touch = false,
+  rowLabel,
 }: RowActionsProps) {
   const router = useRouter();
   const icons = useIcons();
@@ -84,6 +87,11 @@ export function RowActions({
   const [pending, startTransition] = useTransition();
 
   if (actions.length === 0) return null;
+
+  const targetLabel = rowLabel?.trim();
+  const actionsLabel = targetLabel
+    ? translate(locale, "shell.actionsFor", { label: targetLabel })
+    : translate(locale, "shell.actions");
 
   function execute(
     target: Pending,
@@ -152,6 +160,7 @@ export function RowActions({
             variant="ghost"
             size="icon"
             className={touch ? "size-11" : undefined}
+            aria-label={actionsLabel}
           >
             <MoreHorizontal />
             <span className="sr-only">{translate(locale, "shell.actions")}</span>

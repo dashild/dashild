@@ -5,15 +5,15 @@ and an optional starter, ready for `dev`.
 
 > **`0.1.0-beta.1` is in preparation and validation.** Once it passes the
 > release gates and is published in the `beta` channel, use `@beta` or pin
-> `0.1.0-beta.1`. Until then `@alpha` resolves to `0.1.0-beta.1`. `latest`
-> still points temporarily to `0.1.0-beta.1`, which has known defects; do not
+> `0.1.0-beta.1`. Until then `@alpha` resolves to `0.1.0-alpha.29`. `latest`
+> still points temporarily to `0.1.0-alpha.28`, which has known defects; do not
 > use it for new projects.
 
 ```bash
 # once 0.1.0-beta.1 is published in the beta channel
 pnpm create dashild@beta my-app
 
-# currently published prerelease (0.1.0-beta.1)
+# currently published prerelease (0.1.0-alpha.29)
 pnpm create dashild@alpha my-app
 # or, without installing:
 npx create-dashild@alpha my-app

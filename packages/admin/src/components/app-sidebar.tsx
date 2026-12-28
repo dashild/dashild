@@ -64,7 +64,12 @@ export function AppSidebar({
   );
 
   return (
-    <Sidebar collapsible={collapsible}>
+    <Sidebar
+      collapsible={collapsible}
+      mobileTitle={translate(locale, "shell.sidebar")}
+      mobileDescription={translate(locale, "shell.sidebarDescription")}
+      closeLabel={translate(locale, "shell.close")}
+    >
       <nav
         aria-label={translate(locale, "shell.navigation")}
         className="flex size-full min-h-0 flex-1 flex-col"
@@ -108,7 +113,10 @@ export function AppSidebar({
         />
         </SidebarFooter>
       </nav>
-      <SidebarRail />
+      <SidebarRail
+        aria-label={translate(locale, "shell.toggleSidebar")}
+        title={translate(locale, "shell.toggleSidebar")}
+      />
     </Sidebar>
   );
 }
