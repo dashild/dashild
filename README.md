@@ -26,28 +26,31 @@ isolation) does not live there: the server enforces it.
 `alpha` releases.
 
 > [!WARNING]
-> **Known defects in `0.1.0-alpha.28`.** Projects generated with
+> **`0.1.0-alpha.28` has known defects.** Projects generated with
 > `create-dashild@0.1.0-alpha.28` fail to compile because of a type regression
-> in `AdminPage`/`WidgetPreferencesAdapter`, and `create-dashild` has a known
-> vulnerable dependency. New installs with this version are not recommended; a
-> corrective `0.1.0-alpha.29` is in preparation. The `latest` dist-tag points to
-> `0.1.0-alpha.28` only temporarily, until `alpha.29` passes the release gates;
-> do not use it in production.
+> in `AdminPage`/`WidgetPreferencesAdapter`, and `create-dashild` includes a
+> vulnerable `tar` dependency. New installs with `alpha.28` are not recommended.
+> The corrective `0.1.0-alpha.29` is published in the npm `alpha` channel and
+> passed CI and the clean npm install smoke test. The `latest` dist-tag still
+> points to `0.1.0-alpha.28` temporarily; install `0.1.0-alpha.29` explicitly
+> (`@alpha` resolves to it) until `latest` is updated. Do not use `alpha.28` in
+> production.
 
 ## Create an app
 
-> `latest` currently resolves to `0.1.0-alpha.28`, which has the known defects
-> above; wait for `0.1.0-alpha.29` before scaffolding a new app.
+> `latest` still resolves to `0.1.0-alpha.28`; use the corrective prerelease
+> explicitly while Dashild is pre-stable (`@alpha` resolves to
+> `0.1.0-alpha.29`):
 
 ```bash
-pnpm create dashild@latest my-app
+pnpm create dashild@alpha my-app
 ```
 
 It asks for the starter (`basic` or `demo`), authentication, database, and
 whether to migrate and seed. For CI it accepts flags and `--yes`:
 
 ```bash
-npx create-dashild@latest my-app \
+npx create-dashild@alpha my-app \
   --template demo \
   --database postgresql \
   --database-url "$DATABASE_URL" \
@@ -84,9 +87,9 @@ Manual installs use the `alpha` prerelease tag while Dashild is pre-stable;
 `latest` is reserved for stable releases (apart from the temporary
 `0.1.0-alpha.28` exception above).
 
-> **Do not start a new install on `0.1.0-alpha.28`.** The `@alpha` tag currently
-> resolves to it. Wait for `0.1.0-alpha.29` or pin an exact version you have
-> verified; replace `@alpha` with `0.1.0-alpha.29` once it is published.
+> **Do not start a new install on `0.1.0-alpha.28`.** The `@alpha` tag resolves
+> to the corrective `0.1.0-alpha.29`; pin the exact version `0.1.0-alpha.29` if
+> you want a reproducible install.
 
 ```bash
 pnpm add @dashild/core@alpha @dashild/admin@alpha @dashild/prisma@alpha

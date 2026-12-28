@@ -20,7 +20,7 @@ description: Bundled starters and the template.json format.
   another organization; password `dashild123`).
 
 ```bash
-pnpm create dashild@latest my-app --template demo
+pnpm create dashild@alpha my-app --template demo
 ```
 
 Here, `--template demo` chooses the seeded demo starter, `my-app` names the new
@@ -30,9 +30,9 @@ lets the generator ask which starter to use.
 A starter can also be a local folder or come from GitHub:
 
 ```bash
-npx create-dashild@latest my-app --template ./starters/crm
-npx create-dashild@latest my-app --template local:../starters/crm
-npx create-dashild@latest my-app --template github:acme/dashild-crm#main
+npx create-dashild@alpha my-app --template ./starters/crm
+npx create-dashild@alpha my-app --template local:../starters/crm
+npx create-dashild@alpha my-app --template github:acme/dashild-crm#main
 ```
 
 npm templates are not supported in the current alpha. The `--template` value
@@ -104,6 +104,8 @@ packages in a template.
 
 `create-dashild` is published with both `latest` and `alpha`. `latest` is
 reserved for stable releases; it currently points to `0.1.0-alpha.28` only as a
-temporary exception, and that version has known defects. See
+temporary exception, and that version has known defects. The corrective
+`0.1.0-alpha.29` is published in the `alpha` channel; use `@alpha` or pin the
+exact version until `latest` is updated. See
 [Upgrading](/getting-started/upgrading/) for the versioning policy before
 installing a new project.

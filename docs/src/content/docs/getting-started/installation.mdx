@@ -6,12 +6,13 @@ description: Create a new Dashild app or add the panel to an existing Next.js pr
 :::caution[Known defects in 0.1.0-alpha.28]
 `0.1.0-alpha.28` has known defects: projects generated with
 `create-dashild@0.1.0-alpha.28` fail to compile because of a type regression in
-`AdminPage`/`WidgetPreferencesAdapter`, and `create-dashild` has a known
-vulnerable dependency. New installs with this version are not recommended; a
-corrective `0.1.0-alpha.29` is in preparation. The `latest` dist-tag points to
-`0.1.0-alpha.28` only temporarily, until `alpha.29` passes the release gates;
-do not use it in production. See [Upgrading](/getting-started/upgrading/) for
-the versioning policy.
+`AdminPage`/`WidgetPreferencesAdapter`, and `create-dashild` includes a
+vulnerable `tar` dependency. New installs with `alpha.28` are not recommended.
+The corrective `0.1.0-alpha.29` is published in the `alpha` channel and passed
+CI and the clean npm install smoke test. `latest` still points to
+`0.1.0-alpha.28` temporarily; use `@alpha` or pin `0.1.0-alpha.29` until
+`latest` is updated. See [Upgrading](/getting-started/upgrading/) for the
+versioning policy.
 :::
 
 Dashild is an admin layer for Next.js + Prisma. A resource is a data file; there
@@ -33,7 +34,7 @@ Next.js or Prisma version of your project.
 ## Create a new app
 
 ```bash
-pnpm create dashild@latest my-app
+pnpm create dashild@alpha my-app
 ```
 
 The scaffolder runs `create-next-app` non-interactively (`--yes --empty`) and
@@ -46,7 +47,7 @@ name. The example below selects a starter and PostgreSQL, supplies the database
 URL, chooses pnpm, and accepts defaults so the command can run without prompts.
 
 ```bash
-npx create-dashild@latest my-app \
+npx create-dashild@alpha my-app \
   --template demo \
   --database postgresql \
   --database-url "$DATABASE_URL" \

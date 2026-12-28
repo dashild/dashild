@@ -4,9 +4,9 @@ Creates a Next.js app with Dashild preconfigured: panel, Prisma, authentication,
 and an optional starter, ready for `dev`.
 
 ```bash
-pnpm create dashild@latest my-app
+pnpm create dashild@alpha my-app
 # or, without installing:
-npx create-dashild@latest my-app
+npx create-dashild@alpha my-app
 ```
 
 ## Interactive mode
@@ -25,7 +25,7 @@ The panel lives at `/admin` by default.
 ## Flags
 
 ```bash
-npx create-dashild@latest my-app \
+npx create-dashild@alpha my-app \
   --template demo \
   --database postgresql \
   --database-url "$DATABASE_URL" \

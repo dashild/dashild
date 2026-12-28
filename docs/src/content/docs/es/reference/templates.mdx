@@ -20,7 +20,7 @@ description: Starters incluidos y el formato de template.json.
   otra organización; contraseña `dashild123`).
 
 ```bash
-pnpm create dashild@latest mi-app --template demo
+pnpm create dashild@alpha mi-app --template demo
 ```
 
 Aquí, `--template demo` elige el starter con datos de demo, `mi-app` da nombre a
@@ -30,9 +30,9 @@ la carpeta nueva y `pnpm create` ejecuta el generador publicado. Si omites
 Un starter también puede ser una carpeta local o venir de GitHub:
 
 ```bash
-npx create-dashild@latest mi-app --template ./starters/crm
-npx create-dashild@latest mi-app --template local:../starters/crm
-npx create-dashild@latest mi-app --template github:acme/dashild-crm#main
+npx create-dashild@alpha mi-app --template ./starters/crm
+npx create-dashild@alpha mi-app --template local:../starters/crm
+npx create-dashild@alpha mi-app --template github:acme/dashild-crm#main
 ```
 
 Las plantillas de npm no están soportadas en la alpha actual. El valor de
@@ -104,6 +104,8 @@ paquetes `@dashild/*` en una plantilla.
 
 `create-dashild` se publica con `latest` y `alpha`. `latest` se reserva para
 versiones estables; actualmente apunta a `0.1.0-alpha.28` solo como excepción
-temporal, y esa versión tiene defectos conocidos. Consulta
+temporal, y esa versión tiene defectos conocidos. La corrección
+`0.1.0-alpha.29` está publicada en el canal `alpha`; usa `@alpha` o fija la
+versión exacta hasta que se actualice `latest`. Consulta
 [Actualizar](/es/getting-started/upgrading/) para la política de versiones antes
 de instalar un proyecto nuevo.

@@ -227,7 +227,7 @@ jobs:
           node scripts/verify-release.mjs \
             --version "$VERSION" \
             --tag "$CHANNEL" \
-            --retries 10 \
+            --retries 30 \
             --retry-delay 15000
 
   smoke:

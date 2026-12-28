@@ -7,11 +7,12 @@ description: Crea una app Dashild nueva o añade el panel a un proyecto Next.js 
 `0.1.0-alpha.28` tiene defectos conocidos: los proyectos generados con
 `create-dashild@0.1.0-alpha.28` no compilan por una regresión de tipos en
 `AdminPage`/`WidgetPreferencesAdapter`, y `create-dashild` incluye una
-dependencia vulnerable conocida. No se recomiendan nuevas instalaciones con
-esta versión; se está preparando `0.1.0-alpha.29` como corrección. El tag
-`latest` apunta a `0.1.0-alpha.28` solo de forma temporal, hasta que `alpha.29`
-pase los gates de publicación; no la uses en producción. Consulta
-[Actualizar](/es/getting-started/upgrading/) para la política de versiones.
+dependencia `tar` vulnerable. No se recomiendan nuevas instalaciones con
+`alpha.28`. La corrección `0.1.0-alpha.29` está publicada en el canal `alpha` y
+superó CI y el smoke de instalación limpia desde npm. `latest` sigue apuntando
+a `0.1.0-alpha.28` temporalmente; usa `@alpha` o fija `0.1.0-alpha.29` hasta que
+se actualice `latest`. Consulta [Actualizar](/es/getting-started/upgrading/)
+para la política de versiones.
 :::
 
 Dashild es una capa de administración para Next.js + Prisma. Un recurso es un
@@ -34,7 +35,7 @@ versión de Next.js ni de Prisma de tu proyecto.
 ## Crear una app nueva
 
 ```bash
-pnpm create dashild@latest mi-app
+pnpm create dashild@alpha mi-app
 ```
 
 El scaffolder ejecuta `create-next-app` sin preguntas (`--yes --empty`) y luego
@@ -47,7 +48,7 @@ ejemplo siguiente elige un starter y PostgreSQL, facilita la URL de la base de
 datos, selecciona pnpm y acepta los valores por defecto para no preguntar.
 
 ```bash
-npx create-dashild@latest mi-app \
+npx create-dashild@alpha mi-app \
   --template demo \
   --database postgresql \
   --database-url "$DATABASE_URL" \

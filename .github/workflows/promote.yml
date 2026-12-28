@@ -76,7 +76,7 @@ jobs:
       - name: Verify published tarballs
         env:
           VERSION: ${{ inputs.version }}
-        run: node scripts/verify-release.mjs --version "$VERSION" --retries 5 --retry-delay 10000
+        run: node scripts/verify-release.mjs --version "$VERSION" --retries 30 --retry-delay 15000
 
       - name: Smoke test exact published version from npm
         env:
@@ -127,5 +127,5 @@ jobs:
           node scripts/verify-release.mjs \
             --version "$VERSION" \
             --tag "$DIST_TAG" \
-            --retries 10 \
+            --retries 30 \
             --retry-delay 15000

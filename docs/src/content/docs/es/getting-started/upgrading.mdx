@@ -7,12 +7,12 @@ description: Pasa una app a una versión nueva de Dashild sin sorpresas.
 `0.1.0-alpha.28` tiene defectos conocidos: los proyectos generados con
 `create-dashild@0.1.0-alpha.28` no compilan por una regresión de tipos en
 `AdminPage`/`WidgetPreferencesAdapter`, y `create-dashild` incluye una
-dependencia vulnerable conocida. No generes proyectos nuevos con
-`0.1.0-alpha.28` ni actualices a esa versión; se está preparando
-`0.1.0-alpha.29` como corrección. `latest` apunta a `0.1.0-alpha.28` solo de
-forma temporal, hasta que `alpha.29` pase los gates de publicación; no la uses
-en producción. Cuando se publique `alpha.29`, `pnpm dashild upgrade` resolverá
-a esa versión a través de `latest`.
+dependencia `tar` vulnerable. No generes proyectos nuevos con `0.1.0-alpha.28`
+ni actualices a esa versión. La corrección `0.1.0-alpha.29` está publicada en el
+canal `alpha` y superó CI y el smoke de instalación limpia desde npm. `latest`
+sigue apuntando a `0.1.0-alpha.28` temporalmente; usa
+`pnpm dashild upgrade --tag alpha` (o `--to 0.1.0-alpha.29`) hasta que se
+actualice `latest`.
 :::
 
 Las apps generadas por `create-dashild` y `dashild init` fijan la versión exacta
