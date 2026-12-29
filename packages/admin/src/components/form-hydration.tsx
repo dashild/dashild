@@ -1,26 +1,34 @@
 "use client";
 
-import { useEffect, useState, type ComponentProps } from "react";
+import {
+  useId,
+  useSyncExternalStore,
+  type ComponentProps,
+} from "react";
 import { cn } from "cn";
 import { translate, type Locale } from "@dashild/core";
 
 import { Spinner } from "../ui/spinner.js";
 
+const subscribe = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
+
 /**
  * Tracks whether the current client render has completed React hydration.
  *
- * Client components render on the server first. Interactive forms stay
- * disabled during that render and the hydration pass, then become operable in
- * an effect. Keeping the initial state `false` on both server and client
- * avoids hydration mismatches and prevents early input, deletion or submit
- * events from being lost or turned into native GET navigations.
+ * `useSyncExternalStore` returns the server snapshot (`false`) while the HTML
+ * is rendered and hydrated, then the client snapshot (`true`) after hydration.
+ * Client-only mounts (such as a dialog opened after hydration) start ready
+ * immediately, avoiding a disabled flash. No fixed waits or React private
+ * properties are involved.
  */
 export function useHydrated(): boolean {
-  const [hydrated, setHydrated] = useState(false);
-  useEffect(() => {
-    setHydrated(true);
-  }, []);
-  return hydrated;
+  return useSyncExternalStore(
+    subscribe,
+    getClientSnapshot,
+    getServerSnapshot,
+  );
 }
 
 /**
@@ -31,9 +39,9 @@ export function useHydrated(): boolean {
  * properties, inline scripts or fixed waits. Visual layout comes from the
  * caller's className; this wrapper only neutralises fieldset defaults.
  *
- * The status line lives outside the fieldset and announces loading/ready
- * state for assistive technology. It is placed after the controls so removing
- * it after hydration never moves content above it.
+ * The status line lives outside the aria-busy fieldset and announces
+ * loading/ready state for assistive technology. It is placed after the
+ * controls so removing it after hydration never moves content above it.
  */
 export function HydrationFieldset({
   hydrated,
@@ -45,15 +53,20 @@ export function HydrationFieldset({
   hydrated: boolean;
   locale?: Locale;
 }) {
+  const busyId = useId();
   return (
     <>
       <fieldset
         data-slot="form-gate"
         data-hydrated={hydrated ? "true" : "false"}
         disabled={!hydrated}
+        aria-busy={hydrated ? undefined : true}
+        aria-describedby={hydrated ? undefined : busyId}
         aria-label={translate(locale, "form.label")}
         className={cn(
-          "m-0 min-w-0 border-0 p-0 [&_button:disabled]:opacity-80 [&_input:disabled]:opacity-80 [&_select:disabled]:opacity-80 [&_textarea:disabled]:opacity-80",
+          "m-0 min-w-0 border-0 p-0",
+          !hydrated &&
+            "[&_button:disabled]:opacity-80 [&_input:disabled]:opacity-80 [&_select:disabled]:opacity-80 [&_textarea:disabled]:opacity-80",
           className,
         )}
         {...props}
@@ -61,6 +74,7 @@ export function HydrationFieldset({
         {children}
       </fieldset>
       <p
+        id={busyId}
         role="status"
         aria-live="polite"
         aria-atomic="true"

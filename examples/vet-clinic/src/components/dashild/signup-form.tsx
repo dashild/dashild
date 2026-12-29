@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@dashild/admin/ui/button";
 import {
@@ -18,11 +18,17 @@ import { authClient } from "../../lib/auth-client";
 
 export function SignupForm() {
   const router = useRouter();
+  const [hydrated, setHydrated] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
   const [pending, setPending] = useState(false);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!hydrated) return;
     setError(null);
 
     const data = new FormData(event.currentTarget);
@@ -54,7 +60,19 @@ export function SignupForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-6">
+    <form
+      method="post"
+      onSubmit={onSubmit}
+      className="flex flex-col gap-6"
+    >
+      <fieldset
+        data-slot="form-gate"
+        data-hydrated={hydrated ? "true" : "false"}
+        disabled={!hydrated}
+        aria-busy={hydrated ? undefined : true}
+        aria-label="Form"
+        className={"m-0 flex min-w-0 flex-col gap-6 border-0 p-0" + (hydrated ? "" : " [&_button:disabled]:opacity-80 [&_input:disabled]:opacity-80 [&_select:disabled]:opacity-80 [&_textarea:disabled]:opacity-80")}
+      >
       <FieldGroup>
         <Field>
           <FieldLabel htmlFor="name">Name</FieldLabel>
@@ -99,7 +117,7 @@ export function SignupForm() {
           </p>
         ) : null}
         <Field>
-          <Button type="submit" disabled={pending} className="w-full">
+          <Button type="submit" disabled={!hydrated || pending} className="w-full">
             {pending ? <Spinner data-icon="inline-start" /> : null}
             {pending ? "Creating account…" : "Create account"}
           </Button>
@@ -108,6 +126,23 @@ export function SignupForm() {
           </FieldDescription>
         </Field>
       </FieldGroup>
+      </fieldset>
+      <p
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        data-slot="form-status"
+        className={hydrated ? "sr-only" : "flex min-h-5 items-center gap-2 text-xs text-muted-foreground"}
+      >
+        {hydrated ? (
+          "Form ready"
+        ) : (
+          <>
+            <Spinner aria-hidden="true" className="size-3.5 motion-reduce:animate-none" />
+            Preparing form…
+          </>
+        )}
+      </p>
     </form>
   );
 }

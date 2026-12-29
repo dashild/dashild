@@ -381,7 +381,7 @@ async function gateState(page) {
       hydrated: fieldset?.getAttribute("data-hydrated"),
       label: fieldset?.getAttribute("aria-label"),
       formMethod: form?.getAttribute("method"),
-      formBusy: form?.getAttribute("aria-busy"),
+      fieldsetBusy: fieldset?.getAttribute("aria-busy"),
       statusRole: status?.getAttribute("role"),
       statusLive: status?.getAttribute("aria-live"),
       statusAtomic: status?.getAttribute("aria-atomic"),
@@ -508,7 +508,7 @@ async function main() {
       check(pre.label === "Form", "login fieldset must have accessible name");
       check(pre.hydrated === "false", "login gate must start unhydrated");
       check(pre.formMethod === "post", "login form must use method=post");
-      check(pre.formBusy === "true", "login form must be aria-busy pre-hydration");
+      check(pre.fieldsetBusy === "true", "login fieldset must be aria-busy pre-hydration");
       check(pre.statusRole === "status", "login status must use role=status");
       check(pre.statusText === "Preparing form…", `unexpected login status: ${pre.statusText}`);
       check(pre.allControlsDisabled, "all login controls must be disabled pre-hydration");
@@ -521,6 +521,7 @@ async function main() {
       await page.keyboard.type("leak@example.test");
       await mouseClick(page, page.locator("#password"));
       await page.keyboard.type("leaked-password");
+      await page.keyboard.press("Enter");
       await mouseClick(page, page.getByRole("button", { name: "Sign in" }));
       await sleep(400);
       check(new URL(page.url()).pathname === "/login", "pre-hydration login navigated");
@@ -533,7 +534,9 @@ async function main() {
       await waitHydrated(page);
       const post = await gateState(page);
       check(post.hydrated === "true" && !post.disabled, "login gate did not unlock");
+      check(post.fieldsetBusy === null, "login fieldset kept aria-busy after hydration");
       check(post.statusText === "Form ready", `unexpected ready status: ${post.statusText}`);
+      check(post.statusClass.includes("sr-only"), "ready status should be sr-only");
       check(!post.allControlsDisabled, "login controls stayed disabled after hydration");
       await page.getByLabel("Email", { exact: true }).fill("ana@acme.test");
       await page.getByLabel("Password", { exact: true }).fill("dashild123");
@@ -548,7 +551,6 @@ async function main() {
     // Get storage state for the rest of the suite.
     const loginContext = await normalContext(browser, null);
     await signInNormal(loginContext.page, baseUrl);
-    await waitHydrated(loginContext.page).catch(() => {});
     const storageState = await loginContext.context.storageState();
     check(loginContext.tracker.pageErrors.length === 0, "normal login page errors");
     await loginContext.context.close();
@@ -586,6 +588,7 @@ async function main() {
           await page.keyboard.type(value);
           check((await page.locator(selector).inputValue()) === "", `${testCase.path}: pre-hydration input accepted`);
         }
+        await page.keyboard.press("Enter");
         await mouseClick(page, page.getByRole("button", { name: testCase.submit }));
         await sleep(350);
         const url = new URL(page.url());
@@ -653,6 +656,7 @@ async function main() {
       await waitHydrated(page);
       const post = await gateState(page);
       check(post.hydrated === "true" && !post.disabled, "edit gate did not unlock");
+      check(post.fieldsetBusy === null, "edit fieldset kept aria-busy after hydration");
       check(post.statusText === "Form ready", `unexpected edit ready status: ${post.statusText}`);
       check(
         (await page.evaluate(() => document.activeElement?.textContent?.trim())) === "Cancel",
@@ -792,6 +796,14 @@ async function main() {
           (await dialogGate.getAttribute("data-hydrated")) === "true",
           "ActionForm gate should be hydrated inside an opened dialog",
         );
+        check(
+          await dialogGate.evaluate((el) => !el.disabled),
+          "ActionForm fieldset should be enabled in an opened dialog",
+        );
+        const focusInsideDialog = await page.evaluate(
+          () => Boolean(document.activeElement?.closest('[role="alertdialog"]')),
+        );
+        check(focusInsideDialog, "ActionForm dialog initial focus should stay inside the dialog");
         await dialog.getByLabel("Note", { exact: true }).fill("action note");
         await dialog.getByRole("button", { name: "Confirm", exact: true }).click();
         await page.getByText("Hydration action saved").waitFor({ state: "visible" });

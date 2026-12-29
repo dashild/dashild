@@ -561,15 +561,15 @@ export function LoginForm({ next }: { next?: string }) {
     <form
       method="post"
       onSubmit={onSubmit}
-      aria-busy={hydrated ? undefined : true}
       className="flex flex-col gap-6"
     >
       <fieldset
         data-slot="form-gate"
         data-hydrated={hydrated ? "true" : "false"}
         disabled={!hydrated}
+        aria-busy={hydrated ? undefined : true}
         aria-label="Form"
-        className="m-0 flex min-w-0 flex-col gap-6 border-0 p-0 [&_button:disabled]:opacity-80 [&_input:disabled]:opacity-80 [&_select:disabled]:opacity-80 [&_textarea:disabled]:opacity-80"
+        className={"m-0 flex min-w-0 flex-col gap-6 border-0 p-0" + (hydrated ? "" : " [&_button:disabled]:opacity-80 [&_input:disabled]:opacity-80 [&_select:disabled]:opacity-80 [&_textarea:disabled]:opacity-80")}
       >
       <FieldGroup>
         <Field>
@@ -703,15 +703,15 @@ export function SignupForm() {
     <form
       method="post"
       onSubmit={onSubmit}
-      aria-busy={hydrated ? undefined : true}
       className="flex flex-col gap-6"
     >
       <fieldset
         data-slot="form-gate"
         data-hydrated={hydrated ? "true" : "false"}
         disabled={!hydrated}
+        aria-busy={hydrated ? undefined : true}
         aria-label="Form"
-        className="m-0 flex min-w-0 flex-col gap-6 border-0 p-0 [&_button:disabled]:opacity-80 [&_input:disabled]:opacity-80 [&_select:disabled]:opacity-80 [&_textarea:disabled]:opacity-80"
+        className={"m-0 flex min-w-0 flex-col gap-6 border-0 p-0" + (hydrated ? "" : " [&_button:disabled]:opacity-80 [&_input:disabled]:opacity-80 [&_select:disabled]:opacity-80 [&_textarea:disabled]:opacity-80")}
       >
       <FieldGroup>
         <Field>
@@ -857,15 +857,15 @@ export function ForgotPasswordForm() {
     <form
       method="post"
       onSubmit={onSubmit}
-      aria-busy={hydrated ? undefined : true}
       className="flex flex-col gap-6"
     >
       <fieldset
         data-slot="form-gate"
         data-hydrated={hydrated ? "true" : "false"}
         disabled={!hydrated}
+        aria-busy={hydrated ? undefined : true}
         aria-label="Form"
-        className="m-0 flex min-w-0 flex-col gap-6 border-0 p-0 [&_button:disabled]:opacity-80 [&_input:disabled]:opacity-80 [&_select:disabled]:opacity-80 [&_textarea:disabled]:opacity-80"
+        className={"m-0 flex min-w-0 flex-col gap-6 border-0 p-0" + (hydrated ? "" : " [&_button:disabled]:opacity-80 [&_input:disabled]:opacity-80 [&_select:disabled]:opacity-80 [&_textarea:disabled]:opacity-80")}
       >
       <FieldGroup>
         <Field>
@@ -1005,15 +1005,15 @@ export function ResetPasswordForm({ token }: { token: string }) {
     <form
       method="post"
       onSubmit={onSubmit}
-      aria-busy={hydrated ? undefined : true}
       className="flex flex-col gap-6"
     >
       <fieldset
         data-slot="form-gate"
         data-hydrated={hydrated ? "true" : "false"}
         disabled={!hydrated}
+        aria-busy={hydrated ? undefined : true}
         aria-label="Form"
-        className="m-0 flex min-w-0 flex-col gap-6 border-0 p-0 [&_button:disabled]:opacity-80 [&_input:disabled]:opacity-80 [&_select:disabled]:opacity-80 [&_textarea:disabled]:opacity-80"
+        className={"m-0 flex min-w-0 flex-col gap-6 border-0 p-0" + (hydrated ? "" : " [&_button:disabled]:opacity-80 [&_input:disabled]:opacity-80 [&_select:disabled]:opacity-80 [&_textarea:disabled]:opacity-80")}
       >
       <FieldGroup>
         <Field>

@@ -447,7 +447,6 @@ export function RelationEditor({
                   ref={editFormRef}
                   method="post"
                   onSubmit={(event) => submitEdit(event, row)}
-                  aria-busy={hydrated ? undefined : true}
                   className="mt-3 flex flex-col gap-3 border-t pt-3"
                 >
                   <HydrationFieldset hydrated={hydrated} locale={locale} className="flex flex-col gap-3">
@@ -554,7 +553,6 @@ export function RelationEditor({
         <form
           method="post"
           onSubmit={submitCreate}
-          aria-busy={hydrated ? undefined : true}
           className="flex flex-col gap-3 rounded-xl border p-4"
         >
           <HydrationFieldset hydrated={hydrated} locale={locale} className="flex flex-col gap-3">

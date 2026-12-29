@@ -97,7 +97,6 @@ export function ActionForm({
     <form
       method="post"
       onSubmit={submit}
-      aria-busy={hydrated ? undefined : true}
       className="flex flex-col gap-4"
     >
       <HydrationFieldset hydrated={hydrated} locale={locale} className="flex flex-col gap-4">

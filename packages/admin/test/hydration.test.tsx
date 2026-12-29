@@ -51,6 +51,8 @@ test("hydration fieldset gates controls and announces loading and ready states",
   assert.match(loading, /<fieldset[^>]*data-hydrated="false"/);
   assert.match(loading, /<fieldset[^>]*disabled=""/);
   assert.match(loading, /<fieldset[^>]*aria-label="Formulario"/);
+  assert.match(loading, /<fieldset[^>]*aria-busy="true"/);
+  assert.match(loading, /<fieldset[^>]*aria-describedby="[^"]+"/);
   assert.doesNotMatch(loading, /\binert\b|aria-hidden="true"[^>]*fieldset/);
   assert.match(
     loading,
@@ -65,6 +67,8 @@ test("hydration fieldset gates controls and announces loading and ready states",
   );
   assert.match(ready, /<fieldset[^>]*data-hydrated="true"/);
   assert.doesNotMatch(ready, /<fieldset[^>]*disabled=""/);
+  assert.doesNotMatch(ready, /<fieldset[^>]*aria-busy=/);
+  assert.doesNotMatch(ready, /<fieldset[^>]*aria-describedby=/);
   assert.match(ready, /<p[^>]*role="status"[^>]*class="sr-only"[^>]*>Formulario listo<\/p>/);
   assert.doesNotMatch(ready, /Preparando el formulario…/);
 
@@ -107,8 +111,8 @@ test("ResourceForm SSR keeps values readable and disables controls until hydrati
     />,
   );
   assert.match(html, /<form[^>]*method="post"/);
-  assert.match(html, /<form[^>]*aria-busy="true"/);
   assert.match(html, /<fieldset[^>]*data-slot="form-gate"[^>]*disabled=""/);
+  assert.match(html, /<fieldset[^>]*aria-busy="true"/);
   assert.match(html, /<fieldset[^>]*aria-label="Form"/);
   assert.match(html, /role="status"[^>]*>[\s\S]*Preparing form…/);
   assert.match(html, /<label[^>]*for="title"[^>]*>Title<\/label>/);
@@ -141,8 +145,8 @@ test("PageForm SSR keeps defaults, null/empty/false/zero values and gates submis
     />,
   );
   assert.match(html, /<form[^>]*method="post"/);
-  assert.match(html, /<form[^>]*aria-busy="true"/);
   assert.match(html, /<fieldset[^>]*data-slot="form-gate"[^>]*disabled=""/);
+  assert.match(html, /<fieldset[^>]*aria-busy="true"/);
   assert.match(html, /data-slot="form-status"[^>]*>[\s\S]*Preparando el formulario…/);
   assert.match(html, /id="page-name"[^>]*value="Ana"/);
   assert.match(html, /id="page-note"[^>]*value=""/);

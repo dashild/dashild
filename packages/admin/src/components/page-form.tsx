@@ -171,7 +171,6 @@ export function PageForm({
     <form
       method="post"
       onSubmit={submit}
-      aria-busy={hydrated ? undefined : true}
       className="flex max-w-2xl flex-col gap-6"
     >
       <HydrationFieldset hydrated={hydrated} locale={locale} className="flex flex-col gap-6">
