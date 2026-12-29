@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.1.0 — 2026-12-29
+
+> First stable release in the `0.x` line, in preparation and validation. This
+> entry does not assert publication until the stable release gates pass (final
+> commit, full CI, tag `v0.1.0`, staging publication with provenance, artifact
+> verification, exact npm smoke, stable compatibility matrix and upgrades
+> including `0.1.0-rc.3 → 0.1.0`, separate promotion of `latest`, clean install
+> from `latest` and official GitHub release). `0.1.0-rc.3` remains in `rc`,
+> `beta` remains `0.1.0-beta.1`, `alpha` remains `0.1.0-alpha.29`, and `latest`
+> remains temporarily on `0.1.0-alpha.28` (R3-09) until promotion.
+
+- **Stable base:** functionally identical to `0.1.0-rc.3` (no runtime, public
+  API, schema or migration changes since that candidate; only version metadata
+  at `0.1.0`, changelog and release documentation).
+- **Included stabilization (from the alpha/beta/RC line):**
+  - Native form hydration safety on `ResourceForm`, `PageForm`, `ActionForm`
+    and `RelationEditor` creation/edition (disabled fieldset + accessible
+    status until hydration, `useSyncExternalStore`, `method="post"` defense in
+    depth), plus the same gate in generated authentication templates and
+    repository examples; no credentials or form values leak into URLs before
+    hydration.
+  - `dashild doctor` project diagnostics for Prisma 7 transitive overrides
+    (`effect >= 3.22.1`, `mysql2 >= 3.24.7`; warning-only, additive
+    `diagnostics` JSON field) and the additive `form.label`/`form.loading`/
+    `form.ready` message keys.
+  - Docs toolchain Astro 7.5.4 / Starlight 0.43.4 and dependency overrides,
+    closing all 21 static-docs advisories: `pnpm audit --prod` and full
+    `pnpm audit` report 0 advisories.
+  - Release tooling: staging/provenance publication separated from promotion,
+    protected `npm-latest` environment, full npm compatibility matrix and
+    upgrade coverage, and BookingCore RC.1/RC.2/RC.3 integration evidence.
+- **Compatibility:** no incompatible public API changes and no migrations from
+  `0.1.0-rc.3`; source and public contracts match the RC.3 candidate. Known
+  limitations remain as documented in the RC.3 release notes (autofill delay
+  while the hydration gate is active, JavaScript-dependent forms disabled
+  without JS/hydration, minor status layout shift, apps generated before RC.3
+  keeping their old auth form source).
+
 ## 0.1.0-rc.3 — 2026-12-29
 
 > Release candidate published in the npm `rc` channel on 2026-12-29 across the
