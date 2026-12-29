@@ -59,7 +59,10 @@
   48-combination `release-matrix.yml` workflow (run `52491128648`) completed
   **54/54 jobs in success**: 48 npm scaffolds (npm/pnpm × sqlite/postgresql/
   mysql × demo/blog/shop/saas × Node 22/26), four exact-version upgrades from
-  `0.1.0-alpha.29` and `0.1.0-beta.1` (npm/pnpm), `verify` and `declare`.
+  `0.1.0-alpha.29` and `0.1.0-beta.1` (npm/pnpm), `verify` and `declare`. The
+  workflow was then extended with `0.1.0-rc.1` as an upgrade source and a
+  second execution (run `52493299873`) completed **56/56**, adding the exact
+  `0.1.0-rc.1 → 0.1.0-rc.2` upgrade with npm and pnpm.
 - BookingCore RC.1 integration closed: `0.1.0-rc.1` was integrated in
   BookingCore commit `143effd` (`origin/develop`, final documentation
   verification; commits `4a04f50` docs, `eb53b34` upgrade, `1e0502f` tokens,
