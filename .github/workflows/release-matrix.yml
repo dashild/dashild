@@ -1,0 +1,150 @@
+name: Release matrix
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact published version to verify from npm (e.g. 0.1.0-rc.1)
+        required: true
+        type: string
+      tag:
+        description: Expected npm dist-tag for the verification job
+        required: true
+        default: rc
+        type: choice
+        options:
+          - alpha
+          - beta
+          - rc
+          - latest
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-matrix
+  cancel-in-progress: false
+
+jobs:
+  declare:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Declared matrix summary
+        run: |
+          echo "48 scaffold combinations: 2 package managers x 3 databases x 4 templates x Node 22/26"
+          echo "Target: create-dashild@${{ inputs.version }} from npm; expected tag: ${{ inputs.tag }}"
+
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+      - name: Verify published tarballs and expected channel
+        env:
+          VERSION: ${{ inputs.version }}
+          DIST_TAG: ${{ inputs.tag }}
+        run: |
+          node scripts/verify-release.mjs \
+            --version "$VERSION" \
+            --tag "$DIST_TAG" \
+            --retries 30 \
+            --retry-delay 15000
+      - name: Exact create-dashild smoke
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          npx --yes "create-dashild@${VERSION}" --version
+
+  scaffold:
+    needs: verify
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: lerd
+          POSTGRES_DB: dashild_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: lerd
+          MYSQL_DATABASE: dashild_ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -plerd"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    strategy:
+      fail-fast: false
+      matrix:
+        pm: [npm, pnpm]
+        database: [sqlite, postgresql, mysql]
+        template: [demo, blog, shop, saas]
+        node: ["22", "26"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 12.21.0
+          run_install: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Scaffold smoke from npm
+        env:
+          VERSION: ${{ inputs.version }}
+          PM: ${{ matrix.pm }}
+          DATABASE: ${{ matrix.database }}
+          TEMPLATE: ${{ matrix.template }}
+          DB_URL: ${{ matrix.database == 'postgresql' && 'postgresql://postgres:lerd@127.0.0.1:5432/dashild_ci' || matrix.database == 'mysql' && 'mysql://root:lerd@127.0.0.1:3306/dashild_ci' || '' }}
+        run: |
+          node --version
+          node scripts/smoke-scaffold.mjs \
+            --source npm \
+            --version "$VERSION" \
+            --pm "$PM" \
+            --database "$DATABASE" \
+            --template "$TEMPLATE" \
+            --url "$DB_URL"
+
+  upgrade:
+    needs: verify
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        from: ["0.1.0-alpha.29", "0.1.0-beta.1"]
+        pm: [npm, pnpm]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 12.21.0
+          run_install: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+      - name: Upgrade smoke from npm
+        env:
+          FROM: ${{ matrix.from }}
+          TO: ${{ inputs.version }}
+          PM: ${{ matrix.pm }}
+        run: |
+          node --version
+          node scripts/smoke-upgrade.mjs \
+            --from "$FROM" \
+            --to "$TO" \
+            --pm "$PM" \
+            --registry
