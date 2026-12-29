@@ -27,3 +27,5 @@ overrides:
   css-select: 7.0.0
   css-what: 8.1.0
   domutils: 4.1.2
+  effect: ^3.22.6
+  mysql2: ^3.27.0
