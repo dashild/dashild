@@ -24,7 +24,7 @@ isolation) does not live there: the server enforces it.
 
 **Status: pre-stable release candidate.** Dashild is not stable yet; public
 APIs are frozen for the `rc` phase, with only blocking fixes before `0.1.0`.
-`0.1.0-rc.1` is published in the `rc` channel; `0.1.0-beta.1` remains in the
+`0.1.0-rc.2` is published in the `rc` channel; `0.1.0-beta.1` remains in the
 `beta` channel and `0.1.0-alpha.29` in the `alpha` channel. The stable `0.1.0`
 is not published and requires express approval.
 
@@ -40,10 +40,11 @@ is not published and requires express approval.
 > production.
 
 > [!NOTE]
-> **`0.1.0-rc.1` is published in the `rc` channel.** It is the release
-> candidate with frozen public contracts: no new features, only accessibility
-> fixes, release tooling and documentation since `0.1.0-beta.1`. Use `@rc` or
-> pin `0.1.0-rc.1` for a reproducible install; `@beta` still resolves to
+> **`0.1.0-rc.2` is published in the `rc` channel.** It is the release
+> candidate with frozen public contracts: no new features and no incompatible
+> changes since `0.1.0-rc.1`, only the `dashild doctor` Prisma-override
+> diagnostics, the docs toolchain upgrade and release tooling. Use `@rc` or
+> pin `0.1.0-rc.2` for a reproducible install; `@beta` still resolves to
 > `0.1.0-beta.1`, `@alpha` to `0.1.0-alpha.29`, and `latest` remains
 > temporarily on `0.1.0-alpha.28`. The stable `0.1.0` is not published and is
 > pending express approval.
@@ -51,12 +52,12 @@ is not published and requires express approval.
 ## Create an app
 
 > `latest` still resolves to `0.1.0-alpha.28`; use an explicit prerelease
-> channel while Dashild is pre-stable. `0.1.0-rc.1` is a release candidate
+> channel while Dashild is pre-stable. `0.1.0-rc.2` is a release candidate
 > published in the `rc` channel; `@beta` still resolves to `0.1.0-beta.1` and
 > `@alpha` to `0.1.0-alpha.29`:
 
 ```bash
-# current release candidate (0.1.0-rc.1)
+# current release candidate (0.1.0-rc.2)
 pnpm create dashild@rc my-app
 
 # previous prerelease channels (0.1.0-beta.1 / 0.1.0-alpha.29)
@@ -77,7 +78,7 @@ npx create-dashild@rc my-app \
 ```
 
 Replace `@rc` with `@beta` for `0.1.0-beta.1`, with `@alpha` for
-`0.1.0-alpha.29`, or pin the exact version `0.1.0-rc.1` for a reproducible
+`0.1.0-alpha.29`, or pin the exact version `0.1.0-rc.2` for a reproducible
 install.
 
 Add `--dry-run` to print the plan without writing anything, and
@@ -106,7 +107,7 @@ Content lives in `docs/src/content/docs` (English) and
 ## Manual installation
 
 Manual installs use a prerelease tag while Dashild is pre-stable (`rc` for the
-`0.1.0-rc.1` release candidate; `beta` still resolves to `0.1.0-beta.1` and
+`0.1.0-rc.2` release candidate; `beta` still resolves to `0.1.0-beta.1` and
 `alpha` to `0.1.0-alpha.29`); `latest` is reserved for stable releases (apart
 from the temporary `0.1.0-alpha.28` exception above).
 
@@ -119,7 +120,7 @@ pnpm add @dashild/core@rc @dashild/admin@rc @dashild/prisma@rc
 pnpm add -D @dashild/cli@rc
 ```
 
-Pin `0.1.0-rc.1` for a reproducible install, or use `@beta` for
+Pin `0.1.0-rc.2` for a reproducible install, or use `@beta` for
 `0.1.0-beta.1` and `@alpha` for `0.1.0-alpha.29`.
 
 Then:

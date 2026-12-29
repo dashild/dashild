@@ -15,8 +15,8 @@ CI and the clean npm install smoke test. `latest` still points to
 versioning policy.
 :::
 
-:::note[0.1.0-rc.1 published in the `rc` channel]
-`0.1.0-rc.1` is the release candidate (frozen public contracts, no new
+:::note[0.1.0-rc.2 published in the `rc` channel]
+`0.1.0-rc.2` is the current release candidate (frozen public contracts, no new
 features, only blocking fixes before `0.1.0`). Create new apps with `@rc` or
 pin the exact version; `@beta` still resolves to `0.1.0-beta.1`, `@alpha` to
 `0.1.0-alpha.29`, and `latest` still points temporarily to `0.1.0-alpha.28`.
@@ -63,7 +63,7 @@ npx create-dashild@rc my-app \
   --yes
 ```
 
-To pin the current release candidate, use `create-dashild@0.1.0-rc.1`; replace
+To pin the current release candidate, use `create-dashild@0.1.0-rc.2`; replace
 `@rc` with `@beta` for `0.1.0-beta.1` or with `@alpha` for `0.1.0-alpha.29`.
 
 | Flag | Values |
@@ -101,7 +101,7 @@ pnpm add @dashild/core@rc @dashild/admin@rc @dashild/prisma@rc
 pnpm add -D @dashild/cli@rc
 ```
 
-Pin `0.1.0-rc.1` for a reproducible install, or replace `@rc` with `@beta` for
+Pin `0.1.0-rc.2` for a reproducible install, or replace `@rc` with `@beta` for
 `0.1.0-beta.1` or `@alpha` for `0.1.0-alpha.29`.
 
 Add the two Prisma generators:

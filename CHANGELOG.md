@@ -2,14 +2,28 @@
 
 ## 0.1.0-rc.2 — 2026-12-29
 
-> Release candidate in preparation and validation. This entry does not assert
-> publication: `0.1.0-rc.2` becomes available in the `rc` channel only after
-> the publication gates pass (final commit, CI green, tag, staging, artifact
-> verification, exact npm smoke and separate promotion), including the
-> BookingCore RC.1 integration closure and the full release matrix. No new
-> features and no public API surface breakage. `0.1.0-rc.1` remains in `rc`
-> until promotion; `beta` remains `0.1.0-beta.1`; `alpha` remains
-> `0.1.0-alpha.29`; `latest` remains temporarily on `0.1.0-alpha.28` (R3-09).
+> Release candidate published in the npm `rc` channel on 2026-12-29 across the
+> five packages (`@dashild/core`, `@dashild/prisma`, `@dashild/admin`,
+> `@dashild/cli`, `create-dashild`), from Git tag `v0.1.0-rc.2` on commit
+> `de0bd81`. CI was green on that commit (`ci.yml` run `52486508997`, all 17
+> jobs: `check` with Astro 7/Pagefind docs, `integration-db`, `opennext`,
+> `upgrade` from `0.1.0-alpha.29` and `0.1.0-beta.1`, and 12 `scaffold`; 329
+> package tests plus 3 release tooling tests; public API surface check OK).
+> `publish.yml` (run `52489097130`) passed `preflight`, `build` without OIDC or
+> secrets, `publish` with OIDC to staging and `smoke`, with tarballs verified
+> 5/5 in `staging-0-1-0-rc-2`, `verify-release --version 0.1.0-rc.2 --tag rc`
+> 5/5 and `npx create-dashild@rc --version` returning `0.1.0-rc.2`. The
+> separate `promote.yml` (run `52490622410`) validated the tag, green CI and
+> checkout of the tagged SHA and the exact-version npm smoke with scaffold,
+> logged the previous dist-tags and promoted `rc` after verifying it resolves
+> to `0.1.0-rc.2` in the five packages. Removing the temporary staging tags
+> returned 403 (npm restriction for tokens bypassing 2FA) and remains pending
+> manual removal for `staging-0-1-0-rc-2`, `staging-0-1-0-rc-1` and
+> `staging-0-1-0-beta-1`; it does not affect `rc` or `beta`. Channels:
+> `rc`=`0.1.0-rc.2`, `beta`=`0.1.0-beta.1`, `alpha`=`0.1.0-alpha.29`; `latest`
+> remains temporarily on `0.1.0-alpha.28` (R3-09) and was not touched. No new
+> features and no public API surface breakage; `0.1.0` stable is not published
+> and requires express approval.
 
 - `dashild doctor`: added project diagnostics (warning-only; exit code is
   unchanged when resources have no errors) for missing or outdated Prisma 7
@@ -32,11 +46,28 @@
   mysql × demo/blog/shop/saas × Node 22/26, plus four exact-version npm upgrade
   smoke jobs and tarball/channel verification). No functional features were
   added; public runtime behavior is otherwise unchanged from rc.1.
-- Verification for this candidate: full 48-combination npm matrix and four
-  upgrade smokes, docs build/Pagefind in CI/Vercel, full dependency audit 0,
-  package unit tests (329 + release tooling) and CI, BookingCore RC.1
-  integration evidence, and the final matrix/public-contract verification
-  associated with the stable candidacy request.
+- Compatibility: no incompatible changes or migrations from `0.1.0-rc.1` to
+  `0.1.0-rc.2`. Apps that already have the Prisma overrides present see no new
+  `doctor` warnings; apps missing or with outdated overrides receive a warning
+  with the suggested values. The docs toolchain change does not affect apps.
+- Verification for this published candidate: `pnpm audit --prod --json` and
+  `pnpm audit --json` report **0 advisories**; package unit tests (329) and
+  release tooling tests (3) green in CI; docs build with Astro 7/Starlight 0.43
+  and Pagefind in CI/Vercel; PostgreSQL integration, OpenNext, upgrade smokes
+  from `0.1.0-alpha.29` and `0.1.0-beta.1` and 12 scaffold jobs green; the
+  exact clean npm install smoke executed in the release workflows. The full
+  48-combination `release-matrix.yml` workflow (run `52491128648`) completed
+  **54/54 jobs in success**: 48 npm scaffolds (npm/pnpm × sqlite/postgresql/
+  mysql × demo/blog/shop/saas × Node 22/26), four exact-version upgrades from
+  `0.1.0-alpha.29` and `0.1.0-beta.1` (npm/pnpm), `verify` and `declare`.
+- BookingCore RC.1 integration closed: `0.1.0-rc.1` was integrated in
+  BookingCore commit `143effd` (`origin/develop`, final documentation
+  verification; commits `4a04f50` docs, `eb53b34` upgrade, `1e0502f` tokens,
+  `63edd40` tests, `c63a0dd` demo fix). BookingCore docs/quality/upstream
+  feedback record `0.1.0-rc.1` integrated, `pnpm dashild doctor` 0 errors / 0
+  warnings, clean `pnpm audit`, 256/256 unit tests, 143/143 integration tests,
+  51 E2E passed with 2 demo skips and 0 failures, builds OK, and no local
+  Dashild patches.
 
 ## 0.1.0-rc.1 — 2026-12-28
 

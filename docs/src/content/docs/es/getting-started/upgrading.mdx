@@ -15,12 +15,12 @@ sigue apuntando a `0.1.0-alpha.28` temporalmente; usa
 actualice `latest`.
 :::
 
-:::note[0.1.0-rc.1 publicada en el canal `rc`]
-`0.1.0-rc.1` es el release candidate con contratos públicos congelados. Se
-publicó en el canal `rc` de npm el 2026-12-28 desde el tag `v0.1.0-rc.1` sobre
-el commit `f97aa4a`, con CI en verde en 17 jobs, artefactos verificados y los
+:::note[0.1.0-rc.2 publicada en el canal `rc`]
+`0.1.0-rc.2` es el release candidate con contratos públicos congelados. Se
+publicó en el canal `rc` de npm el 2026-12-29 desde el tag `v0.1.0-rc.2` sobre
+el commit `de0bd81`, con CI en verde en 17 jobs, artefactos verificados y los
 smokes de versión exacta desde npm superados; usa
-`pnpm dashild upgrade --tag rc` o `--to 0.1.0-rc.1`. `0.1.0-beta.1` sigue
+`pnpm dashild upgrade --tag rc` o `--to 0.1.0-rc.2`. `0.1.0-beta.1` sigue
 disponible en el canal `beta`, `0.1.0-alpha.29` en `alpha`, y `latest` sigue
 apuntando temporalmente a `0.1.0-alpha.28`. La estable `0.1.0` no está
 publicada y está pendiente de aprobación expresa.
@@ -299,6 +299,57 @@ pnpm build
 `--no-generate`; si lo omitiste, ejecuta `pnpm prisma generate` antes de
 compilar.
 
+## Actualizar de rc.1 a rc.2
+
+No hay cambios incompatibles conocidos entre `0.1.0-rc.1` y `0.1.0-rc.2`, y no
+hacen falta migraciones de base de datos ni cambios manuales en el glue
+generado. Es un release candidate con contratos públicos congelados y sin
+funcionalidades nuevas.
+
+Qué cambia al actualizar:
+
+- **Diagnósticos de proyecto en `dashild doctor`:** cuando existe
+  `package.json`, el comando avisa (solo warnings; el código de salida no cambia
+  por avisos) cuando faltan, son inválidos o están por debajo del mínimo los
+  overrides transitivos de Prisma 7 `effect` (mínimo `3.22.1`) o `mysql2`
+  (mínimo `3.24.7`). Muestra una sección `Project:` y `doctor --json` añade un
+  array `diagnostics` aditivo; `warnings` los incluye. Las apps existentes con
+  overrides válidos ya presentes no ven warnings nuevos; si falta un override o
+  está por debajo del mínimo, el aviso sugiere `effect: "^3.22.6"` y
+  `mysql2: "^3.27.0"` en `overrides` (npm/Bun), `resolutions` (Yarn) o
+  `overrides`/`pnpm-workspace.yaml` de pnpm según corresponda.
+- **Toolchain de docs y seguridad:** el sitio de documentación pasa a Astro
+  7.5.4 y Starlight 0.43.4 (no afecta a las apps generadas) y `pnpm audit`
+  informa ahora de 0 avisos en el repositorio. No cambian dependencias de la
+  app ni contratos de runtime más allá de los diagnósticos.
+- **Tooling de release (sin cambios en la app):** el workflow bajo demanda
+  `release-matrix.yml` cubre las 48 combinaciones de scaffold desde npm, cuatro
+  smokes de actualización y verificación; CI y workflows de release no cambian
+  para consumidores de la app.
+
+Actualiza desde el canal `rc` publicado:
+
+```bash
+pnpm dashild upgrade --tag rc
+# o fija la versión exacta para una actualización reproducible
+pnpm dashild upgrade --to 0.1.0-rc.2
+```
+
+El job `upgrade` de CI en el commit etiquetado fue verde para actualizaciones
+desde `0.1.0-alpha.29` y `0.1.0-beta.1`. Si prefieres quedarte en el candidato
+anterior, usa `--to 0.1.0-rc.1`. `latest` sigue temporalmente en
+`0.1.0-alpha.28`; no la uses en producción. Tras actualizar, verifica tu app:
+
+```bash
+pnpm dashild doctor
+pnpm test
+pnpm build
+```
+
+`dashild upgrade` ya ejecuta `prisma generate` salvo que pases
+`--no-generate`; si lo omitiste, ejecuta `pnpm prisma generate` antes de
+compilar.
+
 ## Política de versiones
 
 Dashild sigue esta secuencia de releases para la línea 0.x: **alpha → beta → rc
@@ -319,8 +370,9 @@ Dashild sigue esta secuencia de releases para la línea 0.x: **alpha → beta �
 apunta actualmente a `0.1.0-alpha.28`; trata ese tag como prerelease y no lo uses
 en producción. `0.1.0-alpha.29` está publicada en el canal `alpha` y superó CI
 y el smoke de instalación limpia desde npm. `0.1.0-beta.1` sigue publicada en el
-canal `beta`, y `0.1.0-rc.1` está publicada en el canal `rc`; prefiere `@rc` o
-fija la versión exacta. La estable `0.1.0` no está publicada y está pendiente de
+canal `beta`, y `0.1.0-rc.2` está publicada en el canal `rc`
+(`0.1.0-rc.1` sigue disponible por versión exacta); prefiere `@rc` o fija la
+versión exacta. La estable `0.1.0` no está publicada y está pendiente de
 aprobación expresa.
 
 `0.1.0` es la primera versión estable y adopta SemVer **0.x** de forma

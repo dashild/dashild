@@ -15,11 +15,11 @@ in the `alpha` channel and passed CI and the clean npm install smoke test.
 updated.
 :::
 
-:::note[0.1.0-rc.1 published in the `rc` channel]
-`0.1.0-rc.1` is the release candidate with frozen public contracts. It was
-published to the npm `rc` channel on 2026-12-28 from tag `v0.1.0-rc.1` on commit
-`f97aa4a` with CI green across 17 jobs, verified artifacts and exact-version npm
-smoke tests passing; use `pnpm dashild upgrade --tag rc` or `--to 0.1.0-rc.1`.
+:::note[0.1.0-rc.2 published in the `rc` channel]
+`0.1.0-rc.2` is the release candidate with frozen public contracts. It was
+published to the npm `rc` channel on 2026-12-29 from tag `v0.1.0-rc.2` on commit
+`de0bd81` with CI green across 17 jobs, verified artifacts and exact-version npm
+smoke tests passing; use `pnpm dashild upgrade --tag rc` or `--to 0.1.0-rc.2`.
 `0.1.0-beta.1` remains available in the `beta` channel, `0.1.0-alpha.29` in
 `alpha`, and `latest` still points temporarily to `0.1.0-alpha.28`. The stable
 `0.1.0` is not published and is pending express approval.
@@ -286,6 +286,56 @@ pnpm build
 `dashild upgrade` already runs `prisma generate` unless you pass
 `--no-generate`; if you skipped it, run `pnpm prisma generate` before building.
 
+## Upgrading from rc.1 to rc.2
+
+No incompatible changes are known between `0.1.0-rc.1` and `0.1.0-rc.2`, and no
+database migrations or manual edits to the generated glue are required. It is
+a release candidate with frozen public contracts and no new features.
+
+What changes when you upgrade:
+
+- **`dashild doctor` project diagnostics:** when `package.json` exists, the
+  command warns (warning-only; the exit code does not change on warnings) when
+  the Prisma 7 transitive overrides `effect` (minimum `3.22.1`) or `mysql2`
+  (minimum `3.24.7`) are missing, invalid or outdated. It prints a `Project:`
+  section and `doctor --json` adds an additive `diagnostics` array; `warnings`
+  includes them. Existing apps that already declare valid overrides see no new
+  warnings; if an override is missing or below the minimum, the warning
+  suggests `effect: "^3.22.6"` and `mysql2: "^3.27.0"` in `overrides`
+  (npm/Bun), `resolutions` (Yarn) or pnpm `overrides`/`pnpm-workspace.yaml` as
+  applicable.
+- **Docs toolchain and security:** the documentation site moved to Astro 7.5.4
+  and Starlight 0.43.4 (it does not affect generated apps), and `pnpm audit`
+  now reports 0 advisories for the repository. No app dependencies or runtime
+  contracts changed beyond the diagnostics.
+- **Release tooling (no app changes required):** the dispatchable
+  `release-matrix.yml` workflow covers the 48 scaffold combinations from npm,
+  four upgrade smokes and verification; CI and release workflows are unchanged
+  for app consumers.
+
+Upgrade from the published `rc` channel:
+
+```bash
+pnpm dashild upgrade --tag rc
+# or pin the exact version for a reproducible upgrade
+pnpm dashild upgrade --to 0.1.0-rc.2
+```
+
+The CI `upgrade` job on the tagged commit was green for upgrades from both
+`0.1.0-alpha.29` and `0.1.0-beta.1`. If you prefer to stay on the previous
+candidate, use `--to 0.1.0-rc.1`. `latest` remains temporarily on
+`0.1.0-alpha.28`; do not use it in production. After upgrading, verify your
+app:
+
+```bash
+pnpm dashild doctor
+pnpm test
+pnpm build
+```
+
+`dashild upgrade` already runs `prisma generate` unless you pass
+`--no-generate`; if you skipped it, run `pnpm prisma generate` before building.
+
 ## Versioning policy
 
 Dashild follows this release sequence for the 0.x line: **alpha → beta → rc →
@@ -306,9 +356,10 @@ Dashild follows this release sequence for the 0.x line: **alpha → beta → rc 
 currently points to `0.1.0-alpha.28`; treat that tag as a pre-release and do not
 use it in production. `0.1.0-alpha.29` is published in the `alpha` channel and
 passed CI and the clean npm install smoke test. `0.1.0-beta.1` remains published
-in the `beta` channel, and `0.1.0-rc.1` is published in the `rc` channel; prefer
-`@rc` or pin the exact version. The stable `0.1.0` is not published and is
-pending express approval.
+in the `beta` channel, and `0.1.0-rc.2` is published in the `rc` channel
+(`0.1.0-rc.1` remains installable by exact version); prefer `@rc` or pin the
+exact version. The stable `0.1.0` is not published and is pending express
+approval.
 
 `0.1.0` is the first stable version and adopts SemVer **0.x** explicitly: while
 the major version is 0, incompatible changes may ship in a minor release, always
