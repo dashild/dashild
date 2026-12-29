@@ -8,15 +8,10 @@ on:
         required: true
         type: string
       tag:
-        description: Expected npm dist-tag for the verification job
+        description: Expected npm dist-tag for the verification job (e.g. rc, latest, staging-0-1-0)
         required: true
         default: rc
-        type: choice
-        options:
-          - alpha
-          - beta
-          - rc
-          - latest
+        type: string
 
 permissions:
   contents: read
@@ -125,7 +120,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        from: ["0.1.0-alpha.29", "0.1.0-beta.1", "0.1.0-rc.1", "0.1.0-rc.2"]
+        from: ["0.1.0-alpha.29", "0.1.0-beta.1", "0.1.0-rc.1", "0.1.0-rc.2", "0.1.0-rc.3"]
         pm: [npm, pnpm]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
