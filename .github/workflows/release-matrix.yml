@@ -125,7 +125,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        from: ["0.1.0-alpha.29", "0.1.0-beta.1", "0.1.0-rc.1"]
+        from: ["0.1.0-alpha.29", "0.1.0-beta.1", "0.1.0-rc.1", "0.1.0-rc.2"]
         pm: [npm, pnpm]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

@@ -17,6 +17,7 @@ import {
   type FormMode,
 } from "../forms/values.js";
 import { useTimezone } from "../timezone-context.js";
+import { HydrationFieldset, useHydrated } from "./form-hydration.js";
 import { Button } from "../ui/button.js";
 import {
   Field,
@@ -65,6 +66,7 @@ export function PageForm({
 }) {
   const registry = useRegistry();
   const timezone = useTimezone();
+  const hydrated = useHydrated();
   const resolvedMode: FormMode =
     mode ?? (defaultValues === undefined ? "create" : "edit");
   const resolvedSubmitMode =
@@ -98,6 +100,7 @@ export function PageForm({
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!hydrated) return;
     setRootError(null);
     setSuccess(null);
     const parsed = schema.safeParse(values);
@@ -165,8 +168,14 @@ export function PageForm({
   }
 
   return (
-    <form onSubmit={submit} className="flex max-w-2xl flex-col gap-6">
-      <FieldGroup>
+    <form
+      method="post"
+      onSubmit={submit}
+      aria-busy={hydrated ? undefined : true}
+      className="flex max-w-2xl flex-col gap-6"
+    >
+      <HydrationFieldset hydrated={hydrated} locale={locale} className="flex flex-col gap-6">
+        <FieldGroup>
         {fields.map((field) => {
           const controlId = `page-${field.field}`;
           const controlField = { ...field, field: controlId };
@@ -226,7 +235,7 @@ export function PageForm({
                       [field.field]: event.target.value,
                     }))
                   }
-                  className="h-11 rounded-lg border border-input bg-transparent px-2.5 text-sm sm:h-9"
+                  className="h-11 rounded-lg border border-input bg-transparent px-2.5 text-sm disabled:cursor-not-allowed disabled:opacity-50 sm:h-9"
                   {...aria}
                 >
                   <option value="">
@@ -287,7 +296,7 @@ export function PageForm({
         <div className="flex flex-wrap items-center gap-2">
           <Button
             type="submit"
-            disabled={pending}
+            disabled={!hydrated || pending}
             className="min-h-11 sm:min-h-8"
           >
             {pending ? <Spinner data-icon="inline-start" /> : null}
@@ -303,7 +312,8 @@ export function PageForm({
             </Button>
           ) : null}
         </div>
-      </FieldGroup>
+        </FieldGroup>
+      </HydrationFieldset>
     </form>
   );
 }

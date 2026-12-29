@@ -142,6 +142,9 @@ const en = {
   "action.save": "Save",
   "action.cancel": "Cancel",
   "action.deleteConfirm": "This action cannot be undone.",
+  "form.label": "Form",
+  "form.loading": "Preparing form…",
+  "form.ready": "Form ready",
 
   "shell.dashboard": "Dashboard",
   "shell.panel": "Panel",
@@ -360,6 +363,9 @@ const es: Record<MessageKey, string> = {
   "action.save": "Guardar",
   "action.cancel": "Cancelar",
   "action.deleteConfirm": "Esta acción no se puede deshacer.",
+  "form.label": "Formulario",
+  "form.loading": "Preparando el formulario…",
+  "form.ready": "Formulario listo",
 
   "shell.dashboard": "Dashboard",
   "shell.panel": "Panel",

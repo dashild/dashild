@@ -52,7 +52,7 @@ export function RelationMultiSelect({
               >
                 <input
                   type="checkbox"
-                  className="size-4 accent-primary"
+                  className="size-4 accent-primary disabled:cursor-not-allowed disabled:opacity-50"
                   checked={checked}
                   onChange={(event) => {
                     const next = new Set(selected);

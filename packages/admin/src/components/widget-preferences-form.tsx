@@ -112,7 +112,7 @@ export function WidgetPreferencesForm({
                   name={`width:${widget.id}`}
                   defaultValue={width}
                   disabled={pending}
-                  className="h-9 rounded-md border border-input bg-transparent px-2 text-sm"
+                  className="h-9 rounded-md border border-input bg-transparent px-2 text-sm disabled:cursor-not-allowed disabled:opacity-50"
                   aria-label={`${translate(locale, "widget.width")}: ${widgetLabel}`}
                 >
                   {["full", "half", "third", "two-thirds"].map((option) => (
@@ -128,6 +128,7 @@ export function WidgetPreferencesForm({
                   name={`hidden:${widget.id}`}
                   defaultChecked={hidden}
                   disabled={pending}
+                  className="disabled:cursor-not-allowed disabled:opacity-50"
                   aria-label={`${translate(locale, "widget.hidden")}: ${widgetLabel}`}
                 />
                 {translate(locale, "widget.hidden")}

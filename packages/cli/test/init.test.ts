@@ -274,6 +274,29 @@ test("init: better-auth plans the auth files, schema and env", () => {
     assert.ok(loginForm);
     assert.match(loginForm.content, /safeRedirectPath/);
 
+    for (const formName of [
+      "login-form.tsx",
+      "signup-form.tsx",
+      "forgot-password-form.tsx",
+      "reset-password-form.tsx",
+    ]) {
+      const form = plan.files.find((file) =>
+        file.path.endsWith(`src/components/dashild/${formName}`),
+      );
+      assert.ok(form, `missing ${formName}`);
+      assert.match(form.content, /method="post"/);
+      assert.match(form.content, /aria-busy=\{hydrated \? undefined : true\}/);
+      assert.match(form.content, /data-slot="form-gate"/);
+      assert.match(form.content, /disabled=\{!hydrated\}/);
+      assert.match(form.content, /role="status"/);
+      assert.match(form.content, /Preparing form…/);
+      assert.match(form.content, /Form ready/);
+      assert.match(form.content, /disabled=\{!hydrated \|\| pending\}/);
+      assert.match(form.content, /const \[hydrated, setHydrated\] = useState\(false\)/);
+      assert.match(form.content, /setHydrated\(true\)/);
+      assert.match(form.content, /if \(!hydrated\) return;/);
+    }
+
     const server = plan.files.find((file) =>
       file.path.endsWith("src/dashild/server.ts"),
     );

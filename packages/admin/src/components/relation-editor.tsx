@@ -44,6 +44,7 @@ import { Input } from "../ui/input.js";
 import { Spinner } from "../ui/spinner.js";
 import type { RelationMutationAction } from "../types.js";
 
+import { HydrationFieldset, useHydrated } from "./form-hydration.js";
 import { isGroupField, renderControl } from "./resource-form.js";
 
 function createInitialValues(
@@ -149,6 +150,7 @@ export function RelationEditor({
 }) {
   const router = useRouter();
   const timezone = useTimezone();
+  const hydrated = useHydrated();
   const [pending, startTransition] = useTransition();
   const [rootError, setRootError] = useState<string | null>(null);
   const [createErrors, setCreateErrors] = useState<Record<string, string>>({});
@@ -234,6 +236,7 @@ export function RelationEditor({
 
   function submitCreate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!hydrated) return;
     if (!childId) {
       setCreateErrors({});
       setRootError(translate(locale, "validation.required"));
@@ -278,6 +281,7 @@ export function RelationEditor({
 
   function submitEdit(event: React.FormEvent<HTMLFormElement>, row: RelationEditorRow) {
     event.preventDefault();
+    if (!hydrated) return;
     const initial = createInitialValues(data.fields, row.values, "edit", timezone);
     const parsed = schema.safeParse(editValues);
     if (!parsed.success) {
@@ -441,34 +445,38 @@ export function RelationEditor({
                 <form
                   id={editFormId}
                   ref={editFormRef}
+                  method="post"
                   onSubmit={(event) => submitEdit(event, row)}
+                  aria-busy={hydrated ? undefined : true}
                   className="mt-3 flex flex-col gap-3 border-t pt-3"
                 >
-                  <EditorFields
-                    fields={data.fields}
-                    values={editValues}
-                    onChange={(field, value) =>
-                      setEditValues((current) => ({ ...current, [field]: value }))
-                    }
-                    options={data.fieldOptions}
-                    locale={locale}
-                    scope={`edit-${data.relation}-${row.id}`}
-                    errors={editErrors}
-                  />
-                  <div className="flex gap-2">
-                    <Button type="submit" size="sm" disabled={pending} className="min-h-11 sm:min-h-8">
-                      {translate(locale, "relation.save")}
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      className="min-h-11 sm:min-h-8"
-                      onClick={() => closeEdit(row.id)}
-                    >
-                      {translate(locale, "relation.cancel")}
-                    </Button>
-                  </div>
+                  <HydrationFieldset hydrated={hydrated} locale={locale} className="flex flex-col gap-3">
+                    <EditorFields
+                      fields={data.fields}
+                      values={editValues}
+                      onChange={(field, value) =>
+                        setEditValues((current) => ({ ...current, [field]: value }))
+                      }
+                      options={data.fieldOptions}
+                      locale={locale}
+                      scope={`edit-${data.relation}-${row.id}`}
+                      errors={editErrors}
+                    />
+                    <div className="flex gap-2">
+                      <Button type="submit" size="sm" disabled={!hydrated || pending} className="min-h-11 sm:min-h-8">
+                        {translate(locale, "relation.save")}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="min-h-11 sm:min-h-8"
+                        onClick={() => closeEdit(row.id)}
+                      >
+                        {translate(locale, "relation.cancel")}
+                      </Button>
+                    </div>
+                  </HydrationFieldset>
                 </form>
               ) : null}
             </li>
@@ -543,42 +551,49 @@ export function RelationEditor({
       ) : null}
 
       {data.capabilities.create || data.capabilities.attach ? (
-        <form onSubmit={submitCreate} className="flex flex-col gap-3 rounded-xl border p-4">
-          <h3 className="text-sm font-medium">{translate(locale, "relation.create")}</h3>
-          <Field>
-            <FieldLabel htmlFor={`relation-child-${data.relation}`}>
-              {translate(locale, "relation.child")}
-            </FieldLabel>
-            <select
-              id={`relation-child-${data.relation}`}
-              value={childId}
-              onChange={(event) => setChildId(event.target.value)}
-              className="h-11 rounded-lg border border-input bg-transparent px-2.5 text-sm sm:h-9"
-            >
-              <option value="">{translate(locale, "shell.selectOption")}</option>
-              {data.candidates.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <EditorFields
-            fields={data.fields}
-            values={createValues}
-            onChange={(field, value) =>
-              setCreateValues((current) => ({ ...current, [field]: value }))
-            }
-            options={data.fieldOptions}
-            locale={locale}
-            scope={`create-${data.relation}`}
-            errors={createErrors}
-          />
-          <div>
-            <Button type="submit" size="sm" disabled={pending} className="min-h-11 sm:min-h-8">
-              {translate(locale, "relation.create")}
-            </Button>
-          </div>
+        <form
+          method="post"
+          onSubmit={submitCreate}
+          aria-busy={hydrated ? undefined : true}
+          className="flex flex-col gap-3 rounded-xl border p-4"
+        >
+          <HydrationFieldset hydrated={hydrated} locale={locale} className="flex flex-col gap-3">
+            <h3 className="text-sm font-medium">{translate(locale, "relation.create")}</h3>
+            <Field>
+              <FieldLabel htmlFor={`relation-child-${data.relation}`}>
+                {translate(locale, "relation.child")}
+              </FieldLabel>
+              <select
+                id={`relation-child-${data.relation}`}
+                value={childId}
+                onChange={(event) => setChildId(event.target.value)}
+                className="h-11 rounded-lg border border-input bg-transparent px-2.5 text-sm disabled:cursor-not-allowed disabled:opacity-50 sm:h-9"
+              >
+                <option value="">{translate(locale, "shell.selectOption")}</option>
+                {data.candidates.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <EditorFields
+              fields={data.fields}
+              values={createValues}
+              onChange={(field, value) =>
+                setCreateValues((current) => ({ ...current, [field]: value }))
+              }
+              options={data.fieldOptions}
+              locale={locale}
+              scope={`create-${data.relation}`}
+              errors={createErrors}
+            />
+            <div>
+              <Button type="submit" size="sm" disabled={!hydrated || pending} className="min-h-11 sm:min-h-8">
+                {translate(locale, "relation.create")}
+              </Button>
+            </div>
+          </HydrationFieldset>
         </form>
       ) : null}
     </section>

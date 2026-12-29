@@ -44,6 +44,7 @@ import { useRegistry, type FieldRendererProps } from "../registry.js";
 import { ActionButton } from "./action-button.js";
 import { BytesField } from "./bytes-field.js";
 import { ColorField } from "./color-field.js";
+import { HydrationFieldset, useHydrated } from "./form-hydration.js";
 import { PhoneField } from "./phone-field.js";
 import { RelationMultiSelect } from "./relation-multi-select.js";
 import { UrlField } from "./url-field.js";
@@ -128,6 +129,7 @@ export function ResourceForm({
 }: ResourceFormProps) {
   const registry = useRegistry();
   const timezone = useTimezone();
+  const hydrated = useHydrated();
   const mode = id ? "edit" : "create";
   const schema = useMemo(
     () => buildFormSchema(resource, locale),
@@ -153,6 +155,7 @@ export function ResourceForm({
   });
 
   const onSubmit = form.handleSubmit(async (data) => {
+    if (!hydrated) return;
     const rawCurrent = form.getValues();
     const payload = prepareSubmitValues(
       resource.form.fields,
@@ -175,8 +178,14 @@ export function ResourceForm({
   const rootError = form.formState.errors.root?.message;
 
   return (
-    <form onSubmit={onSubmit} className="flex max-w-2xl flex-col gap-6">
-      <FieldGroup>
+    <form
+      method="post"
+      onSubmit={onSubmit}
+      aria-busy={hydrated ? undefined : true}
+      className="flex max-w-2xl flex-col gap-6"
+    >
+      <HydrationFieldset hydrated={hydrated} locale={locale} className="flex flex-col gap-6">
+        <FieldGroup>
         {resource.form.fields.map((field) => (
           <Controller
             key={field.field}
@@ -253,7 +262,7 @@ export function ResourceForm({
                   key={action.name}
                   type="submit"
                   variant={action.variant ?? "default"}
-                  disabled={form.formState.isSubmitting}
+                  disabled={!hydrated || form.formState.isSubmitting}
                 >
                   {form.formState.isSubmitting ? (
                     <Spinner data-icon="inline-start" />
@@ -305,7 +314,8 @@ export function ResourceForm({
             );
           })}
         </div>
-      </FieldGroup>
+        </FieldGroup>
+      </HydrationFieldset>
     </form>
   );
 }

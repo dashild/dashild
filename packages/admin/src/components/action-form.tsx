@@ -26,6 +26,7 @@ import { Spinner } from "../ui/spinner.js";
 import { useRegistry, type FieldRendererProps } from "../registry.js";
 import type { FormOption } from "../types.js";
 
+import { HydrationFieldset, useHydrated } from "./form-hydration.js";
 import { isGroupField, renderControl } from "./resource-form.js";
 
 function initialValue(field: NonNullable<ActionDefinition["form"]>[number]): unknown {
@@ -59,6 +60,7 @@ export function ActionForm({
 }) {
   const fields = action.form ?? [];
   const registry = useRegistry();
+  const hydrated = useHydrated();
   const schema = useMemo(
     () => buildFieldsSchema(fields, locale),
     [fields, locale],
@@ -70,6 +72,7 @@ export function ActionForm({
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!hydrated) return;
     const parsed = schema.safeParse(values);
     if (!parsed.success) {
       const next: Record<string, string> = {};
@@ -91,8 +94,14 @@ export function ActionForm({
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
-      <FieldGroup>
+    <form
+      method="post"
+      onSubmit={submit}
+      aria-busy={hydrated ? undefined : true}
+      className="flex flex-col gap-4"
+    >
+      <HydrationFieldset hydrated={hydrated} locale={locale} className="flex flex-col gap-4">
+        <FieldGroup>
         {fields.map((field) => {
           const controlId = `action-${action.name}-${field.field}`;
           const controlField = { ...field, field: controlId };
@@ -145,7 +154,7 @@ export function ActionForm({
                     [field.field]: event.target.value,
                   }))
                 }
-                className="h-9 rounded-lg border border-input bg-transparent px-2.5 text-sm"
+                className="h-9 rounded-lg border border-input bg-transparent px-2.5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
                 {...aria}
               >
                 <option value="">{translate(locale, "shell.selectOption")}</option>
@@ -188,21 +197,22 @@ export function ActionForm({
           </Field>
           );
         })}
-      </FieldGroup>
-      <AlertDialogFooter>
+        </FieldGroup>
+        <AlertDialogFooter>
         <AlertDialogCancel disabled={pending} className="min-h-11 sm:min-h-8">
           {translate(locale, "action.cancel")}
         </AlertDialogCancel>
         <Button
           type="submit"
           variant={action.variant ?? "default"}
-          disabled={pending}
+          disabled={!hydrated || pending}
           className="min-h-11 sm:min-h-8"
         >
           {pending ? <Spinner data-icon="inline-start" /> : null}
           {translate(locale, "shell.confirm")}
         </Button>
-      </AlertDialogFooter>
+        </AlertDialogFooter>
+      </HydrationFieldset>
     </form>
   );
 }

@@ -27,3 +27,12 @@ test("catalog: a missing key is visible, not silent", () => {
     "missing.key",
   );
 });
+
+test("catalog: hydration form states have EN/ES copy", () => {
+  assert.equal(translate("en", "form.label"), "Form");
+  assert.equal(translate("es", "form.label"), "Formulario");
+  assert.equal(translate("en", "form.loading"), "Preparing form…");
+  assert.equal(translate("es", "form.loading"), "Preparando el formulario…");
+  assert.equal(translate("en", "form.ready"), "Form ready");
+  assert.equal(translate("es", "form.ready"), "Formulario listo");
+});
