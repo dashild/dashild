@@ -260,7 +260,8 @@ What changes when you upgrade:
 - **Prisma overrides for older apps:** if your app was generated before
   beta.1, add the same `effect@^3.22.6` and `mysql2@^3.27.0` overrides
   described in the previous section after upgrading. Apps generated from beta.1
-  onward already include them.
+  onward already include them. `dashild doctor` now warns when these overrides
+  are missing or below the minimum (`effect >= 3.22.1`, `mysql2 >= 3.24.7`).
 
 Upgrade from the published `rc` channel:
 

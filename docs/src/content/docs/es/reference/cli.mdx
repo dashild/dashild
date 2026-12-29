@@ -167,6 +167,16 @@ ante errores. Hallazgos como una columna sin campo de formulario son avisos y no
 cambian el código de salida. También sale con 1 cuando no hay ningún recurso.
 `--json` es para CI.
 
+Cuando existe `package.json` en el proyecto, `runDoctor`/`doctor` ejecuta además
+diagnósticos de proyecto, que se muestran en una sección `Project:` en la salida
+de texto y se exponen como `diagnostics` en `--json`. Avisa cuando faltan, son
+inválidos o están por debajo del mínimo los overrides transitivos de Prisma 7
+`effect` (mínimo `3.22.1`) y `mysql2` (mínimo `3.24.7`). Comprueba `overrides`
+para npm/Bun, `resolutions` para Yarn, y `pnpm.overrides` en `package.json` más
+`overrides` en `pnpm-workspace.yaml` para pnpm; la sugerencia usa
+`effect: "^3.22.6"` y `mysql2: "^3.27.0"`. Estos diagnósticos son avisos, se
+suman a `warnings` y no cambian el código de salida por sí solos.
+
 Ejecuta `doctor` después de generar o editar recursos y antes de abrir una pull
 request. Informa de errores probables de conexión y metadatos; no ejecuta la app,
 no se conecta a la base de datos ni sustituye TypeScript y los tests.

@@ -194,6 +194,16 @@ Next) and compares them with `dashild-metadata.json`:
 - action `requires` predicates in `policies.ts`,
 - duplicate slugs.
 
+When `package.json` exists in the project, it also runs project diagnostics,
+shown under a `Project:` section in the text output and as `diagnostics` in
+`--json`: it warns when the Prisma 7 transitive overrides `effect` (minimum
+`3.22.1`) and `mysql2` (minimum `3.24.7`) are missing, invalid, or below the
+minimum. It checks `overrides` (npm/Bun), `resolutions` (Yarn), or
+`pnpm.overrides` in `package.json` and `overrides` in `pnpm-workspace.yaml`
+(pnpm), and suggests `effect: "^3.22.6"` and `mysql2: "^3.27.0"`. Project
+diagnostics are warnings and are added to the reported `warnings`; they do not
+change the exit code on their own.
+
 It reports file and line, suggests the fix, and exits with code 1 on errors.
 `--json` is for CI.
 
