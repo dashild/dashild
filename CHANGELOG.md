@@ -2,14 +2,55 @@
 
 ## 0.1.0 — 2026-12-29
 
-> First stable release in the `0.x` line, in preparation and validation. This
-> entry does not assert publication until the stable release gates pass (final
-> commit, full CI, tag `v0.1.0`, staging publication with provenance, artifact
-> verification, exact npm smoke, stable compatibility matrix and upgrades
-> including `0.1.0-rc.3 → 0.1.0`, separate promotion of `latest`, clean install
-> from `latest` and official GitHub release). `0.1.0-rc.3` remains in `rc`,
-> `beta` remains `0.1.0-beta.1`, `alpha` remains `0.1.0-alpha.29`, and `latest`
-> remains temporarily on `0.1.0-alpha.28` (R3-09) until promotion.
+> First stable release in the `0.x` line, **published and promoted to `latest`**
+> on 2026-12-29 across the five packages (`@dashild/core`, `@dashild/prisma`,
+> `@dashild/admin`, `@dashild/cli`, `create-dashild`), from Git tag `v0.1.0` on
+> commit `812e249` (`812e249b9488026acd0afc9e66bd8b8530d7fd00`). CI was green on
+> that commit (`ci.yml` run `52587841449`, **18/18 jobs in success**: `check`,
+> `hydration`, `integration-db`, `opennext`, `upgrade` from
+> `0.1.0-alpha.29`/`0.1.0-beta.1` and 12 `scaffold`; 334/334 package tests,
+> release tooling 3/3, `api:surface` OK, `pnpm audit --prod` and full
+> `pnpm audit` 0 advisories, docs/Pagefind). `publish.yml` (run `52588555067`,
+> `tag=v0.1.0`, `channel=stable`, `provenance=true`) passed `preflight`, `build`
+> (no OIDC or secrets), `publish` (OIDC) and `smoke`: tarballs verified 5/5 in
+> `staging-0-1-0`, `verify-release --version 0.1.0 --tag staging-0-1-0` returned
+> 5/5, `npx create-dashild@0.1.0 --version` returned `0.1.0`, and SLSA v1
+> provenance is present on the five packages with `gitCommit` `812e249...` and
+> workflow `.github/workflows/publish.yml`. `release-matrix.yml` (run
+> `52589561164`, executed **before** promotion with `version=0.1.0` and
+> `tag=staging-0-1-0`) completed **60/60 jobs in success**: 48 scaffolds from the
+> exact npm version, 10 upgrades (`0.1.0-alpha.29`, `0.1.0-beta.1`,
+> `0.1.0-rc.1`, `0.1.0-rc.2`, `0.1.0-rc.3` with npm and pnpm, including
+> `0.1.0-rc.3 → 0.1.0`), `verify` and `declare`. The separate `promote.yml` (run
+> `52590728838`, `version=0.1.0`, `tag=latest`, literal confirmation, `npm-latest`
+> environment approved by reviewer `daljo25` after verifying the gates) passed
+> `verify` and `promote`. Channels after promotion: **`latest`=`0.1.0`**,
+> `rc`=`0.1.0-rc.3`, `beta`=`0.1.0-beta.1`, `alpha`=`0.1.0-alpha.29`;
+> `verify-release --version 0.1.0 --tag latest` returned 5/5 and
+> `npx create-dashild@latest --version` returned `0.1.0`. Clean install from
+> `latest`:
+> `npx --yes create-dashild@latest app-stable --template demo --database sqlite --pm npm --no-git --yes`
+> succeeded with `dashild.json` `stackVersion: 0.1.0`, `@dashild/*: 0.1.0`
+> dependencies and overrides, `npm run dashild -- doctor` reported 0 errors / 0
+> warnings on the three demo resources, and `npm run build` succeeded. Removing
+> the temporary staging tags returned 403 with the CI token and remains pending
+> manual removal with 2FA/OTP for `staging-0-1-0`, `staging-0-1-0-rc-3`,
+> `staging-0-1-0-rc-2`, `staging-0-1-0-rc-1` and `staging-0-1-0-beta-1`; it does
+> not affect channels. R3-09 is closed: `latest` no longer points to
+> `0.1.0-alpha.28`. `0.1.0-alpha.28` remains historical only. BookingCore
+> integrated `0.1.0-rc.3` in `origin/develop` `1985ed7` (`5131536`, `42d60a4`
+> gate auth propia, `d0fbbeb` upgrade rc.3, `6659aca` BC-OPT-01 integrated) with
+> local validation and CI `52582405949` green (unit 256/256, integration
+> 143/143, E2E 53 passed / 2 skipped, cross-browser 2/2, reference-node,
+> builds), `dashild doctor` 0/0, with no incompatibilities, local patches or
+> defects attributable to Dashild; Daljomar and Álex accepted and authorized
+> `0.1.0`. Policy confirmed by Daljomar: Dashild remains in the `0.x` series
+> until there is enough maturity for `1.0`; `0.1.0` is the first stable release
+> and does not close the architecture definitively; BookingCore is the reference
+> consumer app. `0.1.x` carries fixes, security and compatible maintenance;
+> relevant new features go in later minors; incompatible changes are documented
+> with an upgrade guide; no new functional roadmap starts without authorization
+> and BookingCore issues are evaluated by impact and priority.
 
 - **Stable base:** functionally identical to `0.1.0-rc.3` (no runtime, public
   API, schema or migration changes since that candidate; only version metadata

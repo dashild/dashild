@@ -3,29 +3,16 @@ title: Actualizar
 description: Pasa una app a una versión nueva de Dashild sin sorpresas.
 ---
 
-:::caution[Defectos conocidos en 0.1.0-alpha.28]
-`0.1.0-alpha.28` tiene defectos conocidos: los proyectos generados con
-`create-dashild@0.1.0-alpha.28` no compilan por una regresión de tipos en
-`AdminPage`/`WidgetPreferencesAdapter`, y `create-dashild` incluye una
-dependencia `tar` vulnerable. No generes proyectos nuevos con `0.1.0-alpha.28`
-ni actualices a esa versión. La corrección `0.1.0-alpha.29` está publicada en el
-canal `alpha` y superó CI y el smoke de instalación limpia desde npm. `latest`
-sigue apuntando a `0.1.0-alpha.28` temporalmente; usa
-`pnpm dashild upgrade --tag alpha` (o `--to 0.1.0-alpha.29`) hasta que se
-actualice `latest`.
-:::
-
-:::note[0.1.0-rc.3 publicada en el canal `rc`]
-`0.1.0-rc.3` es el release candidate con contratos públicos congelados. Se
-publicó en el canal `rc` de npm el 2026-12-29 desde el tag `v0.1.0-rc.3` sobre
-el commit `17680c2`, con CI en verde en 18 jobs (incluido el nuevo job
-`hydration`), artefactos verificados y los smokes de versión exacta desde npm
-superados; añade el gate de hidratación de formularios nativos y formularios de
-auth generados seguros. Usa `pnpm dashild upgrade --tag rc` o
-`--to 0.1.0-rc.3`. `0.1.0-beta.1` sigue disponible en el canal `beta`,
-`0.1.0-alpha.29` en `alpha`, y `latest` sigue apuntando temporalmente a
-`0.1.0-alpha.28`. La estable `0.1.0` no está publicada y está pendiente de
-aprobación expresa.
+:::note[0.1.0 estable publicada y promovida a `latest`]
+`0.1.0` se publicó en npm y se promovió a `latest` el 2026-12-29 en los cinco
+paquetes, desde el tag `v0.1.0` sobre el commit `812e249`. La CI estuvo en verde
+en ese commit (18/18 jobs), los artefactos y la procedencia SLSA se verificaron,
+los smokes de versión exacta desde npm pasaron, la matriz de release completó
+60/60 jobs (incluido `0.1.0-rc.3 → 0.1.0`) y la instalación limpia desde
+`latest` pasó. Usa `pnpm dashild upgrade` (ahora resuelve a `0.1.0`) o
+`--to 0.1.0`. Los canales prerelease históricos siguen disponibles: `rc`
+(`0.1.0-rc.3`), `beta` (`0.1.0-beta.1`) y `alpha` (`0.1.0-alpha.29`). Consulta
+[Actualizar de rc.3 a 0.1.0](#actualizar-de-rc3-a-010) más abajo.
 :::
 
 Las apps generadas por `create-dashild` y `dashild init` fijan la versión exacta
@@ -222,8 +209,7 @@ pnpm dashild upgrade --to 0.1.0-beta.1
 El smoke de actualización `alpha.29 → beta.1` pasó con `dashild doctor`
 informando de 0 errores y `next build` correcto, y el job `upgrade` de CI está
 en verde. Si prefieres quedarte en el prerelease anterior, usa `--tag alpha` o
-`--to 0.1.0-alpha.29`. `latest` sigue temporalmente en `0.1.0-alpha.28`; no la
-uses en producción. Tras actualizar, verifica tu app:
+`--to 0.1.0-alpha.29`. Tras actualizar, verifica tu app:
 
 ```bash
 pnpm dashild doctor
@@ -287,8 +273,7 @@ pnpm dashild upgrade --to 0.1.0-rc.1
 
 El job `upgrade` de CI en el commit etiquetado fue verde para actualizaciones
 desde `0.1.0-alpha.29` y `0.1.0-beta.1`. Si prefieres quedarte en el
-prerelease anterior, usa `--tag beta` o `--to 0.1.0-beta.1`. `latest` sigue
-temporalmente en `0.1.0-alpha.28`; no la uses en producción. Tras actualizar,
+prerelease anterior, usa `--tag beta` o `--to 0.1.0-beta.1`. Tras actualizar,
 verifica tu app:
 
 ```bash
@@ -339,8 +324,7 @@ pnpm dashild upgrade --to 0.1.0-rc.2
 
 El job `upgrade` de CI en el commit etiquetado fue verde para actualizaciones
 desde `0.1.0-alpha.29` y `0.1.0-beta.1`. Si prefieres quedarte en el candidato
-anterior, usa `--to 0.1.0-rc.1`. `latest` sigue temporalmente en
-`0.1.0-alpha.28`; no la uses en producción. Tras actualizar, verifica tu app:
+anterior, usa `--to 0.1.0-rc.1`. Tras actualizar, verifica tu app:
 
 ```bash
 pnpm dashild doctor
@@ -404,8 +388,63 @@ pnpm dashild upgrade --to 0.1.0-rc.3
 
 El job `upgrade` de CI en el commit etiquetado fue verde para actualizaciones
 desde `0.1.0-alpha.29` y `0.1.0-beta.1`. Si prefieres quedarte en el candidato
-anterior, usa `--to 0.1.0-rc.2`. `latest` sigue temporalmente en
-`0.1.0-alpha.28`; no la uses en producción. Tras actualizar, verifica tu app:
+anterior, usa `--to 0.1.0-rc.2`. Tras actualizar, verifica tu app:
+
+```bash
+pnpm dashild doctor
+pnpm test
+pnpm build
+```
+
+`dashild upgrade` ya ejecuta `prisma generate` salvo que pases
+`--no-generate`; si lo omitiste, ejecuta `pnpm prisma generate` antes de
+compilar.
+
+## Actualizar de rc.3 a 0.1.0
+
+No hay cambios funcionales, migraciones de base de datos ni cambios en la API
+pública conocidos entre `0.1.0-rc.3` y `0.1.0`: la estable es funcionalmente
+idéntica a ese candidato (solo cambiaron los metadatos de versión, el changelog
+y la documentación de release). El glue generado y los metadatos de Prisma
+generados mantienen el mismo contrato.
+
+Qué tener en cuenta al actualizar:
+
+- **Las limitaciones de RC.3 siguen aplicando:** como el gate de hidratación
+  mantiene los controles deshabilitados hasta que React hidrata, el
+  autocompletado/gestor de contraseñas del navegador puede retrasarse en el
+  login generado; sin JavaScript o si falla la hidratación, un formulario
+  dependiente de JS queda deshabilitado mostrando «Preparando el formulario…»;
+  puede producirse un desplazamiento de layout menor (CLS) cuando la línea de
+  estado pasa a lista. Los formularios GET intencionales (búsqueda, filtros y
+  filtros del dashboard) siguen funcionando sin JavaScript, y
+  `WidgetPreferencesForm` mantiene su comportamiento actual.
+- **Formularios de auth generados:** las apps nuevas generadas con `0.1.0`
+  incluyen las plantillas actualizadas `login`, `signup`, `forgot-password` y
+  `reset-password` (gate de hidratación y `method="post"`). Las apps generadas
+  antes de RC.3 conservan sus formularios de auth anteriores hasta que los
+  regeneres o actualices manualmente; revisa el diff y ejecuta
+  `dashild init --force` (sobrescribe los ficheros generados, incluidos los de
+  auth) o actualiza los formularios a las plantillas actuales.
+- **Si vienes de un prerelease anterior:** si actualizas desde
+  `0.1.0-alpha.29`, `0.1.0-beta.1`, `0.1.0-rc.1` o `0.1.0-rc.2`, lee además las
+  secciones correspondientes más abajo, en especial la migración de seguridad e
+  integridad (DSH-A), los diagnósticos de overrides de Prisma y los cambios de
+  hidratación de RC.3.
+
+Actualiza a la versión estable:
+
+```bash
+pnpm dashild upgrade
+# o fija la versión exacta para una actualización reproducible
+pnpm dashild upgrade --to 0.1.0
+```
+
+`pnpm dashild upgrade` ahora resuelve el tag `latest` de npm a `0.1.0`. El smoke
+de actualización `0.1.0-rc.3 → 0.1.0` pasó con npm y pnpm en la matriz de release
+(60/60 jobs, antes de la promoción), y la instalación limpia desde `latest` pasó
+con `dashild doctor` informando de 0 errores / 0 avisos y build correcto. Tras
+actualizar, verifica tu app:
 
 ```bash
 pnpm dashild doctor
@@ -420,7 +459,8 @@ compilar.
 ## Política de versiones
 
 Dashild sigue esta secuencia de releases para la línea 0.x: **alpha → beta → rc
-→ 0.1.0**.
+→ 0.1.0**. `0.1.0` es la primera versión estable, publicada y promovida a
+`latest` el 2026-12-29.
 
 - **alpha (`0.1.0-alpha.N`):** desarrollo activo. Cualquier release alpha puede
   incluir cambios incompatibles; cada uno se documenta en el
@@ -431,20 +471,19 @@ Dashild sigue esta secuencia de releases para la línea 0.x: **alpha → beta �
   releases se centran en correcciones, estabilización y documentación.
 - **rc:** release candidate. Sin funcionalidades nuevas, solo correcciones de
   bloqueantes y regresiones antes de la release estable.
-- **0.1.0:** primera versión estable.
+- **0.1.0:** primera versión estable de la línea `0.x`.
 
-`latest` se reserva para versiones estables. Como excepción temporal, `latest`
-apunta actualmente a `0.1.0-alpha.28`; trata ese tag como prerelease y no lo uses
-en producción. `0.1.0-alpha.29` está publicada en el canal `alpha` y superó CI
-y el smoke de instalación limpia desde npm. `0.1.0-beta.1` sigue publicada en el
-canal `beta`, y `0.1.0-rc.3` está publicada en el canal `rc` (`0.1.0-rc.2` y
-`0.1.0-rc.1` siguen disponibles por versión exacta); prefiere `@rc` o fija la
-versión exacta. La estable `0.1.0` no está publicada y está pendiente de
-aprobación expresa.
+**Política 0.x:** Dashild permanece en la serie `0.x` hasta tener madurez
+suficiente para `1.0`; `0.1.0` no cierra definitivamente la arquitectura. En
+`0.1.x` el foco es correcciones, seguridad y mantenimiento compatible; las
+funcionalidades nuevas relevantes llegan en minors posteriores, y los cambios
+incompatibles se documentan en una versión minor con guía de actualización y
+entrada de changelog.
 
-`0.1.0` es la primera versión estable y adopta SemVer **0.x** de forma
-explícita: mientras la versión mayor es 0, los cambios incompatibles pueden
-llegar en una versión minor, siempre con guía de actualización y entrada de
-changelog. Los prereleases (`alpha`, `beta`, `rc`) no prometen estabilidad de
-compatibilidad; el changelog es la fuente de verdad de qué cambió y cómo
-migrar.
+`latest` se reserva para versiones estables y actualmente apunta a `0.1.0`. Los
+prereleases históricos siguen disponibles por canal o versión exacta:
+`@rc`=`0.1.0-rc.3`, `@beta`=`0.1.0-beta.1` y `@alpha`=`0.1.0-alpha.29`
+(`0.1.0-rc.2` y `0.1.0-rc.1` siguen disponibles por versión exacta). Usa
+`@latest` o fija `0.1.0` para instalaciones nuevas. Los prereleases (`alpha`,
+`beta`, `rc`) no prometen estabilidad de compatibilidad; el changelog es la
+fuente de verdad de qué cambió y cómo migrar.

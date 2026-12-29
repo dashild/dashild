@@ -20,7 +20,7 @@ description: Starters incluidos y el formato de template.json.
   otra organización; contraseña `dashild123`).
 
 ```bash
-pnpm create dashild@rc mi-app --template demo
+pnpm create dashild@latest mi-app --template demo
 ```
 
 Aquí, `--template demo` elige el starter con datos de demo, `mi-app` da nombre a
@@ -30,14 +30,14 @@ la carpeta nueva y `pnpm create` ejecuta el generador publicado. Si omites
 Un starter también puede ser una carpeta local o venir de GitHub:
 
 ```bash
-npx create-dashild@rc mi-app --template ./starters/crm
-npx create-dashild@rc mi-app --template local:../starters/crm
-npx create-dashild@rc mi-app --template github:acme/dashild-crm#main
+npx create-dashild@latest mi-app --template ./starters/crm
+npx create-dashild@latest mi-app --template local:../starters/crm
+npx create-dashild@latest mi-app --template github:acme/dashild-crm#main
 ```
 
-Las plantillas de npm no están soportadas en el release candidate actual. El
-valor de `--template` es una ruta local (`./...`, una ruta absoluta o
-`local:<ruta>`) o un spec `github:`.
+Las plantillas de npm no están soportadas en 0.1.0. El valor de `--template` es
+una ruta local (`./...`, una ruta absoluta o `local:<ruta>`) o un spec
+`github:`.
 
 ## Formato
 
@@ -103,11 +103,9 @@ una plantilla puede sobrescribir `@dashild/*` y romper la garantía. No declares
 paquetes `@dashild/*` en una plantilla.
 
 `create-dashild` se publica con `latest` y los canales de prerelease (`alpha`,
-`beta`, `rc`). `latest` se reserva para versiones estables; actualmente apunta a
-`0.1.0-alpha.28` solo como excepción temporal, y esa versión tiene defectos
-conocidos. `0.1.0-rc.3` está publicada en el canal `rc`; usa `@rc` o fija
-`0.1.0-rc.3`. `0.1.0-beta.1` sigue disponible en el canal `beta` y
-`0.1.0-alpha.29` en el canal `alpha`. La estable `0.1.0` no está publicada y
-está pendiente de aprobación expresa. Consulta
-[Actualizar](/es/getting-started/upgrading/) para la política de versiones antes
-de instalar un proyecto nuevo.
+`beta`, `rc`). `latest` se reserva para versiones estables y actualmente
+resuelve a `0.1.0`, la primera versión estable; fija `0.1.0` para una
+instalación reproducible. Los prereleases históricos siguen disponibles: `@rc`
+(`0.1.0-rc.3`), `@beta` (`0.1.0-beta.1`) y `@alpha` (`0.1.0-alpha.29`). Consulta
+[Actualizar](/es/getting-started/upgrading/) para la política de versiones
+(incluida la línea `0.x`) antes de instalar un proyecto nuevo.

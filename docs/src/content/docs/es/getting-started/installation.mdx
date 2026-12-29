@@ -3,26 +3,15 @@ title: Instalación
 description: Crea una app Dashild nueva o añade el panel a un proyecto Next.js existente.
 ---
 
-:::caution[Defectos conocidos en 0.1.0-alpha.28]
-`0.1.0-alpha.28` tiene defectos conocidos: los proyectos generados con
-`create-dashild@0.1.0-alpha.28` no compilan por una regresión de tipos en
-`AdminPage`/`WidgetPreferencesAdapter`, y `create-dashild` incluye una
-dependencia `tar` vulnerable. No se recomiendan nuevas instalaciones con
-`alpha.28`. La corrección `0.1.0-alpha.29` está publicada en el canal `alpha` y
-superó CI y el smoke de instalación limpia desde npm. `latest` sigue apuntando
-a `0.1.0-alpha.28` temporalmente; usa `@alpha` o fija `0.1.0-alpha.29` hasta que
-se actualice `latest`. Consulta [Actualizar](/es/getting-started/upgrading/)
-para la política de versiones.
-:::
-
-:::note[0.1.0-rc.3 publicada en el canal `rc`]
-`0.1.0-rc.3` es el release candidate actual (contratos públicos congelados, sin
-funcionalidades nuevas, solo correcciones bloqueantes antes de `0.1.0`; este
-candidato añade el gate de hidratación de formularios nativos y formularios de
-auth generados seguros). Crea apps nuevas con `@rc` o fija la versión exacta;
-`@beta` sigue resolviendo a `0.1.0-beta.1`, `@alpha` a `0.1.0-alpha.29` y
-`latest` sigue apuntando temporalmente a `0.1.0-alpha.28`. La estable `0.1.0`
-no está publicada y está pendiente de aprobación expresa.
+:::note[0.1.0 estable publicada y promovida a `latest`]
+`0.1.0` es la primera versión estable de la línea `0.x`, publicada en los cinco
+paquetes el 2026-12-29 desde el tag `v0.1.0` sobre el commit `812e249`. Instala
+la última estable con `@latest` o fija `0.1.0`; los canales prerelease
+anteriores siguen disponibles como opciones históricas: `@rc` resuelve a
+`0.1.0-rc.3`, `@beta` a `0.1.0-beta.1` y `@alpha` a `0.1.0-alpha.29`. Dashild
+permanece en `0.x` hasta tener madurez suficiente para `1.0`; `0.1.x` recibe
+correcciones, seguridad y mantenimiento compatible. Consulta
+[Actualizar](/es/getting-started/upgrading/) para la política de versiones.
 :::
 
 Dashild es una capa de administración para Next.js + Prisma. Un recurso es un
@@ -45,7 +34,7 @@ versión de Next.js ni de Prisma de tu proyecto.
 ## Crear una app nueva
 
 ```bash
-pnpm create dashild@rc mi-app
+pnpm create dashild@latest mi-app
 ```
 
 El scaffolder ejecuta `create-next-app` sin preguntas (`--yes --empty`) y luego
@@ -58,7 +47,7 @@ ejemplo siguiente elige un starter y PostgreSQL, facilita la URL de la base de
 datos, selecciona pnpm y acepta los valores por defecto para no preguntar.
 
 ```bash
-npx create-dashild@rc mi-app \
+npx create-dashild@latest mi-app \
   --template demo \
   --database postgresql \
   --database-url "$DATABASE_URL" \
@@ -66,8 +55,9 @@ npx create-dashild@rc mi-app \
   --yes
 ```
 
-Para fijar el release candidate actual, usa `create-dashild@0.1.0-rc.3`; cambia
-`@rc` por `@beta` para `0.1.0-beta.1` o por `@alpha` para `0.1.0-alpha.29`.
+Fija la versión exacta `0.1.0` para una instalación reproducible. `@rc`
+resuelve a `0.1.0-rc.3`, `@beta` a `0.1.0-beta.1` y `@alpha` a
+`0.1.0-alpha.29` para proyectos que necesiten un prerelease concreto.
 
 | Flag | Valores |
 | --- | --- |
@@ -100,12 +90,13 @@ en [Plantillas](/es/reference/templates/).
 ## Instalación manual
 
 ```bash
-pnpm add @dashild/core@rc @dashild/admin@rc @dashild/prisma@rc
-pnpm add -D @dashild/cli@rc
+pnpm add @dashild/core@latest @dashild/admin@latest @dashild/prisma@latest
+pnpm add -D @dashild/cli@latest
 ```
 
-Fija `0.1.0-rc.3` para una instalación reproducible, o cambia `@rc` por `@beta`
-para `0.1.0-beta.1` o por `@alpha` para `0.1.0-alpha.29`.
+Fija `0.1.0` para una instalación reproducible. Los canales prerelease siguen
+disponibles: `@rc` (`0.1.0-rc.3`), `@beta` (`0.1.0-beta.1`) y `@alpha`
+(`0.1.0-alpha.29`).
 
 Añade los dos generadores de Prisma:
 

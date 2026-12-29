@@ -20,7 +20,7 @@ description: Bundled starters and the template.json format.
   another organization; password `dashild123`).
 
 ```bash
-pnpm create dashild@rc my-app --template demo
+pnpm create dashild@latest my-app --template demo
 ```
 
 Here, `--template demo` chooses the seeded demo starter, `my-app` names the new
@@ -30,14 +30,13 @@ lets the generator ask which starter to use.
 A starter can also be a local folder or come from GitHub:
 
 ```bash
-npx create-dashild@rc my-app --template ./starters/crm
-npx create-dashild@rc my-app --template local:../starters/crm
-npx create-dashild@rc my-app --template github:acme/dashild-crm#main
+npx create-dashild@latest my-app --template ./starters/crm
+npx create-dashild@latest my-app --template local:../starters/crm
+npx create-dashild@latest my-app --template github:acme/dashild-crm#main
 ```
 
-npm templates are not supported in the current release candidate. The
-`--template` value is a local path (`./...`, an absolute path, or `local:<path>`)
-or a `github:` spec.
+npm templates are not supported in 0.1.0. The `--template` value is a local path
+(`./...`, an absolute path, or `local:<path>`) or a `github:` spec.
 
 ## Format
 
@@ -103,10 +102,9 @@ override `@dashild/*` and break the guarantee. Do not declare `@dashild/*`
 packages in a template.
 
 `create-dashild` is published with `latest` and the prerelease channels
-(`alpha`, `beta`, `rc`). `latest` is reserved for stable releases; it currently
-points to `0.1.0-alpha.28` only as a temporary exception, and that version has
-known defects. `0.1.0-rc.3` is published in the `rc` channel; use `@rc` or pin
-`0.1.0-rc.3`. `0.1.0-beta.1` remains available in the `beta` channel and
-`0.1.0-alpha.29` in the `alpha` channel. The stable `0.1.0` is not published and
-is pending express approval. See [Upgrading](/getting-started/upgrading/) for
-the versioning policy before installing a new project.
+(`alpha`, `beta`, `rc`). `latest` is reserved for stable releases and currently
+resolves to `0.1.0`, the first stable release; pin `0.1.0` for a reproducible
+install. Historical prereleases remain available: `@rc` (`0.1.0-rc.3`),
+`@beta` (`0.1.0-beta.1`) and `@alpha` (`0.1.0-alpha.29`). See
+[Upgrading](/getting-started/upgrading/) for the versioning policy (including
+the `0.x` line) before installing a new project.

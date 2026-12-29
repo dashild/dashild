@@ -3,23 +3,24 @@
 Creates a Next.js app with Dashild preconfigured: panel, Prisma, authentication,
 and an optional starter, ready for `dev`.
 
-> **`0.1.0-rc.3` is published in the `rc` channel.** It is the release
-> candidate with frozen public contracts; only blocking fixes remain before
-> `0.1.0`. Use `@rc` or pin `0.1.0-rc.3` for a reproducible install; `@beta`
-> still resolves to `0.1.0-beta.1` and `@alpha` to `0.1.0-alpha.29`. `latest`
-> still points temporarily to `0.1.0-alpha.28`, which has known defects; do
-> not use it for new projects. The stable `0.1.0` is not published and is
-> pending express approval.
+> **`0.1.0` stable is published and promoted to `latest`.** It is the first
+> stable release in the `0.x` line. Use `@latest` or pin `0.1.0` for a
+> reproducible install. Previous prerelease channels remain available as
+> historical options: `@rc` (`0.1.0-rc.3`), `@beta` (`0.1.0-beta.1`) and
+> `@alpha` (`0.1.0-alpha.29`). Dashild stays in `0.x` until there is enough
+> maturity for `1.0`; `0.1.x` carries fixes, security and compatible
+> maintenance.
 
 ```bash
-# current release candidate (0.1.0-rc.3)
-pnpm create dashild@rc my-app
+# latest stable (0.1.0)
+pnpm create dashild@latest my-app
 
-# previous prerelease channels (0.1.0-beta.1 / 0.1.0-alpha.29)
-pnpm create dashild@beta my-app
-pnpm create dashild@alpha my-app
+# historical prerelease channels
+pnpm create dashild@rc my-app      # 0.1.0-rc.3
+pnpm create dashild@beta my-app    # 0.1.0-beta.1
+pnpm create dashild@alpha my-app   # 0.1.0-alpha.29
 # or, without installing:
-npx create-dashild@rc my-app
+npx create-dashild@latest my-app
 ```
 
 ## Interactive mode
@@ -38,7 +39,7 @@ The panel lives at `/admin` by default.
 ## Flags
 
 ```bash
-npx create-dashild@rc my-app \
+npx create-dashild@latest my-app \
   --template demo \
   --database postgresql \
   --database-url "$DATABASE_URL" \
@@ -46,9 +47,9 @@ npx create-dashild@rc my-app \
   --yes
 ```
 
-Replace `@rc` with `@beta` for `0.1.0-beta.1`, with `@alpha` for
-`0.1.0-alpha.29`, or pin the exact version `0.1.0-rc.3` for a reproducible
-install.
+Pin the exact version `0.1.0` for a reproducible install. `@rc` resolves to
+`0.1.0-rc.3`, `@beta` to `0.1.0-beta.1` and `@alpha` to `0.1.0-alpha.29` for
+projects that need a specific prerelease.
 
 | Flag | Values |
 | --- | --- |

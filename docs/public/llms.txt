@@ -3,15 +3,16 @@
 > Dashild is an admin layer for Next.js and Prisma: one resource file per model,
 > server-enforced policies, and a shadcn UI you own.
 
-Current status: `0.1.0-rc.3` is a release candidate published in the npm `rc`
-channel (`@beta` still resolves to `0.1.0-beta.1`, `@alpha` to
-`0.1.0-alpha.29`; `latest` still points temporarily to `0.1.0-alpha.28`; the
-stable `0.1.0` is not published and is pending approval).
+Current status: `0.1.0` stable is published and promoted to `latest`
+(2026-12-29). Historical prerelease channels remain available: `@rc` resolves
+to `0.1.0-rc.3`, `@beta` to `0.1.0-beta.1` and `@alpha` to `0.1.0-alpha.29`.
+Dashild stays in the `0.x` line; `0.1.x` carries fixes, security and compatible
+maintenance, with incompatible changes documented in minor releases.
 
 Install a new app:
 
 ```bash
-pnpm create dashild@rc my-app
+pnpm create dashild@latest my-app
 ```
 
 Add the agent skill to an existing project:

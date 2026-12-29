@@ -22,54 +22,37 @@ That file describes the table, form, filters, and actions. There are no pages to
 generate and no files to keep in sync. Security (authorization and data
 isolation) does not live there: the server enforces it.
 
-**Status: pre-stable release candidate.** Dashild is not stable yet; public
-APIs are frozen for the `rc` phase, with only blocking fixes before `0.1.0`.
-`0.1.0-rc.3` is published in the `rc` channel; `0.1.0-beta.1` remains in the
-`beta` channel and `0.1.0-alpha.29` in the `alpha` channel. The stable `0.1.0`
-is not published and requires express approval.
+**Status: `0.1.0` stable released.** `0.1.0` is published and promoted to
+`latest` (2026-12-29, tag `v0.1.0` on commit `812e249`), passing CI, artifact
+verification, the exact npm smoke test, the 60/60 release matrix (including
+`0.1.0-rc.3 → 0.1.0`) and a clean install from `latest`.
+`0.1.0-rc.3` remains in the `rc` channel, `0.1.0-beta.1` in `beta` and
+`0.1.0-alpha.29` in `alpha` as historical prereleases; install them by channel
+or exact version only if you need to stay on a prerelease.
 
-> [!WARNING]
-> **`0.1.0-alpha.28` has known defects.** Projects generated with
-> `create-dashild@0.1.0-alpha.28` fail to compile because of a type regression
-> in `AdminPage`/`WidgetPreferencesAdapter`, and `create-dashild` includes a
-> vulnerable `tar` dependency. New installs with `alpha.28` are not recommended.
-> The corrective `0.1.0-alpha.29` is published in the npm `alpha` channel and
-> passed CI and the clean npm install smoke test. The `latest` dist-tag still
-> points to `0.1.0-alpha.28` temporarily; install `0.1.0-alpha.29` explicitly
-> (`@alpha` resolves to it) until `latest` is updated. Do not use `alpha.28` in
-> production.
-
-> [!NOTE]
-> **`0.1.0-rc.3` is published in the `rc` channel.** It is the release
-> candidate with frozen public contracts: no new features and no incompatible
-> changes since `0.1.0-rc.2`, only the native form hydration safety fix (gate,
-> `method="post"` and generated auth form templates) and its tests/tooling.
-> Use `@rc` or pin `0.1.0-rc.3` for a reproducible install; `@beta` still
-> resolves to `0.1.0-beta.1`, `@alpha` to `0.1.0-alpha.29`, and `latest`
-> remains temporarily on `0.1.0-alpha.28`. The stable `0.1.0` is not published
-> and is pending express approval.
+Dashild stays in the `0.x` series until there is enough maturity for `1.0`.
+`0.1.0` is the first stable release and does not close the architecture
+definitively. In `0.1.x` the focus is fixes, security and compatible
+maintenance; relevant new features arrive in later minors and incompatible
+changes are documented with an upgrade guide.
 
 ## Create an app
 
-> `latest` still resolves to `0.1.0-alpha.28`; use an explicit prerelease
-> channel while Dashild is pre-stable. `0.1.0-rc.3` is a release candidate
-> published in the `rc` channel; `@beta` still resolves to `0.1.0-beta.1` and
-> `@alpha` to `0.1.0-alpha.29`:
-
 ```bash
-# current release candidate (0.1.0-rc.3)
-pnpm create dashild@rc my-app
+# latest stable (0.1.0)
+pnpm create dashild@latest my-app
 
-# previous prerelease channels (0.1.0-beta.1 / 0.1.0-alpha.29)
-pnpm create dashild@beta my-app
-pnpm create dashild@alpha my-app
+# historical prerelease channels
+pnpm create dashild@rc my-app      # 0.1.0-rc.3
+pnpm create dashild@beta my-app    # 0.1.0-beta.1
+pnpm create dashild@alpha my-app   # 0.1.0-alpha.29
 ```
 
 It asks for the starter (`basic` or `demo`), authentication, database, and
 whether to migrate and seed. For CI it accepts flags and `--yes`:
 
 ```bash
-npx create-dashild@rc my-app \
+npx create-dashild@latest my-app \
   --template demo \
   --database postgresql \
   --database-url "$DATABASE_URL" \
@@ -77,9 +60,9 @@ npx create-dashild@rc my-app \
   --yes
 ```
 
-Replace `@rc` with `@beta` for `0.1.0-beta.1`, with `@alpha` for
-`0.1.0-alpha.29`, or pin the exact version `0.1.0-rc.3` for a reproducible
-install.
+Pin the exact version `0.1.0` for a reproducible install. `@rc`, `@beta` and
+`@alpha` resolve to `0.1.0-rc.3`, `0.1.0-beta.1` and `0.1.0-alpha.29`
+respectively, for projects that need a specific prerelease.
 
 Add `--dry-run` to print the plan without writing anything, and
 `--list-templates` to list the bundled starters. The full documentation is on
@@ -106,22 +89,16 @@ Content lives in `docs/src/content/docs` (English) and
 
 ## Manual installation
 
-Manual installs use a prerelease tag while Dashild is pre-stable (`rc` for the
-`0.1.0-rc.3` release candidate; `beta` still resolves to `0.1.0-beta.1` and
-`alpha` to `0.1.0-alpha.29`); `latest` is reserved for stable releases (apart
-from the temporary `0.1.0-alpha.28` exception above).
-
-> **Do not start a new install on `0.1.0-alpha.28`.** The `@alpha` tag resolves
-> to the corrective `0.1.0-alpha.29`; pin the exact version `0.1.0-alpha.29` if
-> you want a reproducible install.
+Manual installs use `latest` (the stable `0.1.0`):
 
 ```bash
-pnpm add @dashild/core@rc @dashild/admin@rc @dashild/prisma@rc
-pnpm add -D @dashild/cli@rc
+pnpm add @dashild/core@latest @dashild/admin@latest @dashild/prisma@latest
+pnpm add -D @dashild/cli@latest
 ```
 
-Pin `0.1.0-rc.3` for a reproducible install, or use `@beta` for
-`0.1.0-beta.1` and `@alpha` for `0.1.0-alpha.29`.
+Pin `0.1.0` for a reproducible install. Historical prereleases remain available
+in their channels: `@rc` (`0.1.0-rc.3`), `@beta` (`0.1.0-beta.1`) and `@alpha`
+(`0.1.0-alpha.29`).
 
 Then:
 
@@ -223,8 +200,9 @@ include the `.js` extension, including in source.
   ship a scaffolder fix without republishing the rest.
 - Publication channels and release rules follow `DEVELOPMENT_RULES.md` and
   `internal/Releasing.md`: prereleases use the `alpha`, `beta` or `rc` channel;
-  `latest` is reserved for stable releases and currently points to
-  `0.1.0-alpha.28` only as an authorized temporary exception.
+  `latest` is reserved for stable releases and currently points to `0.1.0`.
+  `0.1.x` carries fixes, security and compatible maintenance; incompatible
+  changes require a new minor with a changelog entry and an upgrade guide.
 - Agent and contributor rules: `AGENTS.md` and `DEVELOPMENT_RULES.md`.
 
 ## Troubleshooting

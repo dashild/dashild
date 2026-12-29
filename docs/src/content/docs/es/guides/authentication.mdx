@@ -58,9 +58,9 @@ También añade `better-auth` a `package.json`.
 
 ### Formularios de auth seguros frente a la hidratación
 
-Desde `0.1.0-rc.3`, los formularios generados `login`, `signup`,
-`forgot-password` y `reset-password` renderizan sus controles dentro de un
-fieldset deshabilitado hasta que React hidrata, muestran «Preparando el
+Desde `0.1.0-rc.3` (y en la estable `0.1.0`), los formularios generados `login`,
+`signup`, `forgot-password` y `reset-password` renderizan sus controles dentro
+de un fieldset deshabilitado hasta que React hidrata, muestran «Preparando el
 formulario…» (`form.loading`) mientras tanto y envían con `method="post"`. Antes
 de hidratar, el navegador bloquea la entrada y el envío, así que las
 credenciales y valores del formulario no pueden filtrarse a la query de la URL.

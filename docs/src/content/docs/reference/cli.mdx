@@ -6,12 +6,13 @@ description: init, make:resource, make:widget, make:action, doctor, upgrade, ski
 The `dashild` binary lives in `@dashild/cli`, which you install in the project:
 
 ```bash
-pnpm add -D @dashild/cli@rc
+pnpm add -D @dashild/cli@latest
 pnpm dashild <command>
 ```
 
-Pin `0.1.0-rc.3` for a reproducible install, or replace `@rc` with `@beta` for
-`0.1.0-beta.1` or `@alpha` for `0.1.0-alpha.29`.
+Pin `0.1.0` for a reproducible install. Historical prerelease channels remain
+available: `@rc` (`0.1.0-rc.3`), `@beta` (`0.1.0-beta.1`) and `@alpha`
+(`0.1.0-alpha.29`).
 
 `pnpm add -D` installs the CLI as a development dependency: it is a tool for
 building and checking your app, not code your production server needs to run.
@@ -87,9 +88,10 @@ rewrites the generated glue; it lists the version marker of each generated file
 so you can review the ones from an older CLI. See [Upgrading](/getting-started/upgrading/).
 
 Options: `--tag alpha|beta|rc`, `--to <v>`, `--check`, `--dry-run`,
-`--no-install`, `--no-generate`, `--cwd`. To upgrade to the current release
-candidate use `--tag rc` (or `--to 0.1.0-rc.3`); `latest` is reserved for
-stable releases and currently remains temporarily on `0.1.0-alpha.28`.
+`--no-install`, `--no-generate`, `--cwd`. `latest` resolves to the stable
+`0.1.0`; use `--to 0.1.0` for a reproducible upgrade. Historical prerelease
+channels remain available (`--tag rc` for `0.1.0-rc.3`, `--tag beta` for
+`0.1.0-beta.1`, `--tag alpha` for `0.1.0-alpha.29`).
 
 ## `make:resource`
 

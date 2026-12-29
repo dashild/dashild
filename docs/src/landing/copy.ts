@@ -105,18 +105,18 @@ const en: LandingCopy = {
     otherAria: "Ver en español",
   },
   hero: {
-    badge: "RC · Next.js + Prisma",
+    badge: "0.1.0 · Next.js + Prisma",
     before: "Build products,",
     accent: "not dashboards.",
     lead: "Dashild is the application admin layer for Next.js. One resource file, server-enforced security, and a UI you own.",
     primary: "Start building",
     secondary: "Star on GitHub",
-    note: "MIT licensed · release candidate software · no generated pages",
+    note: "MIT licensed · 0.1.0 stable · no generated pages",
     stack: ["Next.js", "Prisma", "Better Auth", "Tailwind v4", "shadcn/ui"],
   },
   terminal: {
     title: "~/my-app",
-    command: "pnpm create dashild@rc my-app",
+    command: "pnpm create dashild@latest my-app",
     lines: [
       "Scaffolding Next.js + Dashild",
       "Panel ready at /admin",
@@ -180,7 +180,7 @@ const en: LandingCopy = {
       {
         title: "Scaffold",
         body: "Create a Next.js app with the panel, auth, and database wired.",
-        command: "pnpm create dashild@rc my-app",
+        command: "pnpm create dashild@latest my-app",
       },
       {
         title: "Describe a resource",
@@ -218,7 +218,7 @@ const en: LandingCopy = {
     body: "Create the app, describe a resource, and keep building the product.",
     primary: "Read the docs",
     secondary: "GitHub",
-    command: "pnpm create dashild@rc my-app",
+    command: "pnpm create dashild@latest my-app",
   },
   footer: {
     tagline: "The application admin layer for Next.js.",
@@ -226,7 +226,7 @@ const en: LandingCopy = {
     guides: "Guides",
     github: "GitHub",
     license: "MIT licensed",
-    note: "Release candidate software. APIs are frozen; only blocking fixes before 0.1.0.",
+    note: "0.1.0 stable, the first release of the 0.x line. Fixes, security and compatible maintenance ship in 0.1.x; incompatible changes are documented in minor releases with an upgrade guide.",
   },
   copyLabel: "Copy",
   copiedLabel: "Copied",
@@ -248,18 +248,18 @@ const es: LandingCopy = {
     otherAria: "View in English",
   },
   hero: {
-    badge: "RC · Next.js + Prisma",
+    badge: "0.1.0 · Next.js + Prisma",
     before: "Construye producto,",
     accent: "no dashboards.",
     lead: "Dashild es la capa de administración para Next.js. Un archivo de recurso, seguridad en servidor y una UI que es tuya.",
     primary: "Empezar",
     secondary: "Ver en GitHub",
-    note: "MIT · software release candidate · sin páginas generadas",
+    note: "MIT · 0.1.0 estable · sin páginas generadas",
     stack: ["Next.js", "Prisma", "Better Auth", "Tailwind v4", "shadcn/ui"],
   },
   terminal: {
     title: "~/mi-app",
-    command: "pnpm create dashild@rc mi-app",
+    command: "pnpm create dashild@latest mi-app",
     lines: [
       "Creando Next.js + Dashild",
       "Panel listo en /admin",
@@ -323,7 +323,7 @@ const es: LandingCopy = {
       {
         title: "Crea la app",
         body: "Next.js con el panel, auth y base de datos conectados.",
-        command: "pnpm create dashild@rc mi-app",
+        command: "pnpm create dashild@latest mi-app",
       },
       {
         title: "Describe un recurso",
@@ -361,7 +361,7 @@ const es: LandingCopy = {
     body: "Crea la app, describe un recurso y sigue construyendo producto.",
     primary: "Leer la documentación",
     secondary: "GitHub",
-    command: "pnpm create dashild@rc mi-app",
+    command: "pnpm create dashild@latest mi-app",
   },
   footer: {
     tagline: "La capa de administración para Next.js.",
@@ -369,7 +369,7 @@ const es: LandingCopy = {
     guides: "Guías",
     github: "GitHub",
     license: "MIT",
-    note: "Software release candidate. La API está congelada; solo correcciones bloqueantes antes de 0.1.0.",
+    note: "0.1.0 estable, la primera versión de la línea 0.x. Las correcciones, la seguridad y el mantenimiento compatible llegan en 0.1.x; los cambios incompatibles se documentan en minors con guía de actualización.",
   },
   copyLabel: "Copiar",
   copiedLabel: "Copiado",
