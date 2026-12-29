@@ -1,6 +1,6 @@
 {
   "name": "@dashild/cli",
-  "version": "0.1.0-rc.1",
+  "version": "0.1.0-rc.2",
   "type": "module",
   "description": "Dashild CLI: init, make:resource, doctor, upgrade, ui:add and the agent skill",
   "license": "MIT",

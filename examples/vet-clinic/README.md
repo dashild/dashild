@@ -5,7 +5,7 @@ owners, pets, appointments, visits, and vaccinations are scoped to the active
 clinic.
 
 This example is **outside the workspace**: it installs `@dashild/*` from npm
-(`0.1.0-rc.1`), never through `workspace:*`.
+(`0.1.0-rc.2`), never through `workspace:*`.
 
 ## Run it
 

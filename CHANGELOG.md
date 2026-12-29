@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.1.0-rc.2 — 2026-12-29
+
+> Release candidate in preparation and validation. This entry does not assert
+> publication: `0.1.0-rc.2` becomes available in the `rc` channel only after
+> the publication gates pass (final commit, CI green, tag, staging, artifact
+> verification, exact npm smoke and separate promotion), including the
+> BookingCore RC.1 integration closure and the full release matrix. No new
+> features and no public API surface breakage. `0.1.0-rc.1` remains in `rc`
+> until promotion; `beta` remains `0.1.0-beta.1`; `alpha` remains
+> `0.1.0-alpha.29`; `latest` remains temporarily on `0.1.0-alpha.28` (R3-09).
+
+- `dashild doctor`: added project diagnostics (warning-only; exit code is
+  unchanged when resources have no errors) for missing or outdated Prisma 7
+  transitive overrides: `effect` must resolve to >=3.22.1 and `mysql2` to
+  >=3.24.7 in `overrides` (npm/Bun), `resolutions` (Yarn) or the pnpm workspace
+  `overrides`/`pnpm.overrides`. The CLI prints a `Project:` section with a
+  suggested fix (`effect: "^3.22.6"`, `mysql2: "^3.27.0"`) and
+  `doctor --json` exposes the additive `diagnostics` array; `warnings` counts
+  them. CLI README and reference docs EN/ES document the diagnostic.
+- Docs toolchain and audit closure: upgraded to Astro 7.5.4, Starlight 0.43.4
+  and `@astrojs/sitemap` 3.7.8, with workspace overrides for
+  `css-select@7.0.0`, `css-what@8.1.0`, `domutils@4.1.2`, `effect@^3.22.6` and
+  `mysql2@^3.27.0`. `pnpm audit --prod` and full `pnpm audit` now report **0
+  advisories** (the 21 residual advisories in the static docs toolchain are
+  closed). The docs build and Pagefind index were verified in CI and
+  production Vercel on AVX2-capable runners; docs README documents the Astro 7
+  requirement.
+- Release/QA tooling: added the dispatchable `release-matrix.yml` workflow
+  (full 48 scaffold combinations from npm across npm/pnpm × sqlite/postgresql/
+  mysql × demo/blog/shop/saas × Node 22/26, plus four exact-version npm upgrade
+  smoke jobs and tarball/channel verification). No functional features were
+  added; public runtime behavior is otherwise unchanged from rc.1.
+- Verification for this candidate: full 48-combination npm matrix and four
+  upgrade smokes, docs build/Pagefind in CI/Vercel, full dependency audit 0,
+  package unit tests (329 + release tooling) and CI, BookingCore RC.1
+  integration evidence, and the final matrix/public-contract verification
+  associated with the stable candidacy request.
+
 ## 0.1.0-rc.1 — 2026-12-28
 
 > Release candidate published in the npm `rc` channel on 2026-12-28 across the
