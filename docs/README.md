@@ -19,15 +19,20 @@ The deployment is static: `docs/dist`. Production:
 
 ## Versions
 
-Astro stays on 6.x and Starlight on 0.40.x on purpose. Astro 7 uses Vite 8 and
-Rolldown, whose x64 binary requires AVX2; this machine does not have it and the
-build dies with SIGILL. Upgrade when the hardware (or a CI runner with AVX2)
-supports it.
+The docs use Astro 7.5.4 and Starlight 0.43.4. Astro 7 uses Vite 8 and Rolldown,
+whose x64 binary requires AVX2; a machine without AVX2 fails with SIGILL, so the
+authoritative build runs in CI/Vercel (GitHub-hosted runners and Vercel have
+AVX2). On such a local machine only `DOCS_PAGEFIND=false pnpm docs:build` can be
+attempted for pre-Astro-7 checks; the Astro 7 build itself must be verified in
+CI/Vercel.
 
-Search uses Pagefind. Its indexing binary is native and requires AVX2; on this
-machine the local build does not generate `dist/pagefind` (CI does, because its
-runners have AVX2). To build locally without search and avoid the native hook
-cutting off the sitemap:
+Root `pnpm-workspace.yaml` pins `css-select@7.0.0`, `css-what@8.1.0` and
+`domutils@4.1.2` for the `svgo` chain; this clears the remaining advisories of
+the Astro 7 dependency graph (verified by `pnpm audit --prod`).
+
+Search uses Pagefind. Its indexing binary is native and requires AVX2; CI/Vercel
+generate `dist/pagefind`. To build locally without search and avoid the native
+hook cutting off the sitemap:
 
 ```bash
 DOCS_PAGEFIND=false pnpm docs:build
