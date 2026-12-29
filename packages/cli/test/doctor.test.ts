@@ -12,6 +12,7 @@ import type {
 
 import {
   analyzeResourceSource,
+  formatDoctor,
   runDoctor,
 } from "../src/doctor.js";
 
@@ -483,6 +484,336 @@ test("doctor: warns about common field catalog values and restrictions", () => {
       .filter((issue) => issue.message.includes("known") || issue.message.includes("defaultCountry"))
       .every((issue) => issue.severity === "warning"),
   );
+});
+
+function writeValidProject(directory: string): void {
+  mkdirSync(join(directory, "src/generated/dashild"), { recursive: true });
+  mkdirSync(join(directory, "src/dashild/resources"), { recursive: true });
+  mkdirSync(join(directory, "src/dashild/actions"), { recursive: true });
+  writeFileSync(
+    join(directory, "src/generated/dashild/dashild-metadata.json"),
+    JSON.stringify(metadata),
+    "utf8",
+  );
+  writeFileSync(
+    join(directory, "src/dashild/resources/user.ts"),
+    valid,
+    "utf8",
+  );
+  writeFileSync(
+    join(directory, "src/dashild/policies.ts"),
+    `import { definePolicies } from "@dashild/core";
+export const policies = definePolicies({
+  resources: { User: { scope: () => ({}) } },
+});
+`,
+    "utf8",
+  );
+  writeFileSync(
+    join(directory, "src/dashild/actions/index.ts"),
+    "export const resourceActions = {};\n",
+    "utf8",
+  );
+}
+
+test("doctor: npm app without Prisma overrides reports two warnings and stays ok", () => {
+  const directory = mkdtempSync(join(tmpdir(), "dashild-doctor-npm-missing-"));
+  try {
+    writeValidProject(directory);
+    writeFileSync(
+      join(directory, "package.json"),
+      JSON.stringify({ name: "app" }, null, 2),
+      "utf8",
+    );
+
+    const report = runDoctor({
+      cwd: directory,
+      dir: "src/dashild/resources",
+    });
+
+    assert.equal(report.ok, true);
+    assert.equal(report.errors, 0);
+    assert.equal(report.warnings, 2);
+    assert.equal(report.diagnostics.length, 2);
+    assert.deepEqual(
+      report.diagnostics.map((issue) => issue.severity),
+      ["warning", "warning"],
+    );
+    assert.ok(
+      report.diagnostics.some((issue) =>
+        issue.message.includes('Prisma 7 transitive override "effect" is missing'),
+      ),
+    );
+    assert.ok(
+      report.diagnostics.some((issue) =>
+        issue.message.includes('Prisma 7 transitive override "mysql2" is missing'),
+      ),
+    );
+    for (const issue of report.diagnostics) {
+      assert.equal(issue.file, "package.json");
+      assert.match(issue.suggestion ?? "", /"overrides"/);
+      assert.match(issue.suggestion ?? "", /"\^3\.22\.6"/);
+      assert.match(issue.suggestion ?? "", /"\^3\.27\.0"/);
+    }
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("doctor: npm app with valid Prisma overrides has no diagnostics", () => {
+  const directory = mkdtempSync(join(tmpdir(), "dashild-doctor-npm-valid-"));
+  try {
+    writeValidProject(directory);
+    writeFileSync(
+      join(directory, "package.json"),
+      JSON.stringify(
+        {
+          name: "app",
+          overrides: { effect: "^3.22.6", mysql2: "^3.27.0" },
+        },
+        null,
+        2,
+      ),
+      "utf8",
+    );
+
+    const report = runDoctor({
+      cwd: directory,
+      dir: "src/dashild/resources",
+    });
+
+    assert.equal(report.ok, true);
+    assert.equal(report.diagnostics.length, 0);
+    assert.equal(report.warnings, 0);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("doctor: exact minimum versions satisfy the Prisma override check", () => {
+  const directory = mkdtempSync(join(tmpdir(), "dashild-doctor-npm-exact-"));
+  try {
+    writeValidProject(directory);
+    writeFileSync(
+      join(directory, "package.json"),
+      JSON.stringify(
+        {
+          name: "app",
+          overrides: { effect: "3.22.1", mysql2: "3.24.7" },
+        },
+        null,
+        2,
+      ),
+      "utf8",
+    );
+
+    const report = runDoctor({
+      cwd: directory,
+      dir: "src/dashild/resources",
+    });
+
+    assert.equal(report.diagnostics.length, 0);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("doctor: yarn app with valid resolutions has no diagnostics", () => {
+  const directory = mkdtempSync(join(tmpdir(), "dashild-doctor-yarn-"));
+  try {
+    writeValidProject(directory);
+    writeFileSync(join(directory, "yarn.lock"), "", "utf8");
+    writeFileSync(
+      join(directory, "package.json"),
+      JSON.stringify(
+        {
+          name: "app",
+          resolutions: { effect: "^3.22.6", mysql2: "^3.27.0" },
+        },
+        null,
+        2,
+      ),
+      "utf8",
+    );
+
+    const report = runDoctor({
+      cwd: directory,
+      dir: "src/dashild/resources",
+    });
+
+    assert.equal(report.diagnostics.length, 0);
+    assert.equal(report.warnings, 0);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("doctor: pnpm workspace overrides are read with single or double quotes", () => {
+  const directory = mkdtempSync(join(tmpdir(), "dashild-doctor-pnpm-valid-"));
+  try {
+    writeValidProject(directory);
+    writeFileSync(
+      join(directory, "package.json"),
+      JSON.stringify({ name: "app" }, null, 2),
+      "utf8",
+    );
+    writeFileSync(
+      join(directory, "pnpm-workspace.yaml"),
+      [
+        "allowBuilds:",
+        "  prisma: true",
+        "overrides:",
+        "  'effect': '^3.22.6'",
+        '  "mysql2": "^3.27.0"',
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+
+    const report = runDoctor({
+      cwd: directory,
+      dir: "src/dashild/resources",
+    });
+
+    assert.equal(report.diagnostics.length, 0);
+    assert.equal(report.warnings, 0);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("doctor: pnpm reports missing or outdated Prisma overrides", () => {
+  const directory = mkdtempSync(join(tmpdir(), "dashild-doctor-pnpm-old-"));
+  try {
+    writeValidProject(directory);
+    writeFileSync(
+      join(directory, "package.json"),
+      JSON.stringify({ name: "app" }, null, 2),
+      "utf8",
+    );
+    writeFileSync(
+      join(directory, "pnpm-workspace.yaml"),
+      ["overrides:", '  "effect": "^3.20.0"', ""].join("\n"),
+      "utf8",
+    );
+
+    const report = runDoctor({
+      cwd: directory,
+      dir: "src/dashild/resources",
+    });
+
+    assert.equal(report.diagnostics.length, 2);
+    const effect = report.diagnostics.find((issue) =>
+      issue.message.includes('"effect"'),
+    );
+    const mysql2 = report.diagnostics.find((issue) =>
+      issue.message.includes('"mysql2"'),
+    );
+    assert.ok(effect);
+    assert.equal(effect.file, "pnpm-workspace.yaml");
+    assert.equal(effect.line, 2);
+    assert.match(effect.message, /below the patched minimum 3\.22\.1/);
+    assert.ok(mysql2);
+    assert.equal(mysql2.file, "pnpm-workspace.yaml");
+    assert.match(mysql2.message, /is missing/);
+    assert.match(effect.suggestion ?? "", /overrides:/);
+    assert.match(effect.suggestion ?? "", /\^3\.27\.0/);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("doctor: pnpm does not duplicate warnings when overrides exist in both files", () => {
+  const directory = mkdtempSync(join(tmpdir(), "dashild-doctor-pnpm-dupe-"));
+  try {
+    writeValidProject(directory);
+    writeFileSync(
+      join(directory, "package.json"),
+      JSON.stringify(
+        {
+          name: "app",
+          pnpm: { overrides: { effect: "^3.20.0", mysql2: "^3.20.0" } },
+        },
+        null,
+        2,
+      ),
+      "utf8",
+    );
+    writeFileSync(
+      join(directory, "pnpm-workspace.yaml"),
+      [
+        "overrides:",
+        '  "effect": "^3.20.0"',
+        '  "mysql2": "^3.20.0"',
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+
+    const report = runDoctor({
+      cwd: directory,
+      dir: "src/dashild/resources",
+    });
+
+    assert.equal(report.diagnostics.length, 2);
+    assert.equal(report.warnings, 2);
+    assert.equal(
+      report.diagnostics.filter((issue) => issue.message.includes('"effect"'))
+        .length,
+      1,
+    );
+    assert.equal(
+      report.diagnostics.filter((issue) => issue.message.includes('"mysql2"'))
+        .length,
+      1,
+    );
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("doctor: formatDoctor prints the Project section and diagnostics", () => {
+  const directory = mkdtempSync(join(tmpdir(), "dashild-doctor-format-"));
+  try {
+    writeValidProject(directory);
+    writeFileSync(
+      join(directory, "package.json"),
+      JSON.stringify({ name: "app" }, null, 2),
+      "utf8",
+    );
+
+    const report = runDoctor({
+      cwd: directory,
+      dir: "src/dashild/resources",
+    });
+    const output = formatDoctor(report);
+
+    assert.match(output, /^Project:$/m);
+    assert.ok(
+      output.includes('Prisma 7 transitive override "effect" is missing'),
+    );
+    assert.ok(output.includes("Suggestion:"));
+    assert.ok(output.includes("Result: 0 errors, 2 warnings"));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("doctor: without package.json there are no project diagnostics", () => {
+  const directory = mkdtempSync(join(tmpdir(), "dashild-doctor-nopkg-"));
+  try {
+    writeValidProject(directory);
+    const report = runDoctor({
+      cwd: directory,
+      dir: "src/dashild/resources",
+    });
+
+    assert.equal(report.ok, true);
+    assert.equal(report.diagnostics.length, 0);
+    assert.equal(report.warnings, 0);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });
 
 test("doctor: warns about color presets and currency catalog values", () => {

@@ -59,6 +59,7 @@ export interface ResourceReport {
 export interface DoctorReport {
   ok: boolean;
   resources: ResourceReport[];
+  diagnostics: DoctorIssue[];
   errors: number;
   warnings: number;
 }
@@ -857,6 +858,323 @@ function duplicateSlugIssues(resources: ResourceReport[]): void {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Project diagnostics (Prisma 7 transitive overrides)
+// ---------------------------------------------------------------------------
+
+type ProjectPackageManager = "npm" | "pnpm" | "yarn" | "bun";
+type JsonObject = Record<string, unknown>;
+
+interface PrismaOverrideSpec {
+  name: string;
+  minimum: readonly [number, number, number];
+  minimumText: string;
+}
+
+const PRISMA_OVERRIDE_SPECS: readonly PrismaOverrideSpec[] = [
+  { name: "effect", minimum: [3, 22, 1], minimumText: "3.22.1" },
+  { name: "mysql2", minimum: [3, 24, 7], minimumText: "3.24.7" },
+];
+
+function asJsonObject(value: unknown): JsonObject | undefined {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? (value as JsonObject)
+    : undefined;
+}
+
+function hasOwn(object: JsonObject, key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(object, key);
+}
+
+function detectProjectPackageManager(
+  cwd: string,
+  packageJson: JsonObject,
+): ProjectPackageManager {
+  const pinned = packageJson.packageManager;
+  if (typeof pinned === "string") {
+    const name = pinned.split("@")[0];
+    if (name === "pnpm" || name === "npm" || name === "yarn" || name === "bun") {
+      return name;
+    }
+  }
+
+  if (
+    existsSync(join(cwd, "pnpm-lock.yaml")) ||
+    existsSync(join(cwd, "pnpm-workspace.yaml"))
+  ) {
+    return "pnpm";
+  }
+  if (existsSync(join(cwd, "yarn.lock"))) return "yarn";
+  if (
+    existsSync(join(cwd, "bun.lock")) ||
+    existsSync(join(cwd, "bun.lockb"))
+  ) {
+    return "bun";
+  }
+  if (existsSync(join(cwd, "package-lock.json"))) return "npm";
+  return "npm";
+}
+
+function compareVersion(
+  version: readonly [number, number, number],
+  minimum: readonly [number, number, number],
+): number {
+  for (let index = 0; index < 3; index += 1) {
+    const left = version[index] ?? 0;
+    const right = minimum[index] ?? 0;
+    if (left !== right) return left > right ? 1 : -1;
+  }
+  return 0;
+}
+
+function parseMinimumVersion(
+  value: unknown,
+): { version?: [number, number, number]; valid: boolean; raw: string } {
+  if (typeof value !== "string") {
+    return { valid: false, raw: "" };
+  }
+  const match = value.match(/(\d+)\.(\d+)\.(\d+)/);
+  if (!match) return { valid: false, raw: value };
+  const version: [number, number, number] = [
+    Number(match[1]),
+    Number(match[2]),
+    Number(match[3]),
+  ];
+  return { version, valid: true, raw: value };
+}
+
+function overrideIsSufficient(
+  value: unknown,
+  minimum: readonly [number, number, number],
+): boolean {
+  const parsed = parseMinimumVersion(value);
+  if (!parsed.version) return false;
+  return compareVersion(parsed.version, minimum) >= 0;
+}
+
+function stripYamlComment(value: string): string {
+  let quote: string | undefined;
+  for (let index = 0; index < value.length; index += 1) {
+    const character = value[index];
+    if (quote) {
+      if (character === "\\" && quote === '"') {
+        index += 1;
+        continue;
+      }
+      if (character === quote) quote = undefined;
+      continue;
+    }
+    if (character === '"' || character === "'") {
+      quote = character;
+      continue;
+    }
+    if (
+      character === "#" &&
+      (index === 0 || /\s/.test(value[index - 1] ?? ""))
+    ) {
+      return value.slice(0, index).trim();
+    }
+  }
+  return value.trim();
+}
+
+function unquoteYaml(value: string): string {
+  const trimmed = value.trim();
+  if (trimmed.length >= 2) {
+    const first = trimmed[0];
+    const last = trimmed[trimmed.length - 1];
+    if ((first === '"' && last === '"') || (first === "'" && last === "'")) {
+      return trimmed.slice(1, -1);
+    }
+  }
+  return trimmed;
+}
+
+function splitYamlKeyValue(
+  text: string,
+): { key: string; value: string } | undefined {
+  let quote: string | undefined;
+  for (let index = 0; index < text.length; index += 1) {
+    const character = text[index];
+    if (quote) {
+      if (character === "\\" && quote === '"') {
+        index += 1;
+        continue;
+      }
+      if (character === quote) quote = undefined;
+      continue;
+    }
+    if (character === '"' || character === "'") {
+      quote = character;
+      continue;
+    }
+    if (character === ":") {
+      const key = unquoteYaml(text.slice(0, index));
+      const value = unquoteYaml(stripYamlComment(text.slice(index + 1)));
+      return { key, value };
+    }
+  }
+  return undefined;
+}
+
+function parsePnpmWorkspaceOverrides(
+  source: string,
+): Map<string, { value: string; line: number }> {
+  const overrides = new Map<string, { value: string; line: number }>();
+  const lines = source.split(/\r?\n/);
+  let inOverrides = false;
+  let entryIndent: number | undefined;
+
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index] ?? "";
+    const trimmed = line.trim();
+
+    if (!inOverrides) {
+      if (/^overrides\s*:\s*(?:#.*)?$/.test(line)) {
+        inOverrides = true;
+        entryIndent = undefined;
+      }
+      continue;
+    }
+
+    if (trimmed === "" || trimmed.startsWith("#")) continue;
+
+    const indent = line.match(/^\s*/)?.[0].length ?? 0;
+    if (indent === 0) break;
+    if (entryIndent === undefined) entryIndent = indent;
+    if (indent > entryIndent) continue;
+    if (indent < entryIndent) continue;
+
+    const pair = splitYamlKeyValue(trimmed);
+    if (!pair || !pair.key) continue;
+    overrides.set(pair.key, { value: pair.value, line: index + 1 });
+  }
+
+  return overrides;
+}
+
+function overrideSuggestion(manager: ProjectPackageManager): string {
+  if (manager === "yarn") {
+    return 'Add to package.json:\n"resolutions": {\n  "effect": "^3.22.6",\n  "mysql2": "^3.27.0"\n}';
+  }
+  if (manager === "pnpm") {
+    return 'Add to pnpm-workspace.yaml:\noverrides:\n  "effect": "^3.22.6"\n  "mysql2": "^3.27.0"';
+  }
+  return 'Add to package.json:\n"overrides": {\n  "effect": "^3.22.6",\n  "mysql2": "^3.27.0"\n}';
+}
+
+interface OverrideCandidate {
+  value: unknown;
+  file: string;
+  line?: number;
+}
+
+function projectDiagnostics(cwd: string): DoctorIssue[] {
+  const packageJsonPath = join(cwd, "package.json");
+  if (!existsSync(packageJsonPath)) return [];
+
+  let packageJson: JsonObject;
+  try {
+    const parsed: unknown = JSON.parse(readFileSync(packageJsonPath, "utf8"));
+    const object = asJsonObject(parsed);
+    if (!object) return [];
+    packageJson = object;
+  } catch {
+    return [];
+  }
+
+  const manager = detectProjectPackageManager(cwd, packageJson);
+  const suggestion = overrideSuggestion(manager);
+
+  let packageOverrides: JsonObject | undefined;
+  let workspaceOverrides: Map<string, { value: string; line: number }> | undefined;
+
+  if (manager === "pnpm") {
+    packageOverrides = asJsonObject(asJsonObject(packageJson.pnpm)?.overrides);
+    const workspacePath = join(cwd, "pnpm-workspace.yaml");
+    if (existsSync(workspacePath)) {
+      try {
+        workspaceOverrides = parsePnpmWorkspaceOverrides(
+          readFileSync(workspacePath, "utf8"),
+        );
+      } catch {
+        workspaceOverrides = undefined;
+      }
+    }
+  } else {
+    const field = manager === "yarn" ? "resolutions" : "overrides";
+    packageOverrides = asJsonObject(packageJson[field]);
+  }
+
+  const diagnostics: DoctorIssue[] = [];
+
+  for (const spec of PRISMA_OVERRIDE_SPECS) {
+    const candidates: OverrideCandidate[] = [];
+
+    if (manager === "pnpm") {
+      if (packageOverrides && hasOwn(packageOverrides, spec.name)) {
+        candidates.push({
+          value: packageOverrides[spec.name],
+          file: "package.json",
+        });
+      }
+      const workspaceEntry = workspaceOverrides?.get(spec.name);
+      if (workspaceEntry) {
+        candidates.push({
+          value: workspaceEntry.value,
+          file: "pnpm-workspace.yaml",
+          line: workspaceEntry.line,
+        });
+      }
+    } else if (packageOverrides && hasOwn(packageOverrides, spec.name)) {
+      candidates.push({
+        value: packageOverrides[spec.name],
+        file: "package.json",
+      });
+    }
+
+    if (candidates.length === 0) {
+      diagnostics.push({
+        severity: "warning",
+        file: manager === "pnpm" ? "pnpm-workspace.yaml" : "package.json",
+        message: `Prisma 7 transitive override "${spec.name}" is missing; npm audit can report the vulnerable version.`,
+        suggestion,
+      });
+      continue;
+    }
+
+    if (
+      candidates.some((candidate) =>
+        overrideIsSufficient(candidate.value, spec.minimum),
+      )
+    ) {
+      continue;
+    }
+
+    const primary = candidates[0];
+    if (!primary) continue;
+    const parsed = parseMinimumVersion(primary.value);
+    let message: string;
+    if (typeof primary.value === "string" && parsed.valid) {
+      message = `Prisma 7 transitive override "${spec.name}" is "${primary.value}", below the patched minimum ${spec.minimumText}; npm audit can report the vulnerable version.`;
+    } else if (typeof primary.value === "string" && primary.value.trim()) {
+      message = `Prisma 7 transitive override "${spec.name}" has an invalid version "${primary.value}"; npm audit can report the vulnerable version.`;
+    } else {
+      message = `Prisma 7 transitive override "${spec.name}" is missing or invalid; npm audit can report the vulnerable version.`;
+    }
+
+    diagnostics.push({
+      severity: "warning",
+      file: primary.file,
+      ...(primary.line ? { line: primary.line } : {}),
+      message,
+      suggestion,
+    });
+  }
+
+  return diagnostics;
+}
+
 interface PoliciesInfo {
   exists: boolean;
   models: Set<string>;
@@ -1172,21 +1490,30 @@ export function runDoctor(options: {
     );
   }
 
-  const errors = resources.reduce(
+  const diagnostics = projectDiagnostics(options.cwd);
+
+  const resourceErrors = resources.reduce(
     (total, resource) =>
       total + resource.issues.filter((issue) => issue.severity === "error").length,
     0,
   );
-  const warnings = resources.reduce(
+  const resourceWarnings = resources.reduce(
     (total, resource) =>
       total +
       resource.issues.filter((issue) => issue.severity === "warning").length,
     0,
   );
+  const errors =
+    resourceErrors +
+    diagnostics.filter((issue) => issue.severity === "error").length;
+  const warnings =
+    resourceWarnings +
+    diagnostics.filter((issue) => issue.severity === "warning").length;
 
   return {
     ok: errors === 0 && resources.length > 0,
     resources,
+    diagnostics,
     errors,
     warnings,
   };
@@ -1194,6 +1521,21 @@ export function runDoctor(options: {
 
 export function formatDoctor(report: DoctorReport): string {
   const lines: string[] = ["dashild doctor", ""];
+
+  if (report.diagnostics.length > 0) {
+    lines.push("Project:");
+    for (const issue of report.diagnostics) {
+      const icon = issue.severity === "error" ? "✗" : "⚠";
+      const location = issue.line
+        ? `${issue.file} line ${issue.line}:`
+        : `${issue.file}:`;
+      lines.push(`  ${icon} ${location} ${issue.message}`);
+      if (issue.suggestion) {
+        lines.push(`    Suggestion: ${issue.suggestion}`);
+      }
+    }
+    lines.push("");
+  }
 
   if (report.resources.length === 0) {
     lines.push("No resource files found.");
