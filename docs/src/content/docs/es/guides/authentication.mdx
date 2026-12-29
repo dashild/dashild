@@ -56,6 +56,20 @@ misma regla.
 
 También añade `better-auth` a `package.json`.
 
+### Formularios de auth seguros frente a la hidratación
+
+Desde `0.1.0-rc.3`, los formularios generados `login`, `signup`,
+`forgot-password` y `reset-password` renderizan sus controles dentro de un
+fieldset deshabilitado hasta que React hidrata, muestran «Preparando el
+formulario…» (`form.loading`) mientras tanto y envían con `method="post"`. Antes
+de hidratar, el navegador bloquea la entrada y el envío, así que las
+credenciales y valores del formulario no pueden filtrarse a la query de la URL.
+El autocompletado/gestor de contraseñas del navegador puede retrasarse hasta la
+hidratación, y sin JavaScript estos formularios dependientes de JS quedan
+deshabilitados. Las apps generadas antes de `0.1.0-rc.3` conservan sus
+formularios de auth anteriores hasta que se regeneren o actualicen a mano (por
+ejemplo con `dashild init --force` tras revisar el diff).
+
 ### Modelos de Prisma
 
 Si el esquema no tiene ninguno de `User`, `Session`, `Account` o `Verification`,

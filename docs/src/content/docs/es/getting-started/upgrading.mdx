@@ -15,15 +15,17 @@ sigue apuntando a `0.1.0-alpha.28` temporalmente; usa
 actualice `latest`.
 :::
 
-:::note[0.1.0-rc.2 publicada en el canal `rc`]
-`0.1.0-rc.2` es el release candidate con contratos públicos congelados. Se
-publicó en el canal `rc` de npm el 2026-12-29 desde el tag `v0.1.0-rc.2` sobre
-el commit `de0bd81`, con CI en verde en 17 jobs, artefactos verificados y los
-smokes de versión exacta desde npm superados; usa
-`pnpm dashild upgrade --tag rc` o `--to 0.1.0-rc.2`. `0.1.0-beta.1` sigue
-disponible en el canal `beta`, `0.1.0-alpha.29` en `alpha`, y `latest` sigue
-apuntando temporalmente a `0.1.0-alpha.28`. La estable `0.1.0` no está
-publicada y está pendiente de aprobación expresa.
+:::note[0.1.0-rc.3 publicada en el canal `rc`]
+`0.1.0-rc.3` es el release candidate con contratos públicos congelados. Se
+publicó en el canal `rc` de npm el 2026-12-29 desde el tag `v0.1.0-rc.3` sobre
+el commit `17680c2`, con CI en verde en 18 jobs (incluido el nuevo job
+`hydration`), artefactos verificados y los smokes de versión exacta desde npm
+superados; añade el gate de hidratación de formularios nativos y formularios de
+auth generados seguros. Usa `pnpm dashild upgrade --tag rc` o
+`--to 0.1.0-rc.3`. `0.1.0-beta.1` sigue disponible en el canal `beta`,
+`0.1.0-alpha.29` en `alpha`, y `latest` sigue apuntando temporalmente a
+`0.1.0-alpha.28`. La estable `0.1.0` no está publicada y está pendiente de
+aprobación expresa.
 :::
 
 Las apps generadas por `create-dashild` y `dashild init` fijan la versión exacta
@@ -350,6 +352,71 @@ pnpm build
 `--no-generate`; si lo omitiste, ejecuta `pnpm prisma generate` antes de
 compilar.
 
+## Actualizar de rc.2 a rc.3
+
+No hay cambios incompatibles conocidos entre `0.1.0-rc.2` y `0.1.0-rc.3`, y no
+hacen falta migraciones de base de datos ni cambios manuales en el glue
+generado. Es un release candidate con contratos públicos congelados y sin
+funcionalidades nuevas; el cambio es la corrección de seguridad de hidratación
+de formularios nativos (publicada el 2026-12-29 desde el tag `v0.1.0-rc.3` sobre
+el commit `17680c2`).
+
+Qué cambia al actualizar:
+
+- **Los formularios nativos esperan a la hidratación:** `ResourceForm`,
+  `PageForm`, `ActionForm` y los formularios de creación/edición de
+  `RelationEditor` renderizan sus controles dentro de un
+  `<fieldset disabled>` hasta que React hidrata en cliente. Una línea de estado
+  anuncia «Preparando el formulario…» (`form.loading`) y después «Formulario
+  listo» (`form.ready`) con `role=status` accesible. Antes de hidratar, el
+  navegador bloquea escritura, selección y envío, así que no se pierden valores
+  y los datos del formulario no llegan a la URL como GET nativo. Tras hidratar,
+  los formularios se comportan igual que antes, con la misma semántica de
+  `null`/`false`/`0`/cadena vacía. Los formularios GET intencionales (búsqueda
+  de recursos y relaciones, filtros y filtros del dashboard) no cambian y
+  siguen funcionando sin JavaScript. `WidgetPreferencesForm` mantiene su
+  comportamiento actual basado en acción sin gate.
+- **Formularios de auth generados:** las plantillas `login`, `signup`,
+  `forgot-password` y `reset-password` que escribe `dashild init` usan ahora el
+  mismo gate y `method="post"`, cerrando la fuga de credenciales a la query de
+  la URL antes de hidratar. Las apps generadas antes de RC.3 conservan su código
+  de auth anterior hasta que lo regeneres o actualices manualmente: revisa el
+  diff y ejecuta `dashild init --force` (sobrescribe los ficheros generados,
+  incluidos los de auth), o actualiza los formularios a las plantillas actuales.
+- **Claves de mensajes (aditivas):** `form.label`, `form.loading` y
+  `form.ready` en EN/ES, además de estilos deshabilitados para selects,
+  checkboxes y el switch nativos.
+- **Limitaciones conocidas:** como los controles están deshabilitados hasta
+  hidratar, el autocompletado/gestor de contraseñas del navegador puede
+  retrasarse en el login generado; sin JavaScript o si falla la hidratación, un
+  formulario dependiente de JS queda deshabilitado mostrando «Preparando el
+  formulario…» (los formularios GET intencionales siguen funcionando); puede
+  producirse un desplazamiento de layout menor (CLS) cuando la línea de estado
+  pasa a lista.
+
+Actualiza desde el canal `rc` publicado:
+
+```bash
+pnpm dashild upgrade --tag rc
+# o fija la versión exacta para una actualización reproducible
+pnpm dashild upgrade --to 0.1.0-rc.3
+```
+
+El job `upgrade` de CI en el commit etiquetado fue verde para actualizaciones
+desde `0.1.0-alpha.29` y `0.1.0-beta.1`. Si prefieres quedarte en el candidato
+anterior, usa `--to 0.1.0-rc.2`. `latest` sigue temporalmente en
+`0.1.0-alpha.28`; no la uses en producción. Tras actualizar, verifica tu app:
+
+```bash
+pnpm dashild doctor
+pnpm test
+pnpm build
+```
+
+`dashild upgrade` ya ejecuta `prisma generate` salvo que pases
+`--no-generate`; si lo omitiste, ejecuta `pnpm prisma generate` antes de
+compilar.
+
 ## Política de versiones
 
 Dashild sigue esta secuencia de releases para la línea 0.x: **alpha → beta → rc
@@ -370,8 +437,8 @@ Dashild sigue esta secuencia de releases para la línea 0.x: **alpha → beta �
 apunta actualmente a `0.1.0-alpha.28`; trata ese tag como prerelease y no lo uses
 en producción. `0.1.0-alpha.29` está publicada en el canal `alpha` y superó CI
 y el smoke de instalación limpia desde npm. `0.1.0-beta.1` sigue publicada en el
-canal `beta`, y `0.1.0-rc.2` está publicada en el canal `rc`
-(`0.1.0-rc.1` sigue disponible por versión exacta); prefiere `@rc` o fija la
+canal `beta`, y `0.1.0-rc.3` está publicada en el canal `rc` (`0.1.0-rc.2` y
+`0.1.0-rc.1` siguen disponibles por versión exacta); prefiere `@rc` o fija la
 versión exacta. La estable `0.1.0` no está publicada y está pendiente de
 aprobación expresa.
 

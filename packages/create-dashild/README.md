@@ -3,16 +3,16 @@
 Creates a Next.js app with Dashild preconfigured: panel, Prisma, authentication,
 and an optional starter, ready for `dev`.
 
-> **`0.1.0-rc.2` is published in the `rc` channel.** It is the release
+> **`0.1.0-rc.3` is published in the `rc` channel.** It is the release
 > candidate with frozen public contracts; only blocking fixes remain before
-> `0.1.0`. Use `@rc` or pin `0.1.0-rc.2` for a reproducible install; `@beta`
+> `0.1.0`. Use `@rc` or pin `0.1.0-rc.3` for a reproducible install; `@beta`
 > still resolves to `0.1.0-beta.1` and `@alpha` to `0.1.0-alpha.29`. `latest`
 > still points temporarily to `0.1.0-alpha.28`, which has known defects; do
 > not use it for new projects. The stable `0.1.0` is not published and is
 > pending express approval.
 
 ```bash
-# current release candidate (0.1.0-rc.2)
+# current release candidate (0.1.0-rc.3)
 pnpm create dashild@rc my-app
 
 # previous prerelease channels (0.1.0-beta.1 / 0.1.0-alpha.29)
@@ -47,7 +47,7 @@ npx create-dashild@rc my-app \
 ```
 
 Replace `@rc` with `@beta` for `0.1.0-beta.1`, with `@alpha` for
-`0.1.0-alpha.29`, or pin the exact version `0.1.0-rc.2` for a reproducible
+`0.1.0-alpha.29`, or pin the exact version `0.1.0-rc.3` for a reproducible
 install.
 
 | Flag | Values |

@@ -54,6 +54,19 @@ follows the same rule.
 
 It also adds `better-auth` to `package.json`.
 
+### Hydration-safe auth forms
+
+Since `0.1.0-rc.3`, the generated `login`, `signup`, `forgot-password` and
+`reset-password` forms render their controls inside a disabled fieldset until
+React hydrates, show “Preparing form…” (`form.loading`) in the meantime, and
+submit with `method="post"`. Before hydration the browser blocks input and
+submission, so credentials and form values cannot leak into the URL query
+string. Browser autofill/password managers can be delayed until hydration, and
+without JavaScript these JavaScript-dependent forms stay disabled. Apps
+generated before `0.1.0-rc.3` keep their previous auth forms until regenerated
+or updated manually (for example with `dashild init --force` after reviewing the
+diff).
+
 ### Prisma models
 
 If the schema has none of `User`, `Session`, `Account`, or `Verification`,
